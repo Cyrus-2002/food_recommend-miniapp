@@ -7,6 +7,7 @@ import { analyzeRecipe, statusMeta, difficultyLabel } from '../../utils/recommen
 import type { IngredientGroups } from '../../utils/recommend';
 import { readSelected, sameIdList, isFavorite, toggleFavorite } from '../../utils/storage';
 import { allowTap } from '../../utils/tap';
+import { buildMissingListText } from '../../utils/clipboard';
 import { dishImageMap } from '../../utils/images';
 import EmptyState from '../../components/EmptyState';
 import type { RecipeIngredient } from '../../data/types';
@@ -17,11 +18,15 @@ function IngredientGroupView({
   items,
   tone,
   emptyText,
+  actionText,
+  onAction,
 }: {
   title: string;
   items: RecipeIngredient[];
   tone: 'owned' | 'missing' | 'pantry' | 'optional';
   emptyText?: string;
+  actionText?: string;
+  onAction?: () => void;
 }) {
   if (items.length === 0 && !emptyText) return null;
   return (
@@ -30,6 +35,11 @@ function IngredientGroupView({
         <View className={`ing-group__dot ing-group__dot--${tone}`} />
         <Text className='ing-group__title'>{title}</Text>
         <Text className='ing-group__count'>{items.length} 样</Text>
+        {actionText && onAction ? (
+          <Text className='ing-group__action' onClick={onAction}>
+            {actionText}
+          </Text>
+        ) : null}
       </View>
       {items.length > 0 ? (
         <View className='ing-group__list'>
@@ -131,6 +141,21 @@ export default function Detail() {
     });
   };
 
+  const onCopyMissing = () => {
+    if (match.missing.length === 0) return;
+    if (!allowTap('detail-copy-missing', 400)) return;
+    Taro.setClipboardData({ data: buildMissingListText(match.missing) })
+      .then(() => {
+        Taro.showToast({
+          title: `已复制 ${match.missing.length} 样食材`,
+          icon: 'none',
+        });
+      })
+      .catch(() => {
+        Taro.showToast({ title: '复制失败，请手动记录', icon: 'none' });
+      });
+  };
+
   const goBack = () => {
     if (!allowTap('detail-go-back')) return;
     const pages = Taro.getCurrentPages();
@@ -209,6 +234,10 @@ export default function Detail() {
               title={group.title}
               items={group.items}
               tone={group.tone}
+              actionText={
+                group.key === 'missing' && match.missing.length > 0 ? '复制清单' : undefined
+              }
+              onAction={group.key === 'missing' ? onCopyMissing : undefined}
             />
           ))}
         </View>

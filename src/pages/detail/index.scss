@@ -256,6 +256,16 @@
   color: $c-text-muted;
 }
 
+.ing-group__action {
+  display: flex;
+  align-items: center;
+  min-height: 88rpx;
+  margin-left: auto;
+  padding-left: 16rpx;
+  font-size: $font-tiny;
+  color: $c-primary;
+}
+
 .ing-group__empty {
   display: block;
   padding: 8rpx 0;
