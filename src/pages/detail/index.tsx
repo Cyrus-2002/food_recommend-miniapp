@@ -11,6 +11,8 @@ import { goBackSafely } from '../../utils/navigation';
 import { buildMissingListText } from '../../utils/clipboard';
 import { buildRecipeShareTitle } from '../../utils/share';
 import { dishImageMap } from '../../utils/images';
+import heartOutline from '../../assets/icons/heart-outline.png';
+import heartFilled from '../../assets/icons/heart-filled.png';
 import EmptyState from '../../components/EmptyState';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
 import type { RecipeIngredient } from '../../data/types';
@@ -39,9 +41,9 @@ function IngredientGroupView({
         <Text className='ing-group__title'>{title}</Text>
         <Text className='ing-group__count'>{items.length} 样</Text>
         {actionText && onAction ? (
-          <Text className='ing-group__action' onClick={onAction}>
-            {actionText}
-          </Text>
+          <View className='ing-group__action' hoverClass='press-text' onClick={onAction}>
+            <Text>{actionText}</Text>
+          </View>
         ) : null}
       </View>
       {items.length > 0 ? (
@@ -198,8 +200,8 @@ function Detail() {
             />
           </>
         )}
-        <View className='detail-back' onClick={goBack}>
-          <Text>‹</Text>
+        <View className='detail-back' hoverClass='press-icon' onClick={goBack}>
+          <View className='back-arrow back-arrow--light' />
         </View>
       </View>
       <View className='detail-head'>
@@ -314,9 +316,14 @@ function Detail() {
       <View className='detail-action'>
         <View
           className={`favorite-button ${favorited ? 'favorite-button--active' : ''}`}
+          hoverClass={favorited ? 'press-chip' : 'press-button'}
           onClick={onToggleFavorite}
         >
-          <View className={`favorite-button__mark ${favorited ? 'favorite-button__mark--active' : ''}`} />
+          <Image
+            className='favorite-button__mark'
+            src={favorited ? heartFilled : heartOutline}
+            mode='aspectFit'
+          />
           <Text>{favorited ? '已收藏' : '收藏这道菜'}</Text>
         </View>
       </View>

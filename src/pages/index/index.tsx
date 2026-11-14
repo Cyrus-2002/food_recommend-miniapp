@@ -97,6 +97,7 @@ function Index() {
       <View
         key={item.id}
         className={`ing-item ${active ? 'ing-item--active' : ''}`}
+        hoverClass={active ? 'press-chip-active' : 'press-chip'}
         onClick={() => toggleIngredient(item.id)}
       >
         <Text className='ing-item__name'>{item.name}</Text>
@@ -107,7 +108,11 @@ function Index() {
               : categoryMeta.find((meta) => meta.key === item.category)?.label}
           </Text>
         ) : null}
-        {active ? <View className='ing-item__check' /> : null}
+        {active ? (
+          <View className='ing-item__check'>
+            <View className='ing-item__check-mark' />
+          </View>
+        ) : null}
       </View>
     );
   };
@@ -132,9 +137,9 @@ function Index() {
             onInput={(event) => setKeyword(event.detail.value)}
           />
           {keyword ? (
-            <Text className='search__clear' onClick={() => setKeyword('')}>
-              清除
-            </Text>
+            <View className='search__clear' hoverClass='press-text' onClick={() => setKeyword('')}>
+              <Text>清除</Text>
+            </View>
           ) : null}
         </View>
       </View>
@@ -143,9 +148,9 @@ function Index() {
         <View className='selected-bar'>
           <View className='selected-bar__head'>
             <Text className='selected-bar__title'>已选 {selected.length} 种</Text>
-            <Text className='selected-bar__clear' onClick={clearAll}>
-              一键清空
-            </Text>
+            <View className='selected-bar__clear' hoverClass='press-text' onClick={clearAll}>
+              <Text>一键清空</Text>
+            </View>
           </View>
           <ScrollView scrollX className='selected-bar__scroll' showScrollbar={false}>
             <View className='selected-bar__list'>
@@ -153,6 +158,7 @@ function Index() {
                 <View
                   key={id}
                   className='selected-chip'
+                  hoverClass='press-chip-active'
                   onClick={() => toggleIngredient(id)}
                 >
                   <Text className='selected-chip__name'>{ingredientMap[id]?.name ?? id}</Text>
@@ -181,6 +187,7 @@ function Index() {
                 <View
                   key={item.id}
                   className={`quick-item ${active ? 'quick-item--active' : ''}`}
+                  hoverClass={active ? 'press-chip-active' : 'press-chip'}
                   onClick={() => toggleIngredient(item.id)}
                 >
                   <Text>{item.name}</Text>
@@ -203,6 +210,7 @@ function Index() {
                 <View
                   key={meta.key}
                   className={`cat-tab ${activeCategory === meta.key ? 'cat-tab--active' : ''}`}
+                  hoverClass={activeCategory === meta.key ? 'press-chip-active' : 'press-chip'}
                   onClick={() => setActiveCategory(meta.key)}
                 >
                   <Text>{meta.label}</Text>
@@ -249,6 +257,7 @@ function Index() {
                       <View
                         key={item.id}
                         className={`suggest-chip ${active ? 'suggest-chip--active' : ''}`}
+                        hoverClass={active ? 'press-chip-active' : 'press-chip'}
                         onClick={() => toggleIngredient(item.id)}
                       >
                         <Text className='suggest-chip__name'>{item.name}</Text>
@@ -277,7 +286,7 @@ function Index() {
                 <Text className='cta-bar__count'>{selected.length}</Text>
                 <Text className='cta-bar__unit'>种食材已选</Text>
               </View>
-              <View className='cta-button' onClick={goResult}>
+              <View className='cta-button' hoverClass='press-button' onClick={goResult}>
                 <Text>看看能做什么</Text>
               </View>
             </>

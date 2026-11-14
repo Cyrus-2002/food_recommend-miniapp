@@ -17,8 +17,8 @@
   bottom: 0;
   background: linear-gradient(100deg, #f0e2d6 20%, #faf1e8 40%, #f0e2d6 60%);
   background-size: 200% 100%;
-  animation: detail-shimmer 1.4s linear infinite;
-  transition: opacity 0.3s ease;
+  animation: detail-shimmer $dur-shimmer linear infinite;
+  transition: opacity $dur-slow $ease-out;
 }
 
 .detail-hero-wrap--loaded .detail-hero-skeleton {
@@ -74,12 +74,10 @@
   height: 88rpx;
   border-radius: 50%;
   background: rgba(45, 33, 25, 0.6);
-  color: #fff;
-  font-size: 48rpx;
-  line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: background-color $dur-fast $ease-out;
 }
 
 .detail-head {
@@ -287,6 +285,7 @@
   padding-left: 16rpx;
   font-size: $font-tiny;
   color: $c-primary-text;
+  transition: opacity $dur-fast $ease-out;
 }
 
 .ing-group__empty {
@@ -457,6 +456,8 @@
   font-size: $font-body;
   font-weight: 600;
   box-shadow: 0 10rpx 24rpx rgba(228, 87, 46, 0.28);
+  transition: background-color $dur-fast $ease-out, border-color $dur-fast $ease-out,
+    color $dur-fast $ease-out, box-shadow $dur-fast $ease-out;
 }
 
 .favorite-button--active {
@@ -467,15 +468,8 @@
 }
 
 .favorite-button__mark {
-  width: 22rpx;
-  height: 22rpx;
+  width: 28rpx;
+  height: 28rpx;
   margin-right: 14rpx;
-  border-radius: 50%;
-  border: 3rpx solid rgba(255, 255, 255, 0.9);
-  box-sizing: border-box;
-}
-
-.favorite-button__mark--active {
-  background: $c-primary;
-  border-color: $c-primary;
+  flex-shrink: 0;
 }

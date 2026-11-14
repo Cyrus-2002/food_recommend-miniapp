@@ -18,7 +18,7 @@ export default function DishCard({ match, onTap }: DishCardProps) {
   const [imageState, setImageState] = useState<ImageState>('loading');
 
   return (
-    <View className={`dish-card dish-card--${meta.tone}`} onClick={onTap}>
+    <View className={`dish-card dish-card--${meta.tone}`} hoverClass='press-card' onClick={onTap}>
       <View className={`dish-card__media dish-card__media--${imageState}`}>
         {imageState === 'error' ? (
           <View className='dish-card__fallback'>
@@ -57,6 +57,7 @@ export default function DishCard({ match, onTap }: DishCardProps) {
         </View>
         <Text className='dish-card__missing'>{missingText}</Text>
       </View>
+      <View className='dish-card__arrow' />
     </View>
   );
 }

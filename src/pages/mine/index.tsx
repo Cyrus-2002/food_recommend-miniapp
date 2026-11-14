@@ -54,6 +54,7 @@ function Mine() {
         </Text>
         <View
           className='mine-hero__action'
+          hoverClass='press-chip'
           onClick={() => Taro.switchTab({ url: '/pages/index/index' })}
         >
           <Text>{selected.length > 0 ? '调整食材' : '去选食材'}</Text>
@@ -74,6 +75,7 @@ function Mine() {
               <DishCard match={match} onTap={() => goDetail(match.recipe.id)} />
               <View
                 className='fav-item__remove'
+                hoverClass='press-text'
                 onClick={() => removeFavorite(match.recipe.id)}
               >
                 <Text>取消收藏</Text>

@@ -129,7 +129,10 @@ function Result() {
     <View className='page-shell result-page'>
       <View className='result-hero'>
         <View className='result-hero__nav'>
-          <Text className='result-hero__back' onClick={goBack}>‹ 返回选食材</Text>
+          <View className='result-hero__back' hoverClass='press-text' onClick={goBack}>
+            <View className='back-arrow' />
+            <Text className='result-hero__back-text'>返回选食材</Text>
+          </View>
         </View>
         <Text className='result-hero__title'>能做这些菜</Text>
         <Text className='result-hero__summary'>
@@ -144,6 +147,7 @@ function Result() {
               <View
                 key={tab.key}
                 className={`status-tab ${status === tab.key ? 'status-tab--active' : ''}`}
+                hoverClass={status === tab.key ? 'press-chip-active' : 'press-chip'}
                 onClick={() => setStatus(tab.key)}
               >
                 <Text>{tab.label}</Text>
@@ -161,6 +165,7 @@ function Result() {
                 <View
                   key={`time-${item.key}`}
                   className={`filter-option ${timeFilter === item.key ? 'filter-option--active' : ''}`}
+                  hoverClass={timeFilter === item.key ? 'press-chip-active' : 'press-chip'}
                   onClick={() => setTimeFilter(item.key)}
                 >
                   <Text>{item.label}</Text>
@@ -172,6 +177,7 @@ function Result() {
                 <View
                   key={`difficulty-${item.key}`}
                   className={`filter-option ${difficulty === item.key ? 'filter-option--active' : ''}`}
+                  hoverClass={difficulty === item.key ? 'press-chip-active' : 'press-chip'}
                   onClick={() => setDifficulty(item.key)}
                 >
                   <Text>{item.label}</Text>
@@ -181,6 +187,7 @@ function Result() {
               <Text className='filter-group'>菜系</Text>
               <View
                 className={`filter-option ${cuisine === 'all' ? 'filter-option--active' : ''}`}
+                hoverClass={cuisine === 'all' ? 'press-chip-active' : 'press-chip'}
                 onClick={() => setCuisine('all')}
               >
                 <Text>全部</Text>
@@ -189,6 +196,7 @@ function Result() {
                 <View
                   key={`cuisine-${item}`}
                   className={`filter-option ${cuisine === item ? 'filter-option--active' : ''}`}
+                  hoverClass={cuisine === item ? 'press-chip-active' : 'press-chip'}
                   onClick={() => setCuisine(item)}
                 >
                   <Text>{item}</Text>
@@ -197,7 +205,7 @@ function Result() {
             </View>
           </ScrollView>
           {hasFilter ? (
-            <View className='filter-reset' onClick={resetFilters}>
+            <View className='filter-reset' hoverClass='press-text' onClick={resetFilters}>
               <Text>重置</Text>
             </View>
           ) : null}

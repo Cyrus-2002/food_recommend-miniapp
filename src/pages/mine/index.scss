@@ -37,6 +37,7 @@
   font-weight: 600;
   color: $c-primary-dark;
   box-sizing: border-box;
+  transition: background-color $dur-fast $ease-out, border-color $dur-fast $ease-out;
 }
 
 .fav-list {
@@ -56,4 +57,5 @@
   margin-bottom: 16rpx;
   font-size: $font-tiny;
   color: $c-text-muted;
+  transition: opacity $dur-fast $ease-out;
 }

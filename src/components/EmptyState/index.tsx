@@ -22,7 +22,7 @@ export default function EmptyState({
       <Text className='empty-state__title'>{title}</Text>
       {description ? <Text className='empty-state__desc'>{description}</Text> : null}
       {actionText && onAction ? (
-        <View className='empty-state__action' onClick={onAction}>
+        <View className='empty-state__action' hoverClass='press-button' onClick={onAction}>
           <Text>{actionText}</Text>
         </View>
       ) : null}

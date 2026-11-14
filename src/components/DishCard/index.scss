@@ -1,6 +1,7 @@
 @use '../../styles/tokens.scss' as *;
 
 .dish-card {
+  position: relative;
   display: flex;
   background: $c-surface;
   border-radius: $radius-md;
@@ -8,6 +9,8 @@
   box-shadow: $shadow-card;
   margin-bottom: 20rpx;
   border: 2rpx solid transparent;
+  transition: transform $dur-fast $ease-out, box-shadow $dur-fast $ease-out,
+    border-color $dur-fast $ease-out, background-color $dur-fast $ease-out;
 }
 
 .dish-card--ready {
@@ -31,8 +34,8 @@
   bottom: 0;
   background: linear-gradient(100deg, #f0e2d6 20%, #faf1e8 40%, #f0e2d6 60%);
   background-size: 200% 100%;
-  animation: dish-shimmer 1.4s linear infinite;
-  transition: opacity 0.3s ease;
+  animation: dish-shimmer $dur-shimmer linear infinite;
+  transition: opacity $dur-slow $ease-out;
 }
 
 .dish-card__media--loaded .dish-card__skeleton {
@@ -63,7 +66,7 @@
   height: 100%;
   display: block;
   opacity: 0;
-  transition: opacity 0.3s ease;
+  transition: opacity $dur-slow $ease-out;
 }
 
 .dish-card__media--loaded .dish-card__image {
@@ -83,10 +86,21 @@
 .dish-card__body {
   flex: 1;
   min-width: 0;
-  padding: 20rpx 24rpx;
+  padding: 20rpx 44rpx 20rpx 24rpx;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+}
+
+.dish-card__arrow {
+  position: absolute;
+  right: 18rpx;
+  top: 50%;
+  width: 14rpx;
+  height: 14rpx;
+  border-top: 3rpx solid $c-text-muted;
+  border-right: 3rpx solid $c-text-muted;
+  transform: translateY(-50%) rotate(45deg);
 }
 
 .dish-card__head {

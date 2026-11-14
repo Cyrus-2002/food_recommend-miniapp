@@ -23,6 +23,7 @@
     "validate:data": "node scripts/validate-data.cjs",
     "check:contrast": "node scripts/contrast-check.cjs",
     "gen:icons": "node scripts/gen-tabbar-icons.mjs",
+    "gen:favorite-icons": "node scripts/gen-favorite-icons.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "verify": "npm run lint && npm run lint:style && npm run typecheck && npm run validate:data && npm run test && npm run build:weapp"

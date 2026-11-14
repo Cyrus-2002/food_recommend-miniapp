@@ -5,7 +5,7 @@
 }
 
 .result-hero {
-  padding: 8rpx 32rpx 16rpx;
+  padding: 0 32rpx 8rpx;
   background: linear-gradient(160deg, #ffe7d2 0%, #fff7ee 78%);
 }
 
@@ -17,10 +17,15 @@
 .result-hero__back {
   display: flex;
   align-items: center;
-  min-height: 64rpx;
+  min-height: 88rpx;
   padding-right: 24rpx;
   font-size: $font-small;
   color: $c-text-secondary;
+  transition: opacity $dur-fast $ease-out;
+}
+
+.result-hero__back-text {
+  margin-left: 12rpx;
 }
 
 .result-hero__title {
@@ -62,6 +67,8 @@
   color: $c-text-secondary;
   flex-shrink: 0;
   box-sizing: border-box;
+  transition: background-color $dur-fast $ease-out, border-color $dur-fast $ease-out,
+    color $dur-fast $ease-out;
 }
 
 .status-tab--active {
@@ -128,6 +135,8 @@
   color: $c-text-secondary;
   flex-shrink: 0;
   box-sizing: border-box;
+  transition: background-color $dur-fast $ease-out, border-color $dur-fast $ease-out,
+    color $dur-fast $ease-out;
 }
 
 .filter-option--active {
@@ -149,6 +158,7 @@
   color: $c-primary-text;
   flex-shrink: 0;
   box-sizing: border-box;
+  transition: opacity $dur-fast $ease-out;
 }
 
 .result-list {

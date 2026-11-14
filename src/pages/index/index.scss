@@ -93,6 +93,7 @@
   font-size: $font-small;
   color: $c-primary-text;
   box-sizing: border-box;
+  transition: opacity $dur-fast $ease-out;
 }
 
 .selected-bar {
@@ -123,6 +124,7 @@
   padding: 0 0 0 24rpx;
   font-size: $font-small;
   color: $c-text-muted;
+  transition: opacity $dur-fast $ease-out;
 }
 
 .selected-bar__scroll {
@@ -146,6 +148,7 @@
   border: 2rpx solid rgba(228, 87, 46, 0.22);
   flex-shrink: 0;
   box-sizing: border-box;
+  transition: background-color $dur-fast $ease-out, border-color $dur-fast $ease-out;
 }
 
 .selected-chip__name {
@@ -195,6 +198,8 @@
   font-size: $font-small;
   color: $c-text-secondary;
   box-sizing: border-box;
+  transition: background-color $dur-fast $ease-out, border-color $dur-fast $ease-out,
+    color $dur-fast $ease-out;
 }
 
 .quick-item:nth-child(4n) {
@@ -234,6 +239,8 @@
   color: $c-text-secondary;
   flex-shrink: 0;
   box-sizing: border-box;
+  transition: background-color $dur-fast $ease-out, border-color $dur-fast $ease-out,
+    color $dur-fast $ease-out;
 }
 
 .cat-tab--active {
@@ -272,6 +279,7 @@
   border: 2rpx solid $c-border;
   border-radius: $radius-sm;
   box-sizing: border-box;
+  transition: background-color $dur-fast $ease-out, border-color $dur-fast $ease-out;
 }
 
 .ing-item:nth-child(3n) {
@@ -302,12 +310,24 @@
 
 .ing-item__check {
   position: absolute;
-  top: 8rpx;
-  right: 8rpx;
-  width: 18rpx;
-  height: 18rpx;
+  top: 6rpx;
+  right: 6rpx;
+  width: 26rpx;
+  height: 26rpx;
   border-radius: 50%;
   background: $c-primary;
+}
+
+.ing-item__check-mark {
+  position: absolute;
+  left: 9rpx;
+  top: 5rpx;
+  width: 8rpx;
+  height: 14rpx;
+  border-right: 3rpx solid #fff;
+  border-bottom: 3rpx solid #fff;
+  transform: rotate(45deg);
+  box-sizing: border-box;
 }
 
 .suggest-grid {
@@ -329,6 +349,7 @@
   border: 2rpx solid $c-border;
   border-radius: $radius-sm;
   box-sizing: border-box;
+  transition: background-color $dur-fast $ease-out, border-color $dur-fast $ease-out;
 }
 
 .suggest-chip:nth-child(3n) {
@@ -407,10 +428,16 @@
   justify-content: center;
   box-shadow: 0 10rpx 24rpx rgba(228, 87, 46, 0.28);
   box-sizing: border-box;
+  transition: background-color $dur-fast $ease-out, box-shadow $dur-fast $ease-out;
 }
 
-.cta-button--disabled {
-  background: #e9ddd4;
-  color: #fff;
-  box-shadow: none;
+.cta-bar__hint {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 92rpx;
+  font-size: $font-small;
+  color: $c-text-secondary;
+  text-align: center;
 }
