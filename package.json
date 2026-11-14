@@ -21,6 +21,7 @@
     "lint:style": "stylelint \"src/**/*.scss\"",
     "typecheck": "tsc --noEmit",
     "validate:data": "node scripts/validate-data.cjs",
+    "gen:icons": "node scripts/gen-tabbar-icons.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "verify": "npm run lint && npm run lint:style && npm run typecheck && npm run validate:data && npm run test && npm run build:weapp"

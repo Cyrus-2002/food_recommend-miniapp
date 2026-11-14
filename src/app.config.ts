@@ -20,11 +20,15 @@ export default defineAppConfig({
     list: [
       {
         pagePath: 'pages/index/index',
-        text: '选食材'
+        text: '选食材',
+        iconPath: 'assets/tabbar/select-normal.png',
+        selectedIconPath: 'assets/tabbar/select-selected.png'
       },
       {
         pagePath: 'pages/mine/index',
-        text: '我的'
+        text: '我的',
+        iconPath: 'assets/tabbar/mine-normal.png',
+        selectedIconPath: 'assets/tabbar/mine-selected.png'
       }
     ]
   }
