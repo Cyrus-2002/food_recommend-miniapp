@@ -108,7 +108,7 @@ export const recipes3: Recipe[] = [
     name: '三杯鸡',
     cuisine: '其他',
     difficulty: 2,
-    totalMinutes: 40,
+    totalMinutes: 45,
     image: 'braised',
     tags: ['下饭', '酱香', '经典'],
     ingredients: [
@@ -139,7 +139,7 @@ export const recipes3: Recipe[] = [
     name: '可乐鸡翅',
     cuisine: '家常',
     difficulty: 1,
-    totalMinutes: 30,
+    totalMinutes: 40,
     image: 'braised',
     tags: ['下饭', '新手友好', '微甜'],
     ingredients: [
@@ -169,7 +169,7 @@ export const recipes3: Recipe[] = [
     name: '红烧鸡翅',
     cuisine: '家常',
     difficulty: 1,
-    totalMinutes: 35,
+    totalMinutes: 40,
     image: 'braised',
     tags: ['下饭', '家常', '经典'],
     ingredients: [
@@ -335,7 +335,7 @@ export const recipes3: Recipe[] = [
     name: '白切鸡',
     cuisine: '粤菜',
     difficulty: 2,
-    totalMinutes: 50,
+    totalMinutes: 55,
     image: 'cold-dish',
     tags: ['粤式', '清淡', '宴客'],
     ingredients: [
@@ -364,7 +364,7 @@ export const recipes3: Recipe[] = [
     name: '啤酒鸭',
     cuisine: '家常',
     difficulty: 2,
-    totalMinutes: 60,
+    totalMinutes: 65,
     image: 'braised',
     tags: ['下饭', '家常', '香浓'],
     ingredients: [
@@ -454,7 +454,7 @@ export const recipes3: Recipe[] = [
     name: '红烧带鱼',
     cuisine: '家常',
     difficulty: 2,
-    totalMinutes: 30,
+    totalMinutes: 35,
     image: 'steamed-fish',
     tags: ['下饭', '家常', '经典'],
     ingredients: [
@@ -487,7 +487,7 @@ export const recipes3: Recipe[] = [
     name: '香煎带鱼',
     cuisine: '家常',
     difficulty: 1,
-    totalMinutes: 20,
+    totalMinutes: 25,
     image: 'steamed-fish',
     tags: ['快手', '香脆', '下饭'],
     ingredients: [
@@ -515,7 +515,7 @@ export const recipes3: Recipe[] = [
     name: '红烧草鱼',
     cuisine: '家常',
     difficulty: 2,
-    totalMinutes: 35,
+    totalMinutes: 40,
     image: 'braised',
     tags: ['下饭', '家常', '鲜香'],
     ingredients: [

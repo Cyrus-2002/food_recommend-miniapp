@@ -116,7 +116,7 @@ const aliasConflicts = [...aliasOwners.entries()]
   .filter(([, ids]) => ids.length > 1)
   .map(([key, ids]) => ({ key, ids }))
 
-const timeMismatches = recipes
+const timeAudit = recipes
   .map((recipe) => {
     const stepSum = recipe.steps.reduce((sum, step) => sum + step.minutes, 0)
     return {
@@ -124,11 +124,16 @@ const timeMismatches = recipes
       name: recipe.name,
       totalMinutes: recipe.totalMinutes,
       stepMinutes: stepSum,
-      diff: stepSum - recipe.totalMinutes
+      gap: recipe.totalMinutes - stepSum
     }
   })
-  .filter((item) => Math.abs(item.diff) > 5)
-  .sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff) || a.id.localeCompare(b.id))
+  .sort((a, b) => a.gap - b.gap || a.id.localeCompare(b.id))
+
+// totalMinutes 含备菜时间，因此允许 0–15 分钟的正向差值；
+// totalMinutes 小于步骤之和则物理上不可能，必须阻断。
+const timeErrors = timeAudit.filter((item) => item.gap < 0)
+const timeWarnings = timeAudit.filter((item) => item.gap > 15)
+const timePassed = timeAudit.filter((item) => item.gap >= 0 && item.gap <= 15)
 
 const structuralErrors = [
   duplicateIds.length,
@@ -175,17 +180,25 @@ console.log('缺 tags:', missingTags.length, missingTags.map((recipe) => recipe.
 console.log('未被引用食材:', unusedIngredients.length, unusedIngredients.map((item) => item.id))
 console.log('别名冲突:', aliasConflicts.length, aliasConflicts)
 console.log('')
-console.log('=== 步骤分钟数与 totalMinutes 差异 > 5 ===')
-console.log('数量:', timeMismatches.length)
-for (const item of timeMismatches) {
-  console.log(
-    `${item.id} ${item.name} total=${item.totalMinutes} steps=${item.stepMinutes} diff=${item.diff > 0 ? '+' : ''}${item.diff}`
-  )
+console.log('=== 时间口径校验（totalMinutes 含备菜）===')
+console.log('ERROR（total < 步骤之和）:', timeErrors.length, timeErrors.map((item) => `${item.id}(gap=${item.gap})`))
+console.log('WARN（备菜时间 > 15 分钟）:', timeWarnings.length, timeWarnings.map((item) => `${item.id}(gap=+${item.gap})`))
+console.log('通过（0 <= gap <= 15）:', timePassed.length)
+if (timeErrors.length > 0) {
+  for (const item of timeErrors) {
+    console.log(`  ERROR ${item.id} ${item.name} total=${item.totalMinutes} steps=${item.stepMinutes} gap=${item.gap}`)
+  }
+}
+if (timeWarnings.length > 0) {
+  for (const item of timeWarnings) {
+    console.log(`  WARN ${item.id} ${item.name} total=${item.totalMinutes} steps=${item.stepMinutes} gap=+${item.gap}`)
+  }
 }
 console.log('')
 console.log('结构性错误总数:', structuralErrors)
-console.log('警告（步骤分钟数不一致）总数:', timeMismatches.length)
+console.log('时间口径 ERROR 总数:', timeErrors.length)
+console.log('时间口径 WARN 总数:', timeWarnings.length)
 
-if (structuralErrors > 0) {
+if (structuralErrors > 0 || timeErrors.length > 0) {
   process.exitCode = 1
 }

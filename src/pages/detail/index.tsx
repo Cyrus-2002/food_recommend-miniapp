@@ -168,7 +168,7 @@ export default function Detail() {
           <Text className='detail-head__sep'>·</Text>
           <Text>{difficultyLabel[recipe.difficulty]}</Text>
           <Text className='detail-head__sep'>·</Text>
-          <Text>约 {recipe.totalMinutes} 分钟</Text>
+          <Text>约 {recipe.totalMinutes} 分钟（含备菜）</Text>
           <Text className='detail-head__sep'>·</Text>
           <Text>{recipe.steps.length} 个步骤</Text>
         </View>

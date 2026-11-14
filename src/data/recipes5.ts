@@ -633,7 +633,7 @@ export const recipes5: Recipe[] = [
     name: '玉米排骨汤',
     cuisine: '家常',
     difficulty: 1,
-    totalMinutes: 65,
+    totalMinutes: 70,
     image: 'soup',
     tags: ['清甜', '暖胃', '汤羹'],
     ingredients: [
@@ -661,7 +661,7 @@ export const recipes5: Recipe[] = [
     name: '莲藕排骨汤',
     cuisine: '家常',
     difficulty: 2,
-    totalMinutes: 80,
+    totalMinutes: 85,
     image: 'soup',
     tags: ['暖胃', '滋补', '汤羹'],
     ingredients: [
@@ -689,7 +689,7 @@ export const recipes5: Recipe[] = [
     name: '海带排骨汤',
     cuisine: '家常',
     difficulty: 1,
-    totalMinutes: 70,
+    totalMinutes: 75,
     image: 'soup',
     tags: ['补碘', '清淡', '汤羹'],
     ingredients: [
@@ -776,7 +776,7 @@ export const recipes5: Recipe[] = [
     name: '冰糖银耳羹',
     cuisine: '家常',
     difficulty: 1,
-    totalMinutes: 60,
+    totalMinutes: 75,
     image: 'soup',
     tags: ['甜品', '润燥', '汤羹'],
     ingredients: [

@@ -6,7 +6,7 @@ export const recipes4: Recipe[] = [
     name: '蒸蛋羹',
     cuisine: '家常',
     difficulty: 1,
-    totalMinutes: 15,
+    totalMinutes: 20,
     image: 'egg',
     tags: ['嫩滑', '老少皆宜', '快手'],
     ingredients: [
@@ -61,7 +61,7 @@ export const recipes4: Recipe[] = [
     name: '卤蛋',
     cuisine: '家常',
     difficulty: 1,
-    totalMinutes: 40,
+    totalMinutes: 50,
     image: 'egg',
     tags: ['下饭', '常备', '入味'],
     ingredients: [
@@ -339,7 +339,7 @@ export const recipes4: Recipe[] = [
     name: '白粥',
     cuisine: '家常',
     difficulty: 1,
-    totalMinutes: 50,
+    totalMinutes: 60,
     image: 'breakfast',
     tags: ['早餐', '清淡', '养胃'],
     ingredients: [

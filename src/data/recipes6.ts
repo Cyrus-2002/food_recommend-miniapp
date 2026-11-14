@@ -33,7 +33,7 @@ export const recipes6: Recipe[] = [
     name: '白萝卜炖排骨',
     cuisine: '家常',
     difficulty: 1,
-    totalMinutes: 55,
+    totalMinutes: 70,
     image: 'soup',
     tags: ['清淡', '暖胃', '汤羹'],
     ingredients: [
@@ -356,7 +356,7 @@ export const recipes6: Recipe[] = [
     name: '香菇鸡肉粥',
     cuisine: '粤菜',
     difficulty: 1,
-    totalMinutes: 50,
+    totalMinutes: 60,
     image: 'rice-bowl',
     tags: ['暖胃', '早餐', '粥品'],
     ingredients: [
@@ -508,7 +508,7 @@ export const recipes6: Recipe[] = [
     name: '蛤蜊蒸蛋',
     cuisine: '粤菜',
     difficulty: 2,
-    totalMinutes: 20,
+    totalMinutes: 25,
     image: 'egg',
     tags: ['鲜嫩', '高蛋白', '蒸菜'],
     ingredients: [
@@ -537,7 +537,7 @@ export const recipes6: Recipe[] = [
     name: '南瓜蒸排骨',
     cuisine: '家常',
     difficulty: 2,
-    totalMinutes: 45,
+    totalMinutes: 70,
     image: 'braised',
     tags: ['蒸菜', '下饭', '家常'],
     ingredients: [

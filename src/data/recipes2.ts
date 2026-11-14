@@ -548,7 +548,7 @@ export const recipes2: Recipe[] = [
     name: '东坡肉',
     cuisine: '江浙',
     difficulty: 3,
-    totalMinutes: 120,
+    totalMinutes: 130,
     image: 'braised',
     tags: ['宴客', '江浙', '软糯'],
     ingredients: [
@@ -611,7 +611,7 @@ export const recipes2: Recipe[] = [
     name: '番茄牛腩',
     cuisine: '家常',
     difficulty: 2,
-    totalMinutes: 80,
+    totalMinutes: 85,
     image: 'stew',
     tags: ['开胃', '家常', '酸甜'],
     ingredients: [
@@ -706,7 +706,7 @@ export const recipes2: Recipe[] = [
     name: '豉汁蒸排骨',
     cuisine: '粤菜',
     difficulty: 2,
-    totalMinutes: 35,
+    totalMinutes: 50,
     image: 'braised',
     tags: ['粤式', '蒸菜', '下饭'],
     ingredients: [
@@ -737,7 +737,7 @@ export const recipes2: Recipe[] = [
     name: '粉蒸肉',
     cuisine: '川菜',
     difficulty: 2,
-    totalMinutes: 90,
+    totalMinutes: 100,
     image: 'braised',
     tags: ['软糯', '川味', '蒸菜'],
     ingredients: [
