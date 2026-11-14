@@ -25,7 +25,7 @@
 }
 
 .result-hero__back-text {
-  margin-left: 12rpx;
+  margin-left: $sp-3;
 }
 
 .result-hero__title {
@@ -95,7 +95,7 @@
 .filter-row {
   display: flex;
   align-items: center;
-  padding: 8rpx 32rpx 0;
+  padding: $sp-2 $sp-8 0;
 }
 
 .filter-scroll {

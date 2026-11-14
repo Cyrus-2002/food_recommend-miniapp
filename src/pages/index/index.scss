@@ -5,7 +5,7 @@
 }
 
 .hero {
-  padding: 36rpx 32rpx 40rpx;
+  padding: 36rpx $sp-8 $sp-10;
   background: linear-gradient(160deg, $c-hero-start 0%, $c-bg 72%);
   border-radius: 0 0 40rpx 40rpx;
 }
@@ -97,8 +97,8 @@
 }
 
 .selected-bar {
-  margin: 24rpx 32rpx 0;
-  padding: 24rpx;
+  margin: $sp-6 $sp-8 0;
+  padding: $sp-6;
   background: $c-surface;
   border-radius: $radius-md;
   box-shadow: $shadow-card;

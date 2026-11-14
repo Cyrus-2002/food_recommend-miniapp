@@ -86,7 +86,7 @@
 .dish-card__body {
   flex: 1;
   min-width: 0;
-  padding: 20rpx 44rpx 20rpx 24rpx;
+  padding: 20rpx 44rpx 20rpx $sp-6;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
