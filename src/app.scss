@@ -9,14 +9,6 @@
   -webkit-font-smoothing: antialiased;
 }
 
-.page-shell .page-body {
-  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
-}
-
-.safe-bottom {
-  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
-}
-
 .disclaimer {
   padding: 32rpx 40rpx 24rpx;
   text-align: center;
@@ -42,29 +34,4 @@
 .section-head__extra {
   font-size: $font-small;
   color: $c-primary;
-}
-
-.chip {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 88rpx;
-  padding: 0 28rpx;
-  border-radius: 999rpx;
-  border: 2rpx solid $c-border;
-  background: $c-surface;
-  font-size: $font-body;
-  color: $c-text-secondary;
-  box-sizing: border-box;
-}
-
-.chip--active {
-  border-color: $c-primary;
-  background: $c-primary-soft;
-  color: $c-primary-dark;
-  font-weight: 600;
-}
-
-.chip--ghost {
-  background: transparent;
 }
