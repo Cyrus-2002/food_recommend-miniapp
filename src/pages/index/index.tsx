@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
 import { View, Text, Input, ScrollView } from '@tarojs/components';
-import Taro, { useDidShow } from '@tarojs/taro';
+import Taro, { useDidShow, useShareAppMessage } from '@tarojs/taro';
 import { ingredients, ingredientMap, categoryMeta } from '../../data/ingredients';
 import type { IngredientCategory } from '../../data/types';
 import { readSelected, sameIdList, saveSelected } from '../../utils/storage';
 import { allowTap } from '../../utils/tap';
 import { searchIngredients, suggestIngredients } from '../../utils/search';
+import { buildIndexShareTitle } from '../../utils/share';
 import EmptyState from '../../components/EmptyState';
 import './index.scss';
 
@@ -24,6 +25,11 @@ export default function Index() {
     selectedRef.current = next;
     setSelected(next);
   });
+
+  useShareAppMessage(() => ({
+    title: buildIndexShareTitle(),
+    path: '/pages/index/index',
+  }));
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, Image } from '@tarojs/components';
-import Taro, { useRouter, useDidShow } from '@tarojs/taro';
+import Taro, { useRouter, useDidShow, useShareAppMessage } from '@tarojs/taro';
 import { recipeMap } from '../../data/recipes';
 import { ingredientMap } from '../../data/ingredients';
 import { analyzeRecipe, statusMeta, difficultyLabel } from '../../utils/recommend';
@@ -8,6 +8,7 @@ import type { IngredientGroups } from '../../utils/recommend';
 import { readSelected, sameIdList, isFavorite, toggleFavorite } from '../../utils/storage';
 import { allowTap } from '../../utils/tap';
 import { buildMissingListText } from '../../utils/clipboard';
+import { buildRecipeShareTitle } from '../../utils/share';
 import { dishImageMap } from '../../utils/images';
 import EmptyState from '../../components/EmptyState';
 import type { RecipeIngredient } from '../../data/types';
@@ -109,6 +110,16 @@ export default function Detail() {
   );
   const match = analysis?.match ?? null;
   const groups = analysis?.groups ?? null;
+
+  useShareAppMessage(() => {
+    if (!recipe || !match) {
+      return { title: '这菜能做吗', path: '/pages/index/index' };
+    }
+    return {
+      title: buildRecipeShareTitle(recipe.name, match.status),
+      path: `/pages/detail/index?id=${recipe.id}`,
+    };
+  });
 
   if (!recipe || !match || !groups) {
     return (
