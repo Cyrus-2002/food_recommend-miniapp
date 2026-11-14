@@ -4,6 +4,8 @@ import prodConfig from './prod'
 
 // https://taro-docs.jd.com/docs/next/config#defineconfig-辅助函数
 export default defineConfig<'webpack5'>(async (merge) => {
+  const isH5 = process.env.TARO_ENV === 'h5'
+  const outputRoot = isH5 ? 'dist/h5' : 'dist/weapp'
   const baseConfig: UserConfigExport<'webpack5'> = {
     projectName: 'food-recommend-miniapp',
     date: '2026-11-12',
@@ -15,16 +17,14 @@ export default defineConfig<'webpack5'>(async (merge) => {
       828: 1.81 / 2
     },
     sourceRoot: 'src',
-    outputRoot: 'dist',
+    outputRoot,
     plugins: [
       "@tarojs/plugin-generator"
     ],
     defineConstants: {
     },
     copy: {
-      patterns: [
-        { from: 'src/sitemap.json', to: 'dist/sitemap.json' }
-      ],
+      patterns: [],
       options: {
       }
     },
@@ -51,6 +51,7 @@ export default defineConfig<'webpack5'>(async (merge) => {
       },
       webpackChain(chain) {
         chain.plugin('es2017').use(require('./plugins/es2017-webpack-plugin.cjs'))
+        chain.plugin('sitemap').use(require('./plugins/sitemap-webpack-plugin.cjs'))
       }
     },
     h5: {
