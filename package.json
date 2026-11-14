@@ -21,6 +21,7 @@
     "lint:style": "stylelint \"src/**/*.scss\"",
     "typecheck": "tsc --noEmit",
     "validate:data": "node scripts/validate-data.cjs",
+    "check:contrast": "node scripts/contrast-check.cjs",
     "gen:icons": "node scripts/gen-tabbar-icons.mjs",
     "test": "vitest run",
     "test:watch": "vitest",

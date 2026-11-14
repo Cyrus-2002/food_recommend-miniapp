@@ -80,7 +80,7 @@
 .filter-sticky {
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: $z-sticky;
   background: $c-bg;
   padding-bottom: 8rpx;
 }
@@ -133,7 +133,7 @@
 .filter-option--active {
   background: $c-primary-soft;
   border-color: $c-primary;
-  color: $c-primary-dark;
+  color: $c-primary-on-soft;
   font-weight: 600;
 }
 
@@ -146,7 +146,7 @@
   margin-left: 12rpx;
   padding: 0 16rpx;
   font-size: $font-small;
-  color: $c-primary;
+  color: $c-primary-text;
   flex-shrink: 0;
   box-sizing: border-box;
 }

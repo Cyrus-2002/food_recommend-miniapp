@@ -1,3 +1,4 @@
+// 基础色板
 $c-bg: #fff7ee;
 $c-surface: #ffffff;
 $c-surface-soft: #fffaf4;
@@ -10,9 +11,48 @@ $c-amber: #b7791f;
 $c-amber-soft: #fdf1da;
 $c-text: #2d2119;
 $c-text-secondary: #6f6157;
-$c-text-muted: #9a8b80;
+
+// 弱化文字：bg 4.55:1 / surface 4.83:1 / surface-soft 4.66:1
+$c-text-muted: #7e6f64;
 $c-border: #f0e2d6;
 $c-border-strong: #e6d2c2;
+
+// 强调色用作小字号文字时使用（白底 4.81:1 / 背景 4.54:1）
+$c-primary-text: #cc421a;
+
+// 主色文字落在 $c-primary-soft 上（4.57:1）
+$c-primary-on-soft: #bd3f1d;
+
+// 三态徽章文字（ready 4.54 / near 4.58 / far 5.09）
+$c-green-text: #3c7857;
+$c-amber-text: #966319;
+$c-far-bg: #f2ece7;
+$c-far-text: #6f6157;
+
+// 按压态
+$c-press-surface: #f6ece3;
+$c-press-chip: #fbeee5;
+$opacity-press-text: 0.6;
+$shadow-press: 0 2rpx 8rpx rgba(120, 72, 40, 0.06);
+
+// 间距（仅收编重复 >=3 次的值）
+$sp-2: 8rpx;
+$sp-3: 12rpx;
+$sp-4: 16rpx;
+$sp-6: 24rpx;
+$sp-8: 32rpx;
+$sp-10: 40rpx;
+
+// 层级（overlay/toast 由原生弹层承担，不引入无引用 token）
+$z-sticky: 10;
+$z-fixed-bar: 20;
+
+// 动效
+$dur-fast: 120ms;
+$dur-base: 200ms;
+$dur-slow: 300ms;
+$dur-shimmer: 1.4s;
+$ease-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);
 $shadow-card: 0 8rpx 24rpx rgba(120, 72, 40, 0.08);
 $shadow-float: 0 12rpx 32rpx rgba(120, 72, 40, 0.16);
 $radius-lg: 28rpx;
@@ -23,3 +63,9 @@ $font-subtitle: 32rpx;
 $font-body: 28rpx;
 $font-small: 24rpx;
 $font-tiny: 22rpx;
+
+// 底部留白推导：fixed 栏按钮 92rpx + 上下 16rpx = 124rpx，呼吸余量 24rpx
+$page-bottom-fixed: calc(148rpx + env(safe-area-inset-bottom));
+
+// 无 fixed 栏页面：呼吸余量 40rpx
+$page-bottom-plain: calc(40rpx + env(safe-area-inset-bottom));

@@ -15,8 +15,8 @@
   align-items: center;
   padding: 8rpx 20rpx;
   border-radius: 999rpx;
-  background: rgba(228, 87, 46, 0.1);
-  color: $c-primary-dark;
+  background: $c-primary-soft;
+  color: $c-primary-on-soft;
   font-size: $font-tiny;
   margin-bottom: 18rpx;
 }
@@ -91,7 +91,7 @@
   height: 88rpx;
   padding-left: 24rpx;
   font-size: $font-small;
-  color: $c-primary;
+  color: $c-primary-text;
   box-sizing: border-box;
 }
 
@@ -150,14 +150,14 @@
 
 .selected-chip__name {
   font-size: $font-small;
-  color: $c-primary-dark;
+  color: $c-primary-on-soft;
   font-weight: 600;
 }
 
 .selected-chip__x {
   margin-left: 10rpx;
   font-size: 30rpx;
-  color: $c-primary;
+  color: $c-primary-on-soft;
   line-height: 1;
 }
 
@@ -204,7 +204,7 @@
 .quick-item--active {
   background: $c-primary-soft;
   border-color: $c-primary;
-  color: $c-primary-dark;
+  color: $c-primary-on-soft;
   font-weight: 600;
 }
 
@@ -248,7 +248,7 @@
   padding: 20rpx 24rpx;
   border-radius: $radius-sm;
   background: $c-amber-soft;
-  color: $c-amber;
+  color: $c-amber-text;
   font-size: $font-tiny;
   line-height: 1.6;
 }
@@ -296,7 +296,7 @@
 }
 
 .ing-item--active .ing-item__name {
-  color: $c-primary-dark;
+  color: $c-primary-on-soft;
   font-weight: 600;
 }
 

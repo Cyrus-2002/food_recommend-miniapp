@@ -50,7 +50,7 @@
   width: 88rpx;
   height: 88rpx;
   border-radius: 50%;
-  background: rgba(45, 33, 25, 0.42);
+  background: rgba(45, 33, 25, 0.6);
   color: #fff;
   font-size: 48rpx;
   line-height: 1;
@@ -91,17 +91,17 @@
 
 .badge--ready {
   background: $c-green-soft;
-  color: $c-green;
+  color: $c-green-text;
 }
 
 .badge--near {
   background: $c-amber-soft;
-  color: $c-amber;
+  color: $c-amber-text;
 }
 
 .badge--far {
-  background: #f2ece7;
-  color: $c-text-muted;
+  background: $c-far-bg;
+  color: $c-far-text;
 }
 
 .detail-head__meta {
@@ -201,7 +201,7 @@
   padding: 16rpx 20rpx;
   border-radius: $radius-sm;
   background: $c-green-soft;
-  color: $c-green;
+  color: $c-green-text;
   font-size: $font-small;
   font-weight: 600;
 }
@@ -263,7 +263,7 @@
   margin-left: auto;
   padding-left: 16rpx;
   font-size: $font-tiny;
-  color: $c-primary;
+  color: $c-primary-text;
 }
 
 .ing-group__empty {
@@ -331,7 +331,7 @@
   height: 48rpx;
   border-radius: 50%;
   background: $c-primary-soft;
-  color: $c-primary-dark;
+  color: $c-primary-on-soft;
   font-size: $font-small;
   font-weight: 700;
   display: flex;

@@ -97,17 +97,17 @@
 
 .badge--ready {
   background: $c-green-soft;
-  color: $c-green;
+  color: $c-green-text;
 }
 
 .badge--near {
   background: $c-amber-soft;
-  color: $c-amber;
+  color: $c-amber-text;
 }
 
 .badge--far {
-  background: #f2ece7;
-  color: $c-text-muted;
+  background: $c-far-bg;
+  color: $c-far-text;
 }
 
 .dish-card__meta {
@@ -166,8 +166,8 @@
 
 .dish-card__missing {
   margin-top: 10rpx;
-  font-size: $font-tiny;
-  color: $c-text-muted;
+  font-size: $font-small;
+  color: $c-text-secondary;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;

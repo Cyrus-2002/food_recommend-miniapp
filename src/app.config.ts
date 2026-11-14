@@ -13,8 +13,8 @@ export default defineAppConfig({
     backgroundColor: '#FFF7EE'
   },
   tabBar: {
-    color: '#9A8B80',
-    selectedColor: '#E4572E',
+    color: '#827367',
+    selectedColor: '#cc421a',
     backgroundColor: '#FFFFFF',
     borderStyle: 'white',
     list: [
