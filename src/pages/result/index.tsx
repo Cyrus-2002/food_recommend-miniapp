@@ -81,9 +81,14 @@ export default function Result() {
     }
   });
 
-  const hasFilter = timeFilter !== 'all' || difficulty !== 'all' || cuisine !== 'all';
+  const hasFilter =
+    status !== 'all' ||
+    timeFilter !== 'all' ||
+    difficulty !== 'all' ||
+    cuisine !== 'all';
 
   const resetFilters = () => {
+    setStatus('all');
     setTimeFilter('all');
     setDifficulty('all');
     setCuisine('all');
@@ -227,10 +232,7 @@ export default function Result() {
             title='没有符合筛选条件的菜'
             description='试试放宽耗时、难度或菜系，或者回去再添一两样食材'
             actionText='重置筛选'
-            onAction={() => {
-              setStatus('all');
-              resetFilters();
-            }}
+            onAction={resetFilters}
           />
         )}
       </View>
