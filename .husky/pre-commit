@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+
+# 提交前只对暂存的源码与样式执行 lint --fix；稳定后可再追加 typecheck / validate:data
+npx --no -- lint-staged
