@@ -126,9 +126,6 @@ export default function Result() {
         <Text className='result-hero__summary'>
           已选 {selected.length} 种食材 · 匹配到 {matches.length} 道菜 · {readyTotal} 道可以直接做
         </Text>
-        <Text className='result-hero__note'>
-          排序口径：主料覆盖率优先，同覆盖率时缺失越少越靠前；基础调味料默认家中已有
-        </Text>
       </View>
 
       <View className='filter-sticky'>
@@ -199,10 +196,6 @@ export default function Result() {
       </View>
 
       <View className='result-list'>
-        <View className='result-list__head'>
-          <Text className='result-list__title'>推荐结果</Text>
-          <Text className='result-list__count'>{filtered.length} 道</Text>
-        </View>
         {matches.length === 0 ? (
           <EmptyState
             title='暂时没有匹配的菜谱'

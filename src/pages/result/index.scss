@@ -5,7 +5,7 @@
 }
 
 .result-hero {
-  padding: 16rpx 32rpx 24rpx;
+  padding: 8rpx 32rpx 16rpx;
   background: linear-gradient(160deg, #ffe7d2 0%, #fff7ee 78%);
 }
 
@@ -17,7 +17,7 @@
 .result-hero__back {
   display: flex;
   align-items: center;
-  min-height: 88rpx;
+  min-height: 64rpx;
   padding-right: 24rpx;
   font-size: $font-small;
   color: $c-text-secondary;
@@ -25,25 +25,17 @@
 
 .result-hero__title {
   display: block;
-  font-size: 48rpx;
+  font-size: 40rpx;
   font-weight: 700;
   color: $c-text;
 }
 
 .result-hero__summary {
   display: block;
-  margin-top: 12rpx;
+  margin-top: 8rpx;
   font-size: $font-small;
   color: $c-text-secondary;
-  line-height: 1.6;
-}
-
-.result-hero__note {
-  display: block;
-  margin-top: 8rpx;
-  font-size: $font-tiny;
-  color: $c-text-muted;
-  line-height: 1.6;
+  line-height: 1.5;
 }
 
 .status-scroll {
@@ -160,25 +152,7 @@
 }
 
 .result-list {
-  padding: 16rpx 32rpx 0;
-}
-
-.result-list__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 16rpx;
-}
-
-.result-list__title {
-  font-size: $font-subtitle;
-  font-weight: 600;
-  color: $c-text;
-}
-
-.result-list__count {
-  font-size: $font-tiny;
-  color: $c-text-muted;
+  padding: 8rpx 32rpx 0;
 }
 
 .list-footer {
