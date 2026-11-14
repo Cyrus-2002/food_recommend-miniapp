@@ -362,8 +362,12 @@
   z-index: $z-fixed-bar;
 }
 
-.cta-bar--h5 {
-  bottom: 100rpx;
+// Taro H5 会在 :root 注入 --taro-tabbar-height（默认 50px），
+// 且 tabBar 自身用 margin-bottom 占据安全区。这里用 CSS 变量避让，
+// 避免把平台判断写进页面组件；weapp 无 #app 节点，规则不生效。
+#app .cta-bar {
+  bottom: calc(var(--taro-tabbar-height, 50px) + env(safe-area-inset-bottom));
+  padding-bottom: $sp-4;
 }
 
 .cta-bar__inner {

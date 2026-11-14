@@ -10,8 +10,6 @@ import { buildIndexShareTitle } from '../../utils/share';
 import EmptyState from '../../components/EmptyState';
 import './index.scss';
 
-const isH5 = process.env.TARO_ENV === 'h5';
-
 export default function Index() {
   const [selected, setSelected] = useState<string[]>(readSelected);
   const [keyword, setKeyword] = useState('');
@@ -273,7 +271,7 @@ export default function Index() {
         菜谱仅供参考，请确保食材新鲜并彻底加热
       </View>
 
-      <View className={`cta-bar ${isH5 ? 'cta-bar--h5' : ''}`}>
+      <View className='cta-bar'>
         <View className='cta-bar__inner'>
           <View className='cta-bar__summary'>
             <Text className='cta-bar__count'>{selected.length}</Text>
