@@ -160,7 +160,7 @@
 .match-card__desc {
   display: block;
   margin-top: 12rpx;
-  font-size: $font-tiny;
+  font-size: $font-small;
   color: $c-text-secondary;
   line-height: 1.6;
 }
@@ -298,7 +298,7 @@
 
 .ing-row__type {
   margin-left: 12rpx;
-  font-size: 20rpx;
+  font-size: $font-tiny;
   color: $c-text-muted;
 }
 
