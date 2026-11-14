@@ -10,9 +10,12 @@ import {
   MatchStatus,
   TimeFilter,
   timeFilterMeta,
-  matchTimeFilter,
-  difficultyLabel,
 } from '../../utils/recommend';
+import {
+  countByStatus,
+  filterByConditions,
+  filterByStatus,
+} from '../../utils/recipeFilters';
 import { readSelected, sameIdList } from '../../utils/storage';
 import { allowTap } from '../../utils/tap';
 import { RECIPE_PAGE_SIZE, nextVisibleCount, paginate } from '../../utils/pagination';
@@ -54,30 +57,13 @@ export default function Result() {
 
   // 状态 tab 的计数只受耗时 / 难度 / 菜系影响，保证数字与点开后的结果一致
   const scoped = useMemo(
-    () =>
-      matches.filter((item) => {
-        if (!matchTimeFilter(item.recipe.totalMinutes, timeFilter)) return false;
-        if (difficulty !== 'all' && item.recipe.difficulty !== difficulty) return false;
-        if (cuisine !== 'all' && item.recipe.cuisine !== cuisine) return false;
-        return true;
-      }),
+    () => filterByConditions(matches, { time: timeFilter, difficulty, cuisine }),
     [matches, timeFilter, difficulty, cuisine],
   );
 
-  const counts = useMemo(
-    () => ({
-      all: scoped.length,
-      ready: scoped.filter((item) => item.status === 'ready').length,
-      near: scoped.filter((item) => item.status === 'near').length,
-      far: scoped.filter((item) => item.status === 'far').length,
-    }),
-    [scoped],
-  );
+  const counts = useMemo(() => countByStatus(scoped), [scoped]);
 
-  const filtered = useMemo(
-    () => (status === 'all' ? scoped : scoped.filter((item) => item.status === status)),
-    [scoped, status],
-  );
+  const filtered = useMemo(() => filterByStatus(scoped, status), [scoped, status]);
 
   const visibleMatches = useMemo(
     () => paginate(filtered, visibleCount),
@@ -103,28 +89,6 @@ export default function Result() {
     setCuisine('all');
   };
 
-  const openTimePicker = async () => {
-    try {
-      const result = await Taro.showActionSheet({
-        itemList: timeFilterMeta.map((item) => item.label),
-      });
-      setTimeFilter(timeFilterMeta[result.tapIndex].key);
-    } catch {
-      // 用户取消选择
-    }
-  };
-
-  const openDifficultyPicker = async () => {
-    try {
-      const result = await Taro.showActionSheet({
-        itemList: difficultyOptions.map((item) => item.label),
-      });
-      setDifficulty(difficultyOptions[result.tapIndex].key);
-    } catch {
-      // 用户取消选择
-    }
-  };
-
   const goDetail = (recipeId: string) => {
     if (!allowTap('result-go-detail')) return;
     Taro.navigateTo({ url: `/pages/detail/index?id=${recipeId}` }).catch(() => {
@@ -138,11 +102,6 @@ export default function Result() {
       Taro.switchTab({ url: '/pages/index/index' });
     });
   };
-
-  const timeLabel =
-    timeFilterMeta.find((item) => item.key === timeFilter)?.label ?? '不限';
-  const difficultyText =
-    difficulty === 'all' ? '不限' : difficultyLabel[difficulty];
 
   if (selected.length === 0) {
     return (
@@ -172,61 +131,71 @@ export default function Result() {
         </Text>
       </View>
 
-      <ScrollView scrollX className='status-scroll' showScrollbar={false}>
-        <View className='status-list'>
-          {statusTabs.map((tab) => (
-            <View
-              key={tab.key}
-              className={`status-tab ${status === tab.key ? 'status-tab--active' : ''}`}
-              onClick={() => setStatus(tab.key)}
-            >
-              <Text>{tab.label}</Text>
-              <Text className='status-tab__count'>{counts[tab.key]}</Text>
-            </View>
-          ))}
-        </View>
-      </ScrollView>
-
-      <ScrollView scrollX className='cuisine-scroll' showScrollbar={false}>
-        <View className='cuisine-list'>
-          <View
-            className={`cuisine-chip ${cuisine === 'all' ? 'cuisine-chip--active' : ''}`}
-            onClick={() => setCuisine('all')}
-          >
-            <Text>全部菜系</Text>
+      <View className='filter-sticky'>
+        <ScrollView scrollX className='status-scroll' showScrollbar={false}>
+          <View className='status-list'>
+            {statusTabs.map((tab) => (
+              <View
+                key={tab.key}
+                className={`status-tab ${status === tab.key ? 'status-tab--active' : ''}`}
+                onClick={() => setStatus(tab.key)}
+              >
+                <Text>{tab.label}</Text>
+                <Text className='status-tab__count'>{counts[tab.key]}</Text>
+              </View>
+            ))}
           </View>
-          {cuisineOptions.map((item) => (
-            <View
-              key={item}
-              className={`cuisine-chip ${cuisine === item ? 'cuisine-chip--active' : ''}`}
-              onClick={() => setCuisine(item)}
-            >
-              <Text>{item}</Text>
-            </View>
-          ))}
-        </View>
-      </ScrollView>
+        </ScrollView>
 
-      <View className='filter-bar'>
-        <View className='filter-chip' onClick={openTimePicker}>
-          <Text className='filter-chip__label'>耗时</Text>
-          <Text className={`filter-chip__value ${timeFilter !== 'all' ? 'filter-chip__value--active' : ''}`}>
-            {timeLabel}
-          </Text>
-          <View className='filter-chip__arrow' />
+        <View className='filter-row'>
+          <ScrollView scrollX className='filter-scroll' showScrollbar={false}>
+            <View className='filter-list'>
+              <Text className='filter-group'>耗时</Text>
+              {timeFilterMeta.map((item) => (
+                <View
+                  key={`time-${item.key}`}
+                  className={`filter-option ${timeFilter === item.key ? 'filter-option--active' : ''}`}
+                  onClick={() => setTimeFilter(item.key)}
+                >
+                  <Text>{item.label}</Text>
+                </View>
+              ))}
+              <View className='filter-gap' />
+              <Text className='filter-group'>难度</Text>
+              {difficultyOptions.map((item) => (
+                <View
+                  key={`difficulty-${item.key}`}
+                  className={`filter-option ${difficulty === item.key ? 'filter-option--active' : ''}`}
+                  onClick={() => setDifficulty(item.key)}
+                >
+                  <Text>{item.label}</Text>
+                </View>
+              ))}
+              <View className='filter-gap' />
+              <Text className='filter-group'>菜系</Text>
+              <View
+                className={`filter-option ${cuisine === 'all' ? 'filter-option--active' : ''}`}
+                onClick={() => setCuisine('all')}
+              >
+                <Text>全部</Text>
+              </View>
+              {cuisineOptions.map((item) => (
+                <View
+                  key={`cuisine-${item}`}
+                  className={`filter-option ${cuisine === item ? 'filter-option--active' : ''}`}
+                  onClick={() => setCuisine(item)}
+                >
+                  <Text>{item}</Text>
+                </View>
+              ))}
+            </View>
+          </ScrollView>
+          {hasFilter ? (
+            <View className='filter-reset' onClick={resetFilters}>
+              <Text>重置</Text>
+            </View>
+          ) : null}
         </View>
-        <View className='filter-chip' onClick={openDifficultyPicker}>
-          <Text className='filter-chip__label'>难度</Text>
-          <Text className={`filter-chip__value ${difficulty !== 'all' ? 'filter-chip__value--active' : ''}`}>
-            {difficultyText}
-          </Text>
-          <View className='filter-chip__arrow' />
-        </View>
-        {hasFilter ? (
-          <Text className='filter-bar__reset' onClick={resetFilters}>
-            重置
-          </Text>
-        ) : null}
       </View>
 
       <View className='result-list'>
