@@ -6,7 +6,7 @@
 
 .mine-hero {
   padding: 40rpx 32rpx 32rpx;
-  background: linear-gradient(160deg, #ffe7d2 0%, #fff7ee 78%);
+  background: linear-gradient(160deg, $c-hero-start 0%, $c-bg 78%);
 }
 
 .mine-hero__title {

@@ -16,6 +16,9 @@ $c-text-secondary: #6f6157;
 $c-text-muted: #7e6f64;
 $c-border: #f0e2d6;
 $c-border-strong: #e6d2c2;
+$c-on-primary: #ffffff;
+$c-hero-start: #ffe7d2;
+$g-skeleton: linear-gradient(100deg, #f0e2d6 20%, #faf1e8 40%, #f0e2d6 60%);
 
 // 强调色用作小字号文字时使用（白底 4.81:1 / 背景 4.54:1）
 $c-primary-text: #cc421a;
@@ -60,6 +63,7 @@ $shadow-float: 0 12rpx 32rpx rgba(120, 72, 40, 0.16);
 $radius-lg: 28rpx;
 $radius-md: 20rpx;
 $radius-sm: 12rpx;
+$radius-pill: 999rpx;
 $font-title: 40rpx;
 $font-subtitle: 32rpx;
 $font-body: 28rpx;

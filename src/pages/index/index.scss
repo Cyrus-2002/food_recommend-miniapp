@@ -6,7 +6,7 @@
 
 .hero {
   padding: 36rpx 32rpx 40rpx;
-  background: linear-gradient(160deg, #ffe7d2 0%, #fff7ee 72%);
+  background: linear-gradient(160deg, $c-hero-start 0%, $c-bg 72%);
   border-radius: 0 0 40rpx 40rpx;
 }
 
@@ -14,7 +14,7 @@
   display: inline-flex;
   align-items: center;
   padding: 8rpx 20rpx;
-  border-radius: 999rpx;
+  border-radius: $radius-pill;
   background: $c-primary-soft;
   color: $c-primary-on-soft;
   font-size: $font-tiny;
@@ -143,7 +143,7 @@
   height: 88rpx;
   padding: 0 24rpx;
   margin-right: 14rpx;
-  border-radius: 999rpx;
+  border-radius: $radius-pill;
   background: $c-primary-soft;
   border: 2rpx solid rgba(228, 87, 46, 0.22);
   flex-shrink: 0;
@@ -232,7 +232,7 @@
   height: 88rpx;
   padding: 0 30rpx;
   margin-right: 16rpx;
-  border-radius: 999rpx;
+  border-radius: $radius-pill;
   border: 2rpx solid $c-border;
   background: $c-surface;
   font-size: $font-small;
@@ -246,7 +246,7 @@
 .cat-tab--active {
   background: $c-text;
   border-color: $c-text;
-  color: #fff;
+  color: $c-on-primary;
   font-weight: 600;
 }
 
@@ -324,8 +324,8 @@
   top: 5rpx;
   width: 8rpx;
   height: 14rpx;
-  border-right: 3rpx solid #fff;
-  border-bottom: 3rpx solid #fff;
+  border-right: 3rpx solid $c-on-primary;
+  border-bottom: 3rpx solid $c-on-primary;
   transform: rotate(45deg);
   box-sizing: border-box;
 }
@@ -420,7 +420,7 @@
   padding: 0 40rpx;
   border-radius: 46rpx;
   background: $c-primary;
-  color: #fff;
+  color: $c-on-primary;
   font-size: $font-body;
   font-weight: 600;
   display: flex;

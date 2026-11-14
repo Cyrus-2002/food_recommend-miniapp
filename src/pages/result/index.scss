@@ -6,7 +6,7 @@
 
 .result-hero {
   padding: 0 32rpx 8rpx;
-  background: linear-gradient(160deg, #ffe7d2 0%, #fff7ee 78%);
+  background: linear-gradient(160deg, $c-hero-start 0%, $c-bg 78%);
 }
 
 .result-hero__nav {
@@ -60,7 +60,7 @@
   height: 88rpx;
   padding: 0 28rpx;
   margin-right: 16rpx;
-  border-radius: 999rpx;
+  border-radius: $radius-pill;
   background: $c-surface;
   border: 2rpx solid $c-border;
   font-size: $font-small;
@@ -74,7 +74,7 @@
 .status-tab--active {
   background: $c-text;
   border-color: $c-text;
-  color: #fff;
+  color: $c-on-primary;
   font-weight: 600;
 }
 

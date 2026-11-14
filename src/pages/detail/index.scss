@@ -15,7 +15,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: linear-gradient(100deg, #f0e2d6 20%, #faf1e8 40%, #f0e2d6 60%);
+  background: $g-skeleton;
   background-size: 200% 100%;
   animation: detail-shimmer $dur-shimmer linear infinite;
   transition: opacity $dur-slow $ease-out;
@@ -33,7 +33,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(160deg, #ffe7d2 0%, #fde8df 100%);
+  background: linear-gradient(160deg, $c-hero-start 0%, $c-primary-soft 100%);
 }
 
 .detail-hero-fallback__char {
@@ -105,7 +105,7 @@
 .detail-head__badge {
   flex-shrink: 0;
   padding: 6rpx 18rpx;
-  border-radius: 999rpx;
+  border-radius: $radius-pill;
   font-size: $font-tiny;
   font-weight: 600;
 }
@@ -427,7 +427,7 @@
 .detail-tag {
   padding: 10rpx 20rpx;
   margin: 0 12rpx 12rpx 0;
-  border-radius: 999rpx;
+  border-radius: $radius-pill;
   background: rgba(255, 255, 255, 0.72);
   border: 2rpx solid $c-border;
   font-size: $font-tiny;
@@ -449,7 +449,7 @@
   height: 92rpx;
   border-radius: 46rpx;
   background: $c-primary;
-  color: #fff;
+  color: $c-on-primary;
   display: flex;
   align-items: center;
   justify-content: center;
