@@ -1,7 +1,7 @@
 @use '../../styles/tokens.scss' as *;
 
 .index-page {
-  padding-bottom: 240rpx;
+  padding-bottom: $page-bottom-fixed;
 }
 
 .hero {
@@ -356,10 +356,10 @@
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 16rpx 32rpx calc(16rpx + env(safe-area-inset-bottom));
+  padding: $sp-4 $sp-8 calc(#{$sp-4} + env(safe-area-inset-bottom));
   background: rgba(255, 250, 244, 0.96);
   box-shadow: 0 -8rpx 24rpx rgba(120, 72, 40, 0.08);
-  z-index: 20;
+  z-index: $z-fixed-bar;
 }
 
 .cta-bar--h5 {

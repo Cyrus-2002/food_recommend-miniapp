@@ -1,7 +1,7 @@
 @use '../../styles/tokens.scss' as *;
 
 .mine-page {
-  padding-bottom: 160rpx;
+  padding-bottom: $page-bottom-plain;
 }
 
 .mine-hero {

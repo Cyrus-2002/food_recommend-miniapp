@@ -1,7 +1,7 @@
 @use '../../styles/tokens.scss' as *;
 
 .result-page {
-  padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
+  padding-bottom: $page-bottom-plain;
 }
 
 .result-hero {
