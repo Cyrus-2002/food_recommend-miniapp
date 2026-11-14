@@ -1,0 +1,174 @@
+@use '../../styles/tokens.scss' as *;
+
+.dish-card {
+  display: flex;
+  background: $c-surface;
+  border-radius: $radius-md;
+  overflow: hidden;
+  box-shadow: $shadow-card;
+  margin-bottom: 20rpx;
+  border: 2rpx solid transparent;
+}
+
+.dish-card--ready {
+  border-color: rgba(63, 125, 91, 0.28);
+}
+
+.dish-card__media {
+  position: relative;
+  width: 220rpx;
+  height: 220rpx;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: $c-border;
+}
+
+.dish-card__skeleton {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(100deg, #f0e2d6 20%, #faf1e8 40%, #f0e2d6 60%);
+  background-size: 200% 100%;
+  animation: dish-shimmer 1.4s linear infinite;
+  transition: opacity 0.3s ease;
+}
+
+.dish-card__media--ready .dish-card__skeleton {
+  opacity: 0;
+}
+
+.dish-card__image {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.dish-card__media--ready .dish-card__image {
+  opacity: 1;
+}
+
+@keyframes dish-shimmer {
+  from {
+    background-position: 120% 0;
+  }
+
+  to {
+    background-position: -80% 0;
+  }
+}
+
+.dish-card__body {
+  flex: 1;
+  min-width: 0;
+  padding: 20rpx 24rpx;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.dish-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dish-card__name {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: $c-text;
+  max-width: 300rpx;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dish-card__badge {
+  flex-shrink: 0;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  font-size: $font-tiny;
+  font-weight: 600;
+}
+
+.badge--ready {
+  background: $c-green-soft;
+  color: $c-green;
+}
+
+.badge--near {
+  background: $c-amber-soft;
+  color: $c-amber;
+}
+
+.badge--far {
+  background: #f2ece7;
+  color: $c-text-muted;
+}
+
+.dish-card__meta {
+  display: flex;
+  align-items: center;
+  margin-top: 8rpx;
+}
+
+.dish-card__meta-item {
+  font-size: $font-tiny;
+  color: $c-text-muted;
+}
+
+.dish-card__dot {
+  margin: 0 8rpx;
+  color: $c-border-strong;
+  font-size: $font-tiny;
+}
+
+.dish-card__coverage {
+  display: flex;
+  align-items: center;
+  margin-top: 12rpx;
+}
+
+.dish-card__track {
+  flex: 1;
+  height: 8rpx;
+  border-radius: 4rpx;
+  background: $c-border;
+  overflow: hidden;
+}
+
+.dish-card__fill {
+  height: 100%;
+  border-radius: 4rpx;
+  background: $c-primary;
+}
+
+.dish-card--ready .dish-card__fill {
+  background: $c-green;
+}
+
+.dish-card--far .dish-card__fill {
+  background: $c-amber;
+}
+
+.dish-card__percent {
+  margin-left: 12rpx;
+  font-size: $font-tiny;
+  font-weight: 600;
+  color: $c-text-secondary;
+  width: 64rpx;
+  text-align: right;
+}
+
+.dish-card__missing {
+  margin-top: 10rpx;
+  font-size: $font-tiny;
+  color: $c-text-muted;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

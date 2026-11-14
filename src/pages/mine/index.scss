@@ -1,0 +1,59 @@
+@use '../../styles/tokens.scss' as *;
+
+.mine-page {
+  padding-bottom: 160rpx;
+}
+
+.mine-hero {
+  padding: 40rpx 32rpx 32rpx;
+  background: linear-gradient(160deg, #ffe7d2 0%, #fff7ee 78%);
+}
+
+.mine-hero__title {
+  display: block;
+  font-size: 48rpx;
+  font-weight: 700;
+  color: $c-text;
+}
+
+.mine-hero__summary {
+  display: block;
+  margin-top: 12rpx;
+  font-size: $font-small;
+  color: $c-text-secondary;
+}
+
+.mine-hero__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 88rpx;
+  padding: 0 36rpx;
+  margin-top: 24rpx;
+  border-radius: 44rpx;
+  background: $c-surface;
+  border: 2rpx solid $c-border-strong;
+  font-size: $font-small;
+  font-weight: 600;
+  color: $c-primary-dark;
+  box-sizing: border-box;
+}
+
+.fav-list {
+  padding: 24rpx 32rpx 0;
+}
+
+.fav-item {
+  margin-bottom: 8rpx;
+}
+
+.fav-item__remove {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 88rpx;
+  padding: 0 8rpx;
+  margin-bottom: 16rpx;
+  font-size: $font-tiny;
+  color: $c-text-muted;
+}

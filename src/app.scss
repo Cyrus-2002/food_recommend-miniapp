@@ -1,0 +1,70 @@
+@use './styles/tokens.scss' as *;
+
+.page-shell {
+  min-height: 100vh;
+  background: $c-bg;
+  color: $c-text;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', Arial,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page-shell .page-body {
+  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
+}
+
+.safe-bottom {
+  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
+}
+
+.disclaimer {
+  padding: 32rpx 40rpx 24rpx;
+  text-align: center;
+  font-size: $font-tiny;
+  color: $c-text-muted;
+  line-height: 1.6;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32rpx;
+  margin: 32rpx 0 16rpx;
+}
+
+.section-head__title {
+  font-size: $font-subtitle;
+  font-weight: 600;
+  color: $c-text;
+}
+
+.section-head__extra {
+  font-size: $font-small;
+  color: $c-primary;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 88rpx;
+  padding: 0 28rpx;
+  border-radius: 999rpx;
+  border: 2rpx solid $c-border;
+  background: $c-surface;
+  font-size: $font-body;
+  color: $c-text-secondary;
+  box-sizing: border-box;
+}
+
+.chip--active {
+  border-color: $c-primary;
+  background: $c-primary-soft;
+  color: $c-primary-dark;
+  font-weight: 600;
+}
+
+.chip--ghost {
+  background: transparent;
+}
