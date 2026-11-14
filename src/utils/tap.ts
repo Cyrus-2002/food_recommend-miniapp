@@ -12,3 +12,8 @@ export function allowTap(key: string, interval = 500): boolean {
   lastTapAt[key] = now;
   return true;
 }
+
+/** 动作失败时释放配额，避免 toast 提示重试却被节流静默拦截 */
+export function releaseTap(key: string): void {
+  delete lastTapAt[key];
+}

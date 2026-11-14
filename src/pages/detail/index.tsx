@@ -6,7 +6,8 @@ import { ingredientMap } from '../../data/ingredients';
 import { analyzeRecipe, statusMeta, difficultyLabel } from '../../utils/recommend';
 import type { IngredientGroups } from '../../utils/recommend';
 import { readSelected, sameIdList, isFavorite, toggleFavorite } from '../../utils/storage';
-import { allowTap } from '../../utils/tap';
+import { allowTap, releaseTap } from '../../utils/tap';
+import { goBackSafely } from '../../utils/navigation';
 import { buildMissingListText } from '../../utils/clipboard';
 import { buildRecipeShareTitle } from '../../utils/share';
 import { dishImageMap } from '../../utils/images';
@@ -163,20 +164,17 @@ export default function Detail() {
         });
       })
       .catch(() => {
+        releaseTap('detail-copy-missing');
         Taro.showToast({ title: '复制失败，请手动记录', icon: 'none' });
       });
   };
 
   const goBack = () => {
     if (!allowTap('detail-go-back')) return;
-    const pages = Taro.getCurrentPages();
-    if (pages.length > 1) {
-      Taro.navigateBack({ delta: 1 }).catch(() => {
-        Taro.switchTab({ url: '/pages/index/index' });
-      });
-    } else {
-      Taro.switchTab({ url: '/pages/index/index' });
-    }
+    goBackSafely().catch(() => {
+      releaseTap('detail-go-back');
+      Taro.showToast({ title: '返回失败，请重试', icon: 'none' });
+    });
   };
 
   return (

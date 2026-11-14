@@ -4,7 +4,7 @@ import Taro, { useDidShow, useShareAppMessage } from '@tarojs/taro';
 import { ingredients, ingredientMap, categoryMeta } from '../../data/ingredients';
 import type { IngredientCategory } from '../../data/types';
 import { readSelected, sameIdList, saveSelected } from '../../utils/storage';
-import { allowTap } from '../../utils/tap';
+import { allowTap, releaseTap } from '../../utils/tap';
 import { searchIngredients, suggestIngredients } from '../../utils/search';
 import { buildIndexShareTitle } from '../../utils/share';
 import EmptyState from '../../components/EmptyState';
@@ -79,12 +79,9 @@ export default function Index() {
   };
 
   const goResult = () => {
-    if (selected.length === 0) {
-      Taro.showToast({ title: '先选几样食材吧', icon: 'none' });
-      return;
-    }
     if (!allowTap('index-go-result')) return;
     Taro.navigateTo({ url: '/pages/result/index' }).catch(() => {
+      releaseTap('index-go-result');
       Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
     });
   };
@@ -273,16 +270,19 @@ export default function Index() {
 
       <View className='cta-bar'>
         <View className='cta-bar__inner'>
-          <View className='cta-bar__summary'>
-            <Text className='cta-bar__count'>{selected.length}</Text>
-            <Text className='cta-bar__unit'>种食材已选</Text>
-          </View>
-          <View
-            className={`cta-button ${selected.length === 0 ? 'cta-button--disabled' : ''}`}
-            onClick={goResult}
-          >
-            <Text>看看能做什么</Text>
-          </View>
+          {selected.length > 0 ? (
+            <>
+              <View className='cta-bar__summary'>
+                <Text className='cta-bar__count'>{selected.length}</Text>
+                <Text className='cta-bar__unit'>种食材已选</Text>
+              </View>
+              <View className='cta-button' onClick={goResult}>
+                <Text>看看能做什么</Text>
+              </View>
+            </>
+          ) : (
+            <Text className='cta-bar__hint'>先勾选几样手头食材，就能看到能做的菜</Text>
+          )}
         </View>
       </View>
     </View>

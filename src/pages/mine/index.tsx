@@ -5,7 +5,7 @@ import { recipeMap } from '../../data/recipes';
 import type { Recipe } from '../../data/types';
 import { matchRecipe } from '../../utils/recommend';
 import { readFavorites, readSelected, sameIdList, toggleFavorite } from '../../utils/storage';
-import { allowTap } from '../../utils/tap';
+import { allowTap, releaseTap } from '../../utils/tap';
 import DishCard from '../../components/DishCard';
 import EmptyState from '../../components/EmptyState';
 import './index.scss';
@@ -33,6 +33,7 @@ export default function Mine() {
   const goDetail = (recipeId: string) => {
     if (!allowTap('mine-go-detail')) return;
     Taro.navigateTo({ url: `/pages/detail/index?id=${recipeId}` }).catch(() => {
+      releaseTap('mine-go-detail');
       Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
     });
   };

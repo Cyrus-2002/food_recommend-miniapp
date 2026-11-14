@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { allowTap } from '../../src/utils/tap'
+import { allowTap, releaseTap } from '../../src/utils/tap'
 
 describe('allowTap', () => {
   afterEach(() => {
@@ -23,5 +23,16 @@ describe('allowTap', () => {
 
     expect(allowTap('unit-test-a', 500)).toBe(true)
     expect(allowTap('unit-test-b', 500)).toBe(true)
+  })
+
+  it('releaseTap 后同一 key 可立即重试', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+
+    expect(allowTap('unit-test-release', 500)).toBe(true)
+    expect(allowTap('unit-test-release', 500)).toBe(false)
+
+    releaseTap('unit-test-release')
+    expect(allowTap('unit-test-release', 500)).toBe(true)
   })
 })

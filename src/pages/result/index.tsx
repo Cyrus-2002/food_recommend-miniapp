@@ -17,7 +17,8 @@ import {
   filterByStatus,
 } from '../../utils/recipeFilters';
 import { readSelected, sameIdList } from '../../utils/storage';
-import { allowTap } from '../../utils/tap';
+import { allowTap, releaseTap } from '../../utils/tap';
+import { goBackSafely } from '../../utils/navigation';
 import { RECIPE_PAGE_SIZE, nextVisibleCount, paginate } from '../../utils/pagination';
 import './index.scss';
 
@@ -97,14 +98,16 @@ export default function Result() {
   const goDetail = (recipeId: string) => {
     if (!allowTap('result-go-detail')) return;
     Taro.navigateTo({ url: `/pages/detail/index?id=${recipeId}` }).catch(() => {
+      releaseTap('result-go-detail');
       Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
     });
   };
 
   const goBack = () => {
     if (!allowTap('result-go-back')) return;
-    Taro.navigateBack({ delta: 1 }).catch(() => {
-      Taro.switchTab({ url: '/pages/index/index' });
+    goBackSafely().catch(() => {
+      releaseTap('result-go-back');
+      Taro.showToast({ title: '返回失败，请重试', icon: 'none' });
     });
   };
 
