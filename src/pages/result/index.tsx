@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView } from '@tarojs/components';
-import Taro, { useDidShow } from '@tarojs/taro';
+import Taro, { useDidShow, useReachBottom } from '@tarojs/taro';
 import type { Cuisine } from '../../data/types';
 import { cuisineOptions } from '../../data/recipes';
 import DishCard from '../../components/DishCard';
@@ -15,6 +15,7 @@ import {
 } from '../../utils/recommend';
 import { readSelected, sameIdList } from '../../utils/storage';
 import { allowTap } from '../../utils/tap';
+import { RECIPE_PAGE_SIZE, nextVisibleCount, paginate } from '../../utils/pagination';
 import './index.scss';
 
 const difficultyOptions = [
@@ -37,6 +38,7 @@ export default function Result() {
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('all');
   const [difficulty, setDifficulty] = useState<'all' | 1 | 2 | 3>('all');
   const [cuisine, setCuisine] = useState<'all' | Cuisine>('all');
+  const [visibleCount, setVisibleCount] = useState(RECIPE_PAGE_SIZE);
 
   useDidShow(() => {
     const next = readSelected();
@@ -76,6 +78,22 @@ export default function Result() {
     () => (status === 'all' ? scoped : scoped.filter((item) => item.status === status)),
     [scoped, status],
   );
+
+  const visibleMatches = useMemo(
+    () => paginate(filtered, visibleCount),
+    [filtered, visibleCount],
+  );
+
+  // 任一筛选条件或已选食材变化后，列表必须回到第一页
+  useEffect(() => {
+    setVisibleCount(RECIPE_PAGE_SIZE);
+  }, [status, timeFilter, difficulty, cuisine, selected]);
+
+  useReachBottom(() => {
+    if (visibleCount < filtered.length) {
+      setVisibleCount(nextVisibleCount(visibleCount, filtered.length));
+    }
+  });
 
   const hasFilter = timeFilter !== 'all' || difficulty !== 'all' || cuisine !== 'all';
 
@@ -224,13 +242,24 @@ export default function Result() {
             onAction={goBack}
           />
         ) : filtered.length > 0 ? (
-          filtered.map((item) => (
-            <DishCard
-              key={item.recipe.id}
-              match={item}
-              onTap={() => goDetail(item.recipe.id)}
-            />
-          ))
+          <>
+            {visibleMatches.map((item) => (
+              <DishCard
+                key={item.recipe.id}
+                match={item}
+                onTap={() => goDetail(item.recipe.id)}
+              />
+            ))}
+            {filtered.length > RECIPE_PAGE_SIZE ? (
+              <View className='list-footer'>
+                <Text>
+                  {visibleMatches.length < filtered.length
+                    ? `上拉加载更多 · 已显示 ${visibleMatches.length}/${filtered.length}`
+                    : `共 ${filtered.length} 道，已经到底了`}
+                </Text>
+              </View>
+            ) : null}
+          </>
         ) : (
           <EmptyState
             title='没有符合筛选条件的菜'
