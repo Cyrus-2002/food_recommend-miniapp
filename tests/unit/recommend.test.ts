@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { analyzeRecipe, matchRecipe, recommend } from '../../src/utils/recommend'
-import { isPantrySeasoning, normalizeIngredientIds } from '../../src/data/ingredients'
+import {
+  analyzeRecipe,
+  difficultyLabel,
+  formatMissing,
+  getIngredientName,
+  matchRecipe,
+  matchTimeFilter,
+  recommend,
+  splitIngredients,
+  statusMeta,
+  timeFilterMeta,
+} from '../../src/utils/recommend'
+import { ingredients, isPantrySeasoning, normalizeIngredientIds } from '../../src/data/ingredients'
 import type { Recipe } from '../../src/data/types'
 
 const createFixture = (id: string, extraIngredients: Recipe['ingredients'] = []): Recipe => ({
@@ -123,5 +134,92 @@ describe('recommend', () => {
 
   it('未选食材时返回空数组', () => {
     expect(recommend([])).toEqual([])
+  })
+
+  it('只选到辅料时不产生结果', () => {
+    expect(recommend(['c_rice_vinegar'])).toEqual([])
+  })
+
+  it('规模基线：95 种非调味料全选得到 174 道（154 ready / 20 near / 0 far）', () => {
+    const nonSeasoning = ingredients
+      .filter((item) => item.category !== 'seasoning')
+      .map((item) => item.id)
+    expect(nonSeasoning).toHaveLength(95)
+    const matches = recommend(nonSeasoning)
+    expect(matches).toHaveLength(174)
+    expect(matches.filter((item) => item.status === 'ready')).toHaveLength(154)
+    expect(matches.filter((item) => item.status === 'near')).toHaveLength(20)
+    expect(matches.filter((item) => item.status === 'far')).toHaveLength(0)
+  })
+
+  it('3 样常见食材的结果规模保持稳定（当前数据为 38 道）', () => {
+    const matches = recommend(['p_egg', 'v_tomato', 'v_potato'])
+    expect(matches).toHaveLength(38)
+    expect(matches.filter((item) => item.status === 'ready')).toHaveLength(7)
+  })
+})
+
+describe('状态与展示辅助', () => {
+  const fixture = createFixture('r-test')
+
+  it('statusMeta 三态文案固定', () => {
+    expect(statusMeta.ready.label).toBe('可以直接做')
+    expect(statusMeta.near.label).toBe('差 1-2 样')
+    expect(statusMeta.far.label).toBe('差 3 样以上')
+    expect(difficultyLabel[1]).toBe('简单')
+  })
+
+  it('缺失 0 / 1 / 2 / 3 样的状态边界', () => {
+    const make = (id: string, ingredientIds: string[]) =>
+      createFixture(id, ingredientIds.map((ingredientId) => ({ ingredientId, amount: '1', isMain: false })))
+    expect(matchRecipe(fixture, ['p_egg', 'c_curry', 'c_ketchup']).missing).toHaveLength(0)
+    expect(matchRecipe(make('r-1', ['c_ketchup']), ['p_egg', 'c_curry']).status).toBe('near')
+    expect(matchRecipe(make('r-2', ['c_ketchup', 'c_doubanjiang']), ['p_egg', 'c_curry']).status).toBe('near')
+    expect(
+      matchRecipe(make('r-3', ['c_ketchup', 'c_doubanjiang', 'c_sweet_bean_sauce']), ['p_egg', 'c_curry']).status,
+    ).toBe('far')
+  })
+
+  it('getIngredientName 支持别名，formatMissing 保持顺序', () => {
+    expect(getIngredientName('番茄')).toBe('西红柿')
+    expect(getIngredientName('unknown')).toBe('unknown')
+    expect(
+      formatMissing([
+        { ingredientId: 'v_tomato', amount: '1', isMain: true },
+        { ingredientId: 'p_egg', amount: '1', isMain: true },
+      ]),
+    ).toBe('西红柿、鸡蛋')
+  })
+
+  it('splitIngredients 与 analyzeRecipe 分组同源', () => {
+    const groups = splitIngredients(fixture, ['p_egg'])
+    const analysis = analyzeRecipe(fixture, ['p_egg'])
+    expect(groups).toEqual(analysis.groups)
+  })
+})
+
+describe('耗时筛选分桶边界', () => {
+  it('筛选选项覆盖 4 个耗时区间', () => {
+    expect(timeFilterMeta.map((item) => item.key)).toEqual([
+      'all',
+      'quick',
+      'normal',
+      'slow',
+      'long',
+    ])
+  })
+
+  it('15/16、30/31、60/61 分钟分别落在正确桶', () => {
+    expect(matchTimeFilter(15, 'quick')).toBe(true)
+    expect(matchTimeFilter(16, 'quick')).toBe(false)
+    expect(matchTimeFilter(16, 'normal')).toBe(true)
+    expect(matchTimeFilter(30, 'normal')).toBe(true)
+    expect(matchTimeFilter(31, 'normal')).toBe(false)
+    expect(matchTimeFilter(31, 'slow')).toBe(true)
+    expect(matchTimeFilter(60, 'slow')).toBe(true)
+    expect(matchTimeFilter(61, 'slow')).toBe(false)
+    expect(matchTimeFilter(61, 'long')).toBe(true)
+    expect(matchTimeFilter(120, 'long')).toBe(true)
+    expect(matchTimeFilter(120, 'all')).toBe(true)
   })
 })
