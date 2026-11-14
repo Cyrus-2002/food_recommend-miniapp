@@ -12,6 +12,7 @@ import { buildMissingListText } from '../../utils/clipboard';
 import { buildRecipeShareTitle } from '../../utils/share';
 import { dishImageMap } from '../../utils/images';
 import EmptyState from '../../components/EmptyState';
+import { withErrorBoundary } from '../../components/ErrorBoundary';
 import type { RecipeIngredient } from '../../data/types';
 import './index.scss';
 
@@ -77,7 +78,7 @@ function groupsToRender(groups: IngredientGroups) {
   ];
 }
 
-export default function Detail() {
+function Detail() {
   const router = useRouter();
   const recipeId = router.params.id ?? '';
   const recipe = recipeMap[recipeId];
@@ -322,3 +323,5 @@ export default function Detail() {
     </View>
   );
 }
+
+export default withErrorBoundary(Detail);

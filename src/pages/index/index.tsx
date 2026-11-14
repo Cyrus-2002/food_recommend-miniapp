@@ -8,9 +8,10 @@ import { allowTap, releaseTap } from '../../utils/tap';
 import { searchIngredients, suggestIngredients } from '../../utils/search';
 import { buildIndexShareTitle } from '../../utils/share';
 import EmptyState from '../../components/EmptyState';
+import { withErrorBoundary } from '../../components/ErrorBoundary';
 import './index.scss';
 
-export default function Index() {
+function Index() {
   const [selected, setSelected] = useState<string[]>(readSelected);
   const [keyword, setKeyword] = useState('');
   const [activeCategory, setActiveCategory] = useState<IngredientCategory>('vegetable');
@@ -288,3 +289,5 @@ export default function Index() {
     </View>
   );
 }
+
+export default withErrorBoundary(Index);

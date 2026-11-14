@@ -8,9 +8,10 @@ import { readFavorites, readSelected, sameIdList, toggleFavorite } from '../../u
 import { allowTap, releaseTap } from '../../utils/tap';
 import DishCard from '../../components/DishCard';
 import EmptyState from '../../components/EmptyState';
+import { withErrorBoundary } from '../../components/ErrorBoundary';
 import './index.scss';
 
-export default function Mine() {
+function Mine() {
   const [favorites, setFavorites] = useState<string[]>(readFavorites);
   const [selected, setSelected] = useState<string[]>(readSelected);
 
@@ -86,3 +87,5 @@ export default function Mine() {
     </View>
   );
 }
+
+export default withErrorBoundary(Mine);

@@ -5,6 +5,7 @@ import type { Cuisine } from '../../data/types';
 import { cuisineOptions } from '../../data/recipes';
 import DishCard from '../../components/DishCard';
 import EmptyState from '../../components/EmptyState';
+import { withErrorBoundary } from '../../components/ErrorBoundary';
 import {
   recommend,
   MatchStatus,
@@ -36,7 +37,7 @@ const statusTabs: { key: 'all' | MatchStatus; label: string }[] = [
   { key: 'far', label: '差 3 样以上' },
 ];
 
-export default function Result() {
+function Result() {
   const [selected, setSelected] = useState<string[]>(readSelected);
   const [status, setStatus] = useState<'all' | MatchStatus>('all');
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('all');
@@ -244,3 +245,5 @@ export default function Result() {
     </View>
   );
 }
+
+export default withErrorBoundary(Result);

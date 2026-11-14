@@ -1,0 +1,8 @@
+@use '../../styles/tokens.scss' as *;
+
+.page-error {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100vh;
+}
