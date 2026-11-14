@@ -457,7 +457,7 @@
   font-weight: 600;
   box-shadow: 0 10rpx 24rpx rgba(228, 87, 46, 0.28);
   transition: background-color $dur-fast $ease-out, border-color $dur-fast $ease-out,
-    color $dur-fast $ease-out, box-shadow $dur-fast $ease-out;
+    color $dur-fast $ease-out;
 }
 
 .favorite-button--active {
