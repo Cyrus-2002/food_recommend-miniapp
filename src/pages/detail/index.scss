@@ -21,9 +21,32 @@
   transition: opacity 0.3s ease;
 }
 
-.detail-hero-wrap--ready .detail-hero-skeleton {
+.detail-hero-wrap--loaded .detail-hero-skeleton {
   opacity: 0;
   pointer-events: none;
+}
+
+.detail-hero-fallback {
+  width: 100%;
+  height: 420rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(160deg, #ffe7d2 0%, #fde8df 100%);
+}
+
+.detail-hero-fallback__char {
+  font-size: 120rpx;
+  font-weight: 700;
+  color: $c-primary-on-soft;
+  line-height: 1.1;
+}
+
+.detail-hero-fallback__name {
+  margin-top: 8rpx;
+  font-size: $font-small;
+  color: $c-text-secondary;
 }
 
 @keyframes detail-shimmer {

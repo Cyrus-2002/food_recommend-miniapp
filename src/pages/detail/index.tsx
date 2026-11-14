@@ -85,7 +85,7 @@ export default function Detail() {
   const [favorited, setFavorited] = useState<boolean>(() =>
     recipeId ? isFavorite(recipeId) : false,
   );
-  const [heroLoaded, setHeroLoaded] = useState(false);
+  const [heroState, setHeroState] = useState<'loading' | 'loaded' | 'error'>('loading');
 
   useDidShow(() => {
     const next = readSelected();
@@ -102,7 +102,7 @@ export default function Detail() {
   }, [recipe]);
 
   useEffect(() => {
-    setHeroLoaded(false);
+    setHeroState('loading');
   }, [recipeId]);
 
   const analysis = useMemo(
@@ -179,15 +179,24 @@ export default function Detail() {
 
   return (
     <View className='page-shell detail-page'>
-      <View className={`detail-hero-wrap ${heroLoaded ? 'detail-hero-wrap--ready' : ''}`}>
-        <View className='detail-hero-skeleton' />
-        <Image
-          className='detail-hero'
-          src={dishImageMap[recipe.image]}
-          mode='aspectFill'
-          onLoad={() => setHeroLoaded(true)}
-          onError={() => setHeroLoaded(true)}
-        />
+      <View className={`detail-hero-wrap detail-hero-wrap--${heroState}`}>
+        {heroState === 'error' ? (
+          <View className='detail-hero-fallback'>
+            <Text className='detail-hero-fallback__char'>{recipe.name.slice(0, 1)}</Text>
+            <Text className='detail-hero-fallback__name'>{recipe.name}</Text>
+          </View>
+        ) : (
+          <>
+            <View className='detail-hero-skeleton' />
+            <Image
+              className='detail-hero'
+              src={dishImageMap[recipe.image]}
+              mode='aspectFill'
+              onLoad={() => setHeroState('loaded')}
+              onError={() => setHeroState('error')}
+            />
+          </>
+        )}
         <View className='detail-back' onClick={goBack}>
           <Text>‹</Text>
         </View>

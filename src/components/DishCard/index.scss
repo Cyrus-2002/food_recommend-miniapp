@@ -35,8 +35,26 @@
   transition: opacity 0.3s ease;
 }
 
-.dish-card__media--ready .dish-card__skeleton {
+.dish-card__media--loaded .dish-card__skeleton {
   opacity: 0;
+}
+
+.dish-card__fallback {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(160deg, #ffe7d2 0%, #fde8df 100%);
+}
+
+.dish-card__fallback-char {
+  font-size: 64rpx;
+  font-weight: 700;
+  color: $c-primary-on-soft;
 }
 
 .dish-card__image {
@@ -48,7 +66,7 @@
   transition: opacity 0.3s ease;
 }
 
-.dish-card__media--ready .dish-card__image {
+.dish-card__media--loaded .dish-card__image {
   opacity: 1;
 }
 
