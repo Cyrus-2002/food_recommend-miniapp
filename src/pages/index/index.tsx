@@ -5,6 +5,7 @@ import { ingredients, ingredientMap, categoryMeta } from '../../data/ingredients
 import type { IngredientCategory } from '../../data/types';
 import { readSelected, sameIdList, saveSelected } from '../../utils/storage';
 import { allowTap } from '../../utils/tap';
+import { searchIngredients, suggestIngredients } from '../../utils/search';
 import EmptyState from '../../components/EmptyState';
 import './index.scss';
 
@@ -37,16 +38,15 @@ export default function Index() {
 
   const trimmedKeyword = keyword.trim();
 
-  const searchResults = useMemo(() => {
-    if (!trimmedKeyword) return [];
-    return ingredients
-      .filter(
-        (item) =>
-          item.name.includes(trimmedKeyword) ||
-          item.aliases.some((alias) => alias.includes(trimmedKeyword)),
-      )
-      .sort((a, b) => b.popularity - a.popularity);
-  }, [trimmedKeyword]);
+  const searchResults = useMemo(() => searchIngredients(trimmedKeyword), [trimmedKeyword]);
+
+  const searchSuggestions = useMemo(
+    () =>
+      trimmedKeyword && searchResults.length === 0
+        ? suggestIngredients(trimmedKeyword, 6)
+        : [],
+    [trimmedKeyword, searchResults],
+  );
 
   const categoryIngredients = useMemo(
     () =>
@@ -228,12 +228,37 @@ export default function Index() {
               {searchResults.map((item) => renderIngredientItem(item, true))}
             </View>
           ) : (
-            <EmptyState
-              title='没有找到这个食材'
-              description='换个叫法试试，比如「马铃薯」或「番茄」'
-              actionText='清空搜索'
-              onAction={() => setKeyword('')}
-            />
+            <>
+              <EmptyState
+                title={`没有找到「${trimmedKeyword}」`}
+                description={
+                  searchSuggestions.length > 0
+                    ? '试试这些相近的食材，点一下就能选中'
+                    : '换个叫法试试，比如「马铃薯」或「番茄」'
+                }
+                actionText='清空搜索'
+                onAction={() => setKeyword('')}
+              />
+              {searchSuggestions.length > 0 ? (
+                <View className='suggest-grid'>
+                  {searchSuggestions.map((item) => {
+                    const active = selectedSet.has(item.id);
+                    return (
+                      <View
+                        key={item.id}
+                        className={`suggest-chip ${active ? 'suggest-chip--active' : ''}`}
+                        onClick={() => toggleIngredient(item.id)}
+                      >
+                        <Text className='suggest-chip__name'>{item.name}</Text>
+                        {item.aliases.length > 0 ? (
+                          <Text className='suggest-chip__alias'>也叫{item.aliases[0]}</Text>
+                        ) : null}
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : null}
+            </>
           )}
         </View>
       )}

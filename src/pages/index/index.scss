@@ -310,6 +310,47 @@
   background: $c-primary;
 }
 
+.suggest-grid {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0 32rpx;
+}
+
+.suggest-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: calc(33.333% - 12rpx);
+  min-height: 104rpx;
+  margin: 0 18rpx 18rpx 0;
+  padding: 8rpx 12rpx;
+  background: $c-surface;
+  border: 2rpx solid $c-border;
+  border-radius: $radius-sm;
+  box-sizing: border-box;
+}
+
+.suggest-chip:nth-child(3n) {
+  margin-right: 0;
+}
+
+.suggest-chip--active {
+  background: $c-primary-soft;
+  border-color: $c-primary;
+}
+
+.suggest-chip__name {
+  font-size: $font-small;
+  color: $c-text;
+}
+
+.suggest-chip__alias {
+  margin-top: 2rpx;
+  font-size: 20rpx;
+  color: $c-text-muted;
+}
+
 .cta-bar {
   position: fixed;
   left: 0;
