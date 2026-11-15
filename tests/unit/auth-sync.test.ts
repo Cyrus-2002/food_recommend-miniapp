@@ -56,7 +56,7 @@ describe('云同步快照合并', () => {
   beforeEach(() => store.clear())
 
   const local: CloudSnapshot = {
-    fridge: [{ ingredientId: 'v_tomato', addedAt: 100 }],
+    fridge: ['v_tomato'],
     favorites: ['r001', 'r002'],
     shopping: [
       { ingredientId: 'p_egg', amount: '2 个', fromRecipeIds: ['r001'], checked: true, addedAt: 100 },
@@ -66,10 +66,7 @@ describe('云同步快照合并', () => {
   }
 
   const cloud: CloudSnapshot = {
-    fridge: [
-      { ingredientId: 'v_tomato', addedAt: 50, expiresAt: 999 },
-      { ingredientId: 'v_potato', addedAt: 60 },
-    ],
+    fridge: ['v_tomato', 'v_potato'],
     favorites: ['r002', 'r003'],
     shopping: [
       { ingredientId: 'p_egg', amount: '2 个', fromRecipeIds: ['r002'], checked: false, addedAt: 50 },
@@ -79,12 +76,9 @@ describe('云同步快照合并', () => {
     dataUpdatedAt: 100,
   }
 
-  it('冰箱取并集，保留更早购入时间与已有到期日', () => {
+  it('冰箱取并集且本地顺序优先', () => {
     const merged = mergeSnapshots(local, cloud)
-    expect(merged.fridge).toEqual([
-      { ingredientId: 'v_tomato', addedAt: 50, expiresAt: 999 },
-      { ingredientId: 'v_potato', addedAt: 60, expiresAt: undefined },
-    ])
+    expect(merged.fridge).toEqual(['v_tomato', 'v_potato'])
   })
 
   it('收藏取并集且本地顺序优先', () => {
@@ -115,10 +109,13 @@ describe('云同步快照合并', () => {
     ).toBeNull()
   })
 
-  it('合法快照可被接受', () => {
-    const snapshot = sanitizeCloudSnapshot(cloud)
+  it('合法快照可被接受，旧对象条目兼容为 id', () => {
+    const snapshot = sanitizeCloudSnapshot({
+      ...cloud,
+      fridge: [{ ingredientId: 'v_tomato', addedAt: 1, expiresAt: 2 }, 'v_potato'],
+    })
     expect(snapshot?.favorites).toEqual(['r002', 'r003'])
-    expect(snapshot?.fridge).toHaveLength(2)
+    expect(snapshot?.fridge).toEqual(['v_tomato', 'v_potato'])
   })
 })
 
@@ -127,7 +124,7 @@ describe('快照落地与采集', () => {
 
   it('applySnapshot 覆盖本地四类数据，collectLocalSnapshot 可回读', () => {
     applySnapshot({
-      fridge: [{ ingredientId: 'v_tomato', addedAt: 1, expiresAt: 2 }],
+      fridge: ['v_tomato'],
       favorites: ['r001'],
       shopping: [
         { ingredientId: 'p_egg', amount: '2 个', fromRecipeIds: ['r001'], checked: false, addedAt: 1 },
@@ -135,7 +132,7 @@ describe('快照落地与采集', () => {
       profile: { ...DEFAULT_PROFILE, goal: 'light' },
       dataUpdatedAt: 10,
     })
-    expect(readFridge().map((item) => item.ingredientId)).toEqual(['v_tomato'])
+    expect(readFridge()).toEqual(['v_tomato'])
     expect(readFavorites()).toEqual(['r001'])
     expect(readShopping()).toHaveLength(1)
     expect(readProfile().goal).toBe('light')
@@ -147,7 +144,7 @@ describe('快照落地与采集', () => {
 
   it('保存收藏与冰箱时过滤已下架与未知食材', () => {
     saveFavorites(['r001', 'not-exist'])
-    saveFridge([{ ingredientId: 'not-exist', addedAt: 1 }])
+    saveFridge(['not-exist'])
     expect(readFavorites()).toEqual(['r001'])
     expect(readFridge()).toEqual([])
     saveShopping([])

@@ -57,10 +57,6 @@ function Result() {
   const [searchAutofocus] = useState(router.params.focus === 'dish');
 
   const isDiscover = router.params.mode === 'discover' || selected.length === 0;
-  const priorityIds = useMemo(
-    () => (router.params.priority ?? '').split(',').filter(Boolean),
-    [router.params.priority],
-  );
   const trimmedQuery = query.trim();
 
   useDidShow(() => {
@@ -70,7 +66,7 @@ function Result() {
   });
 
   const baseMatches = useMemo(() => {
-    if (!isDiscover) return recommend(selected, profile, priorityIds);
+    if (!isDiscover) return recommend(selected, profile);
     const discovered = trimmedQuery
       ? searchRecipes(recipes, trimmedQuery).map((recipe) => matchRecipe(recipe, selected))
       : discoverMatches(selected, discoverySeed);
@@ -78,7 +74,7 @@ function Result() {
       ...item,
       avoided: getAvoidedIngredients(item.recipe, profile).length > 0,
     }));
-  }, [isDiscover, selected, profile, priorityIds, discoverySeed, trimmedQuery]);
+  }, [isDiscover, selected, profile, discoverySeed, trimmedQuery]);
 
   const readyTotal = useMemo(
     () => baseMatches.filter((item) => item.status === 'ready').length,

@@ -190,26 +190,12 @@ export function scoreRecipePreference(recipe: Recipe, profile: TasteProfile): nu
   return score;
 }
 
-function getPriorityScore(recipe: Recipe, prioritizeIds: string[], avoided: boolean): number {
-  if (avoided || prioritizeIds.length === 0) return 0;
-  const priorities = new Set(normalizeIngredientIds(prioritizeIds));
-  const hits = recipe.ingredients.filter(
-    (item) =>
-      item.isMain && priorities.has(resolveIngredientId(item.ingredientId) ?? item.ingredientId),
-  ).length;
-  return hits > 0 ? 1000 + hits : 0;
-}
-
 /**
  * 纯本地同步计算，同输入必定同输出：
- * 临期主料优先（忌口除外）→ 口味适配 → 主料覆盖率 → 缺失数 → 耗时 → id。
- * 不传 profile / prioritizeIds 时与旧版结果完全一致。
+ * 口味适配 → 主料覆盖率 → 缺失数 → 耗时 → id。
+ * 不传 profile 时与旧版结果完全一致。
  */
-export function recommend(
-  selectedIds: string[],
-  profile?: TasteProfile,
-  prioritizeIds: string[] = [],
-): RecipeMatch[] {
+export function recommend(selectedIds: string[], profile?: TasteProfile): RecipeMatch[] {
   const normalized = normalizeIngredientIds(selectedIds);
   if (normalized.length === 0) {
     return [];
@@ -223,10 +209,6 @@ export function recommend(
     }))
     .sort((a, b) => {
       if (profile) {
-        const priorityDiff =
-          getPriorityScore(b.recipe, prioritizeIds, Boolean(b.avoided)) -
-          getPriorityScore(a.recipe, prioritizeIds, Boolean(a.avoided));
-        if (priorityDiff !== 0) return priorityDiff;
         const preferenceDiff =
           scoreRecipePreference(b.recipe, profile) - scoreRecipePreference(a.recipe, profile);
         if (preferenceDiff !== 0) return preferenceDiff;

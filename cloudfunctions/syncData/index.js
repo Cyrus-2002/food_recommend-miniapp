@@ -18,11 +18,9 @@ function isValidFridge(value) {
     value.length <= MAX_LIST &&
     value.every(
       (item) =>
-        item &&
-        typeof item === 'object' &&
-        typeof item.ingredientId === 'string' &&
-        typeof item.addedAt === 'number' &&
-        (item.expiresAt === undefined || typeof item.expiresAt === 'number'),
+        // 新版客户端上送纯 id 字符串；旧版对象条目（含多余字段）继续放行
+        typeof item === 'string' ||
+        (item && typeof item === 'object' && typeof item.ingredientId === 'string'),
     )
   )
 }

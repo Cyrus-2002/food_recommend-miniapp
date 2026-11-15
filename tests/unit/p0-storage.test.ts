@@ -10,7 +10,7 @@ vi.mock('@tarojs/taro', () => ({
   },
 }))
 
-import { readFridge, readSelected, saveSelected, updateFridgeItem } from '../../src/utils/storage'
+import { readFridge, readSelected, saveSelected } from '../../src/utils/storage'
 import {
   addIngredientToShopping,
   buildShoppingText,
@@ -26,17 +26,25 @@ import { DEFAULT_PROFILE } from '../../src/data/profile'
 describe('P0 本地存储迁移', () => {
   beforeEach(() => store.clear())
 
-  it('旧已选食材自动升级为冰箱，后续更新保留日期', () => {
+  it('旧字符串数组自动迁移为冰箱并继续镜像旧 key', () => {
     store.set('zhecai_selected_ingredients', ['土豆', '马铃薯', '番茄'])
     const migrated = readFridge()
-    expect(migrated.map((item) => item.ingredientId)).toEqual(['v_potato', 'v_tomato'])
+    expect(migrated).toEqual(['v_potato', 'v_tomato'])
     expect(store.has('zhecai_fridge')).toBe(true)
-    const expiresAt = Date.now() + 86400000
-    updateFridgeItem('v_potato', { expiresAt })
     saveSelected(['v_tomato', 'p_egg', 'v_potato'])
     expect(readSelected()).toEqual(['v_tomato', 'p_egg', 'v_potato'])
-    expect(readFridge().find((item) => item.ingredientId === 'v_potato')?.expiresAt).toBe(expiresAt)
     expect(store.get('zhecai_selected_ingredients')).toEqual(['v_tomato', 'p_egg', 'v_potato'])
+  })
+
+  it('旧冰箱对象数组与混合形态按条目归一为 id 列表', () => {
+    store.set('zhecai_fridge', [
+      { ingredientId: '番茄', addedAt: 1, expiresAt: 2 },
+      { ingredientId: 'v_potato' },
+      'p_egg',
+      { ingredientId: 'not-exist' },
+      42,
+    ])
+    expect(readFridge()).toEqual(['v_tomato', 'v_potato', 'p_egg'])
   })
 
   it('口味档案读写并过滤非法分类', () => {

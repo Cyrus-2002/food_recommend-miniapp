@@ -6,12 +6,6 @@ const SELECTED_KEY = 'zhecai_selected_ingredients';
 const FAVORITE_KEY = 'zhecai_favorite_recipes';
 const FRIDGE_KEY = 'zhecai_fridge';
 
-export interface FridgeItem {
-  ingredientId: string;
-  addedAt: number;
-  expiresAt?: number;
-}
-
 function readValue(key: string): unknown {
   try {
     return Taro.getStorageSync(key);
@@ -37,72 +31,47 @@ function readStringArray(key: string): string[] {
 export const sameIdList = (a: string[], b: string[]): boolean =>
   a.length === b.length && a.every((id, index) => id === b[index]);
 
-function sanitizeFridge(value: unknown): FridgeItem[] {
+/**
+ * 冰箱与「已选食材」是同一份数据，只存规范 id 列表。
+ * 兼容两种历史形态：更早期的纯字符串数组、带日期的冰箱对象数组。
+ * 条目逐个取出 id 后统一走「别名归一 + 去重 + 丢弃食材库中不存在 id」的管道。
+ */
+function sanitizeFridgeIds(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
-  const result: FridgeItem[] = [];
-  value.forEach((entry) => {
-    if (!entry || typeof entry !== 'object') return;
-    const candidate = entry as Partial<FridgeItem>;
-    if (typeof candidate.ingredientId !== 'string') return;
-    const addedAt = typeof candidate.addedAt === 'number' ? candidate.addedAt : Date.now();
-    const expiresAt = typeof candidate.expiresAt === 'number' ? candidate.expiresAt : undefined;
-    result.push({ ingredientId: candidate.ingredientId, addedAt, expiresAt });
-  });
-  const validIds = new Set(normalizeIngredientIds(result.map((item) => item.ingredientId)));
-  const seen = new Set<string>();
-  return result
-    .map((item) => ({
-      ...item,
-      ingredientId: normalizeIngredientIds([item.ingredientId])[0],
-    }))
-    .filter((item) => {
-      if (!validIds.has(item.ingredientId) || seen.has(item.ingredientId)) return false;
-      seen.add(item.ingredientId);
-      return true;
-    });
+  const rawIds = value
+    .map((entry) => {
+      if (typeof entry === 'string') return entry;
+      if (entry && typeof entry === 'object') {
+        const id = (entry as { ingredientId?: unknown }).ingredientId;
+        return typeof id === 'string' ? id : undefined;
+      }
+      return undefined;
+    })
+    .filter((id): id is string => typeof id === 'string');
+  return normalizeIngredientIds(rawIds);
 }
 
-/** 首次读取自动把旧字符串数组升级为冰箱记录，保留顺序与已有日期 */
-export function readFridge(): FridgeItem[] {
+/** 首次读取自动把旧 key 迁移进冰箱 key，保留顺序 */
+export function readFridge(): string[] {
   const stored = readValue(FRIDGE_KEY);
-  if (Array.isArray(stored)) return sanitizeFridge(stored);
-  const migrated = normalizeIngredientIds(readStringArray(SELECTED_KEY)).map((ingredientId) => ({
-    ingredientId,
-    addedAt: Date.now(),
-  }));
+  if (Array.isArray(stored)) return sanitizeFridgeIds(stored);
+  const migrated = sanitizeFridgeIds(readStringArray(SELECTED_KEY));
   if (migrated.length > 0) writeValue(FRIDGE_KEY, migrated);
   return migrated;
 }
 
-export function saveFridge(items: FridgeItem[]): void {
-  const sanitized = sanitizeFridge(items);
+export function saveFridge(ids: string[]): void {
+  const sanitized = normalizeIngredientIds(ids);
   writeValue(FRIDGE_KEY, sanitized);
-  // 旧 key 继续镜像，保证历史版本数据可回退
-  writeValue(SELECTED_KEY, sanitized.map((item) => item.ingredientId));
+  // 旧 key 继续镜像；回滚旧版本时旧代码读不懂纯字符串数组（冰箱显示为空），重新勾选即可恢复
+  writeValue(SELECTED_KEY, sanitized);
 }
 
-/** 读取时归一别名、去重并丢弃食材库中不存在的旧 id */
-export const readSelected = (): string[] => readFridge().map((item) => item.ingredientId);
+export const readSelected = (): string[] => readFridge();
 
 export const saveSelected = (ids: string[]): void => {
-  const normalized = normalizeIngredientIds(ids);
-  const previous = new Map(readFridge().map((item) => [item.ingredientId, item]));
-  saveFridge(
-    normalized.map((ingredientId) => {
-      const existing = previous.get(ingredientId);
-      return existing ?? { ingredientId, addedAt: Date.now() };
-    }),
-  );
+  saveFridge(ids);
 };
-
-export function updateFridgeItem(
-  ingredientId: string,
-  patch: Partial<Pick<FridgeItem, 'addedAt' | 'expiresAt'>>,
-): void {
-  saveFridge(
-    readFridge().map((item) => (item.ingredientId === ingredientId ? { ...item, ...patch } : item)),
-  );
-}
 
 /** 读取时过滤已下架或结构异常的历史收藏 */
 export const readFavorites = (): string[] =>

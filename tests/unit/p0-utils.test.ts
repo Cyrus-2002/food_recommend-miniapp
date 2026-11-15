@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { formatSeconds, getNextStepIndex, getRemainingSeconds, getTimerProgress } from '../../src/utils/cooking'
 import { discoverRecipes } from '../../src/utils/discovery'
-import { getExpiryText, getFridgeStatus, isValidFridgeDates, startOfDay } from '../../src/utils/fridge'
 import { getAvoidedIngredients, getRecipeSpiceLevel, scoreRecipePreference } from '../../src/utils/recommend'
 import { recipeMatchesQuery, searchRecipes, tasteTagOptions } from '../../src/utils/recipeSearch'
 import { DEFAULT_PROFILE } from '../../src/data/profile'
@@ -35,22 +34,6 @@ describe('做饭计时纯函数', () => {
     expect(getTimerProgress(90, 60)).toBe(1)
     expect(getNextStepIndex(0, 5, -1)).toBe(0)
     expect(getNextStepIndex(4, 5, 1)).toBe(4)
-  })
-})
-
-describe('冰箱日期', () => {
-  const now = new Date(2026, 10, 14, 12).getTime()
-  it('识别今天/明天临期与昨天过期', () => {
-    expect(getFridgeStatus({ ingredientId: 'a', addedAt: now, expiresAt: now }, now)).toBe('expiring')
-    expect(getFridgeStatus({ ingredientId: 'a', addedAt: now, expiresAt: startOfDay(now) + 86400000 }, now)).toBe('expiring')
-    expect(getFridgeStatus({ ingredientId: 'a', addedAt: now, expiresAt: startOfDay(now) - 86400000 }, now)).toBe('expired')
-    expect(getExpiryText({ ingredientId: 'a', addedAt: now, expiresAt: startOfDay(now) + 86400000 }, now)).toBe('明天到期')
-  })
-
-  it('到期日不能早于购入日', () => {
-    expect(isValidFridgeDates(now, now)).toBe(true)
-    expect(isValidFridgeDates(now, now - 86400000)).toBe(false)
-    expect(isValidFridgeDates(now)).toBe(true)
   })
 })
 

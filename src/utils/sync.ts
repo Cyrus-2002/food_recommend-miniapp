@@ -5,7 +5,6 @@ import {
   readFridge,
   saveFavorites,
   saveFridge,
-  type FridgeItem,
 } from './storage';
 import { readProfile, sanitizeProfile, saveProfile } from './profile';
 import {
@@ -20,7 +19,7 @@ import { readAuth } from './auth';
 const LAST_SYNC_KEY = 'zhecai_last_sync';
 
 export interface CloudSnapshot {
-  fridge: FridgeItem[];
+  fridge: string[];
   favorites: string[];
   shopping: ShoppingItem[];
   profile: TasteProfile;
@@ -62,15 +61,26 @@ function saveLastSyncAt(timestamp: number): void {
   }
 }
 
-function sanitizeFridge(value: unknown): FridgeItem[] | null {
+/**
+ * 冰箱是纯 id 列表；逐项兼容新旧形态：
+ * string 直接收，旧版对象条目取 ingredientId，其余非法条目维持整体丢弃的严格语义
+ * （云端新旧客户端交替期间可能出现混合数组，不能因旧条目拒掉整个快照）。
+ */
+function sanitizeFridge(value: unknown): string[] | null {
   if (!Array.isArray(value)) return null;
-  const result: FridgeItem[] = [];
+  const result: string[] = [];
   for (const entry of value) {
-    if (!entry || typeof entry !== 'object') return null;
-    const item = entry as Partial<FridgeItem>;
-    if (typeof item.ingredientId !== 'string' || typeof item.addedAt !== 'number') return null;
-    if (item.expiresAt !== undefined && typeof item.expiresAt !== 'number') return null;
-    result.push({ ingredientId: item.ingredientId, addedAt: item.addedAt, expiresAt: item.expiresAt });
+    if (typeof entry === 'string') {
+      result.push(entry);
+      continue;
+    }
+    if (entry && typeof entry === 'object') {
+      const id = (entry as { ingredientId?: unknown }).ingredientId;
+      if (typeof id !== 'string') return null;
+      result.push(id);
+      continue;
+    }
+    return null;
   }
   return result;
 }
@@ -121,18 +131,9 @@ export function sanitizeCloudSnapshot(value: unknown): CloudSnapshot | null {
   };
 }
 
-function mergeFridge(local: FridgeItem[], cloud: FridgeItem[]): FridgeItem[] {
-  const result = local.map((item) => ({ ...item }));
-  cloud.forEach((item) => {
-    const existing = result.find((entry) => entry.ingredientId === item.ingredientId);
-    if (!existing) {
-      result.push({ ...item });
-      return;
-    }
-    existing.addedAt = Math.min(existing.addedAt, item.addedAt);
-    if (existing.expiresAt === undefined) existing.expiresAt = item.expiresAt;
-  });
-  return result;
+/** 冰箱取并集（本地序在前），保存时由 saveFridge 统一归一去重 */
+function mergeFridge(local: string[], cloud: string[]): string[] {
+  return [...new Set([...local, ...cloud])];
 }
 
 function mergeFavorites(local: string[], cloud: string[]): string[] {

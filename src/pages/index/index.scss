@@ -190,37 +190,7 @@
   transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
 }
 
-.selected-chip__edit {
-  min-height: 88rpx;
-  padding: $space-1 0 $space-1 $space-3;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
-}
-
 .selected-chip__name {
-  font-size: $font-footnote;
-  font-weight: 600;
-}
-
-.selected-chip__date {
-  margin-top: 2rpx;
-  font-size: $font-caption;
-  color: var(--c-text-2);
-}
-
-.selected-chip--expiring .selected-chip__date {
-  color: var(--c-amber-text);
-  font-weight: 600;
-}
-
-.selected-chip--expired {
-  background: var(--c-surface-2);
-}
-
-.selected-chip--expired .selected-chip__date {
-  color: var(--c-accent-text);
   font-weight: 600;
 }
 
@@ -233,45 +203,6 @@
   font-size: $font-callout;
   color: var(--c-accent-text);
   transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
-}
-
-.expiry-banner {
-  margin: $space-3 $page-margin 0;
-  padding: $space-3;
-  border-radius: $radius-card;
-  background: var(--c-amber-soft);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: $space-2;
-  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
-}
-
-.expiry-banner--expired {
-  background: var(--c-surface-2);
-}
-
-.expiry-banner__main {
-  min-width: 0;
-}
-
-.expiry-banner__title {
-  display: block;
-  font-size: $font-callout;
-  font-weight: 600;
-  color: var(--c-text);
-}
-
-.expiry-banner__desc {
-  display: block;
-  margin-top: 4rpx;
-  font-size: $font-footnote;
-  color: var(--c-text-2);
-}
-
-.expiry-banner__arrow {
-  color: var(--c-accent-text);
-  font-size: $font-title-2;
 }
 
 .selected-empty {
@@ -487,93 +418,6 @@
 .suggest-chip__alias {
   font-size: $font-caption;
   color: var(--c-text-2);
-}
-
-// 冰箱日期编辑底部浮层
-.fridge-editor {
-  position: fixed;
-  inset: 0;
-  z-index: $z-fixed-bar;
-  display: flex;
-  align-items: flex-end;
-}
-
-.fridge-editor__mask {
-  position: absolute;
-  inset: 0;
-  background: var(--c-scrim);
-}
-
-.fridge-editor__panel {
-  position: relative;
-  width: 100%;
-  padding: $space-3 $page-margin calc(#{$space-3} + env(safe-area-inset-bottom));
-  border-radius: $radius-sheet $radius-sheet 0 0;
-  background: var(--c-surface);
-  animation: fridge-sheet-in $duration-base $ease-smooth;
-}
-
-.fridge-editor__head {
-  min-height: 88rpx;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: $font-title-3;
-  font-weight: 600;
-  color: var(--c-text);
-}
-
-.fridge-editor__cancel {
-  color: var(--c-accent-text);
-  font-size: $font-callout;
-  font-weight: 400;
-}
-
-.fridge-editor__field {
-  min-height: 96rpx;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1rpx solid var(--c-separator);
-  font-size: $font-body;
-  color: var(--c-text);
-}
-
-.fridge-editor__value {
-  color: var(--c-accent-text);
-}
-
-.fridge-editor__clear {
-  min-height: 88rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--c-text-2);
-  font-size: $font-callout;
-  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
-}
-
-.fridge-editor__save {
-  height: 96rpx;
-  border-radius: $radius-pill;
-  background: var(--c-accent-solid);
-  color: var(--c-on-accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: $font-body;
-  font-weight: 600;
-  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
-}
-
-@keyframes fridge-sheet-in {
-  from {
-    transform: translateY(100%);
-  }
-
-  to {
-    transform: translateY(0);
-  }
 }
 
 // Liquid Glass 悬浮 CTA（浮于 Dock 之上）
