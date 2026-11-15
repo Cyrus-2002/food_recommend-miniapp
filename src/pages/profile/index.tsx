@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { View, Text, Input } from '@tarojs/components';
-import { ingredientMap } from '../../data/ingredients';
+import { useDidShow } from '@tarojs/taro';
+import { ingredientMap, categoryMeta } from '../../data/ingredients';
 import {
   DEFAULT_PROFILE,
   goalOptions,
@@ -32,10 +33,25 @@ function Profile() {
   const [keyword, setKeyword] = useState('');
   const { toast, show } = useLightToast();
   const searchResults = useMemo(() => searchIngredients(keyword).slice(0, 6), [keyword]);
-  const avoidSeafood = profile.avoidCategories.includes('seafood');
+
+  // 档案支持云同步合并落盘，页面每次展示都重读，避免陈旧内存态覆盖
+  useDidShow(() => setProfile(readProfile()));
 
   const update = (patch: Partial<TasteProfile>) => {
-    setProfile((previous) => ({ ...previous, ...patch }));
+    const next = { ...profile, ...patch };
+    setProfile(next);
+    saveProfile(next);
+  };
+
+  const restoreDefault = () => {
+    const next: TasteProfile = {
+      ...DEFAULT_PROFILE,
+      avoidIngredientIds: [...DEFAULT_PROFILE.avoidIngredientIds],
+      avoidCategories: [...DEFAULT_PROFILE.avoidCategories],
+    };
+    setProfile(next);
+    saveProfile(next);
+    show('已恢复默认');
   };
 
   const toggleAvoidIds = (ids: string[]) => {
@@ -46,20 +62,27 @@ function Profile() {
     update({ avoidIngredientIds: next });
   };
 
+  const toggleAvoidCategory = (category: TasteProfile['avoidCategories'][number]) => {
+    update({
+      avoidCategories: profile.avoidCategories.includes(category)
+        ? profile.avoidCategories.filter((item) => item !== category)
+        : [...profile.avoidCategories, category],
+    });
+  };
+
   const toggleOne = (id: string) => {
     update({
       avoidIngredientIds: profile.avoidIngredientIds.includes(id)
         ? profile.avoidIngredientIds.filter((item) => item !== id)
         : [...profile.avoidIngredientIds, id],
     });
-    if (!profile.avoidIngredientIds.includes(id)) setKeyword('');
   };
 
   return (
     <View className='page-shell profile-page'>
       <View className='profile-hero'>
         <Text className='profile-hero__title'>口味档案</Text>
-        <Text className='profile-hero__desc'>只影响推荐顺序，不会把菜谱直接隐藏</Text>
+        <Text className='profile-hero__desc'>改动即时生效，只影响推荐顺序，不会把菜谱直接隐藏</Text>
       </View>
 
       <View className='profile-section'>
@@ -95,18 +118,23 @@ function Profile() {
                 </View>
               );
             })}
-            <View
-              className={`profile-option ${avoidSeafood ? 'profile-option--active' : ''}`}
-              hoverClass='press-chip'
-              onClick={() =>
-                update({
-                  avoidCategories: avoidSeafood
-                    ? profile.avoidCategories.filter((item) => item !== 'seafood')
-                    : [...profile.avoidCategories, 'seafood'],
-                })
-              }
-            >
-              <Text>海鲜</Text>
+          </View>
+
+          <View className='avoid-cats'>
+            <Text className='avoid-cats__label'>忌口分类 · 命中的菜谱会降低排序</Text>
+            <View className='profile-options'>
+              {categoryMeta
+                .filter((meta) => meta.key !== 'seasoning')
+                .map((meta) => (
+                  <View
+                    key={meta.key}
+                    className={`profile-option ${profile.avoidCategories.includes(meta.key) ? 'profile-option--active' : ''}`}
+                    hoverClass='press-chip'
+                    onClick={() => toggleAvoidCategory(meta.key)}
+                  >
+                    <Text>{meta.label}</Text>
+                  </View>
+                ))}
             </View>
           </View>
 
@@ -182,22 +210,10 @@ function Profile() {
         </View>
       </View>
 
-      <View className='profile-reset' hoverClass='press-text' onClick={() => setProfile({ ...DEFAULT_PROFILE })}>
+      <View className='profile-reset' hoverClass='press-text' onClick={restoreDefault}>
         <Text>恢复默认</Text>
       </View>
 
-      <View className='profile-savebar'>
-        <View
-          className='profile-savebar__button'
-          hoverClass='press-button'
-          onClick={() => {
-            saveProfile(profile);
-            show('口味档案已保存，推荐顺序已更新');
-          }}
-        >
-          <Text>保存口味档案</Text>
-        </View>
-      </View>
       <LightToast message={toast} visible={!!toast} />
     </View>
   );

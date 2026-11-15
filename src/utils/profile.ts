@@ -1,19 +1,11 @@
 import Taro from '@tarojs/taro';
 import { DEFAULT_PROFILE, type CookingSkill, type DietGoal, type SpicePreference, type TasteProfile } from '../data/profile';
-import { normalizeIngredientIds } from '../data/ingredients';
+import { categoryMeta, normalizeIngredientIds } from '../data/ingredients';
 import type { IngredientCategory } from '../data/types';
 
 const PROFILE_KEY = 'zhecai_profile';
-const CATEGORY_KEYS: IngredientCategory[] = [
-  'vegetable',
-  'meat',
-  'poultryEgg',
-  'seafood',
-  'soy',
-  'staple',
-  'mushroom',
-  'seasoning',
-];
+// 由食材库 categoryMeta 派生，避免与 data/ingredients 两份手写清单漂移
+const CATEGORY_KEYS: IngredientCategory[] = categoryMeta.map((meta) => meta.key);
 
 const SPICE_VALUES: SpicePreference[] = [0, 1, 2, 3];
 const SKILL_VALUES: CookingSkill[] = ['beginner', 'skilled', 'master'];
@@ -32,9 +24,13 @@ export function sanitizeProfile(value: unknown): TasteProfile {
       ? normalizeIngredientIds(candidate.avoidIngredientIds)
       : [],
     avoidCategories: Array.isArray(candidate.avoidCategories)
-      ? candidate.avoidCategories.filter((item): item is IngredientCategory =>
-          CATEGORY_KEYS.includes(item as IngredientCategory),
-        )
+      ? [
+          ...new Set(
+            candidate.avoidCategories.filter((item): item is IngredientCategory =>
+              CATEGORY_KEYS.includes(item as IngredientCategory),
+            ),
+          ),
+        ]
       : [],
     skill: includesValue(SKILL_VALUES, candidate.skill) ? candidate.skill : DEFAULT_PROFILE.skill,
     goal: includesValue(GOAL_VALUES, candidate.goal) ? candidate.goal : DEFAULT_PROFILE.goal,

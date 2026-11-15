@@ -1,7 +1,7 @@
 @use '../../styles/tokens.scss' as *;
 
 .profile-page {
-  padding-bottom: $page-bottom-fixed;
+  padding-bottom: calc(#{$space-4} + env(safe-area-inset-bottom));
 }
 
 .profile-hero {
@@ -70,6 +70,19 @@
   font-weight: 600;
 }
 
+.avoid-cats {
+  margin-top: $space-3;
+  padding-top: $space-3;
+  border-top: 1rpx solid var(--c-separator);
+}
+
+.avoid-cats__label {
+  display: block;
+  margin-bottom: $space-2;
+  font-size: $font-caption;
+  color: var(--c-text-2);
+}
+
 .avoid-search {
   margin-top: $space-3;
   padding: 0 $space-3;
@@ -131,32 +144,5 @@
   justify-content: center;
   color: var(--c-text-2);
   font-size: $font-callout;
-  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
-}
-
-.profile-savebar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: $space-2 $page-margin calc(#{$space-2} + env(safe-area-inset-bottom));
-
-  // fallback: rgba 底已保证可读性
-  @include glass;
-
-  border-top: 1rpx solid var(--c-separator);
-  z-index: $z-fixed-bar;
-}
-
-.profile-savebar__button {
-  height: 96rpx;
-  border-radius: $radius-pill;
-  background: var(--c-accent-solid);
-  color: var(--c-on-accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: $font-body;
-  font-weight: 600;
   transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
 }
