@@ -182,6 +182,9 @@
 .selected-chip {
   display: inline-flex;
   align-items: center;
+
+  /* 左侧留白原由已删除的 __edit 包裹层提供，现由 chip 本体承担 */
+  padding-left: $space-3;
   min-height: 88rpx;
   border-radius: $radius-pill;
   background: var(--c-accent-soft);
@@ -191,7 +194,9 @@
 }
 
 .selected-chip__name {
+  font-size: $font-footnote;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .selected-chip__x {
