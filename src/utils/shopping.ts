@@ -3,6 +3,7 @@ import { ingredientMap } from '../data/ingredients';
 import { recipeMap } from '../data/recipes';
 import type { IngredientCategory, RecipeIngredient } from '../data/types';
 import { analyzeRecipe } from './recommend';
+import { emitDataChanged, writeDomainStamp } from './syncState';
 
 const SHOPPING_KEY = 'zhecai_shopping_list';
 
@@ -98,6 +99,8 @@ export function readShopping(): ShoppingItem[] {
 export function saveShopping(items: ShoppingItem[]): void {
   try {
     Taro.setStorageSync(SHOPPING_KEY, sanitizeItems(items));
+    writeDomainStamp('shopping', Date.now());
+    emitDataChanged(SHOPPING_KEY);
   } catch {
     // 存储失败不阻塞页面操作
   }

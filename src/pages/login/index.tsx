@@ -14,10 +14,12 @@ import {
 import {
   applySnapshot,
   collectLocalSnapshot,
+  isSyncBusy,
   mergeSnapshots,
   pullSnapshot,
   pushSnapshot,
   readLastSyncAt,
+  resetAutoSyncState,
 } from '../../utils/sync';
 import LightToast, { useLightToast } from '../../components/LightToast';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
@@ -118,6 +120,10 @@ function Login() {
 
   const onPush = async () => {
     if (busy) return;
+    if (isSyncBusy()) {
+      show('正在同步中，请稍候');
+      return;
+    }
     setBusy('push');
     try {
       const timestamp = await pushSnapshot();
@@ -132,6 +138,10 @@ function Login() {
 
   const onPull = async () => {
     if (busy) return;
+    if (isSyncBusy()) {
+      show('正在同步中，请稍候');
+      return;
+    }
     setBusy('pull');
     try {
       const cloud = await pullSnapshot();
@@ -159,6 +169,8 @@ function Login() {
       confirmColor: '#FF3B30',
     }).then((result) => {
       if (!result.confirm) return;
+      // 取消挂起的自动同步并复位节流窗口，防止换号后旧账号改动串写新账号
+      resetAutoSyncState();
       clearAuth();
       setUser(null);
       setNickname('');
@@ -269,7 +281,7 @@ function Login() {
                 <Text>{busy === 'pull' ? '恢复中…' : '从云端恢复'}</Text>
               </View>
             </View>
-            <Text className='login-card__hint'>两端都有数据时会取并集合并，不会直接覆盖。</Text>
+            <Text className='login-card__hint'>同一数据在两端都有改动时，以最近修改的一端为准；日常改动会自动同步。</Text>
           </View>
 
           <View className='login-logout' hoverClass='press-text' onClick={onLogout}>

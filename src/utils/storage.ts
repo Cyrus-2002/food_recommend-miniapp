@@ -1,6 +1,7 @@
 import Taro from '@tarojs/taro';
 import { normalizeIngredientIds } from '../data/ingredients';
 import { recipeMap } from '../data/recipes';
+import { emitDataChanged, writeDomainStamp } from './syncState';
 
 const SELECTED_KEY = 'zhecai_selected_ingredients';
 const FAVORITE_KEY = 'zhecai_favorite_recipes';
@@ -65,6 +66,8 @@ export function saveFridge(ids: string[]): void {
   writeValue(FRIDGE_KEY, sanitized);
   // 旧 key 继续镜像；回滚旧版本时旧代码读不懂纯字符串数组（冰箱显示为空），重新勾选即可恢复
   writeValue(SELECTED_KEY, sanitized);
+  writeDomainStamp('fridge', Date.now());
+  emitDataChanged(FRIDGE_KEY);
 }
 
 export const readSelected = (): string[] => readFridge();
@@ -81,10 +84,10 @@ export const isFavorite = (recipeId: string): boolean => readFavorites().include
 
 /** 云同步恢复时整体覆盖收藏（仍需过滤已下架菜谱） */
 export const saveFavorites = (ids: string[]): void => {
-  writeValue(
-    FAVORITE_KEY,
-    [...new Set(ids)].filter((id) => Boolean(recipeMap[id])),
-  );
+  const next = [...new Set(ids)].filter((id) => Boolean(recipeMap[id]));
+  writeValue(FAVORITE_KEY, next);
+  writeDomainStamp('favorites', Date.now());
+  emitDataChanged(FAVORITE_KEY);
 };
 
 export function toggleFavorite(recipeId: string): boolean {
@@ -93,5 +96,7 @@ export function toggleFavorite(recipeId: string): boolean {
     ? favorites.filter((id) => id !== recipeId)
     : [recipeId, ...favorites];
   writeValue(FAVORITE_KEY, next);
+  writeDomainStamp('favorites', Date.now());
+  emitDataChanged(FAVORITE_KEY);
   return next.includes(recipeId);
 }

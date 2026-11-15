@@ -11,6 +11,7 @@ vi.mock('@tarojs/taro', () => ({
 }))
 
 import { readFridge, readSelected, saveSelected } from '../../src/utils/storage'
+import { clearLocalEventsBefore, readLocalEvents } from '../../src/utils/events'
 import {
   addIngredientToShopping,
   buildShoppingText,
@@ -51,6 +52,20 @@ describe('P0 本地存储迁移', () => {
     saveProfile({ ...DEFAULT_PROFILE, avoidCategories: ['seafood'] })
     expect(readProfile().avoidCategories).toEqual(['seafood'])
     expect(readProfile().skill).toBe(DEFAULT_PROFILE.skill)
+  })
+})
+
+describe('本地埋点', () => {
+  beforeEach(() => store.clear())
+
+  it('按水位清理已上报事件，保留上传往返期间新写入的埋点', () => {
+    store.set('zhecai_events', [
+      { name: 'a', createdAt: 1 },
+      { name: 'b', createdAt: 2 },
+      { name: 'c', createdAt: 3 },
+    ])
+    clearLocalEventsBefore(2)
+    expect(readLocalEvents().map((event) => event.name)).toEqual(['c'])
   })
 })
 

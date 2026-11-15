@@ -3,6 +3,7 @@ import type { TasteProfile } from '../data/profile';
 import {
   readFavorites,
   readFridge,
+  sameIdList,
   saveFavorites,
   saveFridge,
 } from './storage';
@@ -15,14 +16,37 @@ import {
 } from './shopping';
 import { hasCloudApi, initCloud, describeCloudError } from './cloud';
 import { readAuth } from './auth';
+import { trackEvent, readLocalEvents, clearLocalEventsBefore } from './events';
+import {
+  DATA_CHANGED_EVENT,
+  SYNCED_KEYS,
+  beginRemoteApply,
+  endRemoteApply,
+  isApplyingRemote,
+  readDomainStamp,
+  writeDomainStamp,
+  type SyncDomain,
+} from './syncState';
 
 const LAST_SYNC_KEY = 'zhecai_last_sync';
+const AUTO_SYNC_DEBOUNCE_MS = 3000;
+const AUTO_SYNC_MAX_WAIT_MS = 15000;
+const FOREGROUND_SYNC_THROTTLE_MS = 60000;
+
+export interface CloudStamps {
+  fridge: number;
+  favorites: number;
+  shopping: number;
+  profile: number;
+}
 
 export interface CloudSnapshot {
   fridge: string[];
   favorites: string[];
   shopping: ShoppingItem[];
   profile: TasteProfile;
+  /** 各域写入时间戳（写入时打点），供按域「最近修改者获胜」合并；0 表示从未被新版写入 */
+  stamps: CloudStamps;
   dataUpdatedAt: number;
 }
 
@@ -32,6 +56,7 @@ interface CloudResult {
   message?: string;
   snapshot?: unknown;
   snapshotUpdatedAt?: number;
+  reportedCount?: number;
 }
 
 export function collectLocalSnapshot(now = Date.now()): CloudSnapshot {
@@ -40,6 +65,12 @@ export function collectLocalSnapshot(now = Date.now()): CloudSnapshot {
     favorites: readFavorites(),
     shopping: readShopping(),
     profile: readProfile(),
+    stamps: {
+      fridge: readDomainStamp('fridge'),
+      favorites: readDomainStamp('favorites'),
+      shopping: readDomainStamp('shopping'),
+      profile: readDomainStamp('profile'),
+    },
     dataUpdatedAt: now,
   };
 }
@@ -111,6 +142,19 @@ function sanitizeShopping(value: unknown): ShoppingItem[] | null {
   return result;
 }
 
+/** 云端 stamps 可能来自旧版本客户端或缺字段，逐域取有限数字，缺省 0 */
+function sanitizeStamps(value: unknown): CloudStamps {
+  const candidate = (value && typeof value === 'object' ? value : {}) as Partial<CloudStamps>;
+  const num = (raw: unknown): number =>
+    typeof raw === 'number' && Number.isFinite(raw) ? raw : 0;
+  return {
+    fridge: num(candidate.fridge),
+    favorites: num(candidate.favorites),
+    shopping: num(candidate.shopping),
+    profile: num(candidate.profile),
+  };
+}
+
 /** 云端数据可能被篡改或来自旧版本，非法时整体丢弃并回退本地 */
 export function sanitizeCloudSnapshot(value: unknown): CloudSnapshot | null {
   if (!value || typeof value !== 'object') return null;
@@ -127,6 +171,7 @@ export function sanitizeCloudSnapshot(value: unknown): CloudSnapshot | null {
     favorites,
     shopping,
     profile: sanitizeProfile(snapshot.profile),
+    stamps: sanitizeStamps(snapshot.stamps),
     dataUpdatedAt: snapshot.dataUpdatedAt,
   };
 }
@@ -151,23 +196,79 @@ function mergeShoppingItemsSnapshot(local: ShoppingItem[], cloud: ShoppingItem[]
   );
 }
 
-/** 合并策略：清单类取并集（不丢数据），档案类取 dataUpdatedAt 较新的一方 */
+/**
+ * 合并策略（按域独立裁决）：
+ * - 双方该域都被新版写入过（stamp > 0）：时间戳较新的一方整域获胜，删除得以传播；
+ * - 任一方 stamp 为 0（旧版本升级期/首装）：回退旧语义——清单取并集不丢数据，
+ *   档案取时间戳较新一方（双方均无打点时保留本地）。
+ */
 export function mergeSnapshots(local: CloudSnapshot, cloud: CloudSnapshot | null): CloudSnapshot {
   if (!cloud) return local;
+
+  /** 双方都有有效打点 → 整域 LWW；否则 null 走 fallback */
+  const lww = (domain: SyncDomain): 'local' | 'cloud' | null => {
+    const ls = local.stamps[domain];
+    const cs = cloud.stamps[domain];
+    if (ls > 0 && cs > 0) return cs > ls ? 'cloud' : 'local';
+    return null;
+  };
+
+  const mergedStamps: CloudStamps = {
+    fridge: Math.max(local.stamps.fridge, cloud.stamps.fridge),
+    favorites: Math.max(local.stamps.favorites, cloud.stamps.favorites),
+    shopping: Math.max(local.stamps.shopping, cloud.stamps.shopping),
+    profile: Math.max(local.stamps.profile, cloud.stamps.profile),
+  };
+
+  const fridgeWin = lww('fridge');
+  const fridge =
+    fridgeWin === 'cloud' ? cloud.fridge : fridgeWin === 'local' ? local.fridge : mergeFridge(local.fridge, cloud.fridge);
+  const favoritesWin = lww('favorites');
+  const favorites =
+    favoritesWin === 'cloud'
+      ? cloud.favorites
+      : favoritesWin === 'local'
+        ? local.favorites
+        : mergeFavorites(local.favorites, cloud.favorites);
+  const shoppingWin = lww('shopping');
+  const shopping =
+    shoppingWin === 'cloud'
+      ? cloud.shopping
+      : shoppingWin === 'local'
+        ? local.shopping
+        : mergeShoppingItemsSnapshot(local.shopping, cloud.shopping);
+  // 档案无并集语义：fallback 时取时间戳较新一方，双方均无打点则保留本地
+  const profile = cloud.stamps.profile > local.stamps.profile ? cloud.profile : local.profile;
+
   return {
-    fridge: mergeFridge(local.fridge, cloud.fridge),
-    favorites: mergeFavorites(local.favorites, cloud.favorites),
-    shopping: mergeShoppingItemsSnapshot(local.shopping, cloud.shopping),
-    profile: cloud.dataUpdatedAt > local.dataUpdatedAt ? cloud.profile : local.profile,
+    fridge,
+    favorites,
+    shopping,
+    profile,
+    stamps: mergedStamps,
     dataUpdatedAt: Math.max(local.dataUpdatedAt, cloud.dataUpdatedAt),
   };
 }
 
+/**
+ * 把合并结果落盘：写入期间置远端应用标志，抑制保存函数触发的
+ * data-changed 事件（防止 pull→apply→发事件→再同步 的常驻循环）；
+ * 时间戳覆盖为获胜方的 stamp 而非落盘时刻，保证跨设备 LWW 语义。
+ */
 export function applySnapshot(snapshot: CloudSnapshot): void {
-  saveFridge(snapshot.fridge);
-  saveFavorites(snapshot.favorites);
-  saveShopping(snapshot.shopping);
-  saveProfile(snapshot.profile);
+  beginRemoteApply();
+  try {
+    saveFridge(snapshot.fridge);
+    saveFavorites(snapshot.favorites);
+    saveShopping(snapshot.shopping);
+    saveProfile(snapshot.profile);
+    writeDomainStamp('fridge', snapshot.stamps.fridge);
+    writeDomainStamp('favorites', snapshot.stamps.favorites);
+    writeDomainStamp('shopping', snapshot.stamps.shopping);
+    writeDomainStamp('profile', snapshot.stamps.profile);
+  } finally {
+    endRemoteApply();
+  }
 }
 
 class SyncBusinessError extends Error {}
@@ -203,10 +304,132 @@ export async function pullSnapshot(): Promise<CloudSnapshot | null> {
   return sanitizeCloudSnapshot(result.snapshot);
 }
 
-/** 登录后首次同步：云端与本地取并集，避免任一端数据丢失 */
+/** 登录后首次同步：按域合并（未打过点的域回退并集），避免任一端数据丢失 */
 export async function syncAfterLogin(): Promise<void> {
   const cloud = await pullSnapshot();
   const merged = mergeSnapshots(collectLocalSnapshot(), cloud);
   applySnapshot(merged);
   await pushSnapshot();
+}
+
+/** 内容级比较（忽略 dataUpdatedAt），一致则自动同步可跳过 push */
+function snapshotContentEquals(a: CloudSnapshot, b: CloudSnapshot): boolean {
+  return (
+    sameIdList(a.fridge, b.fridge) &&
+    sameIdList(a.favorites, b.favorites) &&
+    JSON.stringify(a.shopping) === JSON.stringify(b.shopping) &&
+    JSON.stringify(a.profile) === JSON.stringify(b.profile) &&
+    a.stamps.fridge === b.stamps.fridge &&
+    a.stamps.favorites === b.stamps.favorites &&
+    a.stamps.shopping === b.stamps.shopping &&
+    a.stamps.profile === b.stamps.profile
+  );
+}
+
+let syncInFlight = false;
+
+export const isSyncBusy = (): boolean => syncInFlight;
+
+/** 上报本地埋点；服务端逐条校验并返回确认，按水位清理避免抹掉并发新埋点 */
+async function flushLocalEvents(): Promise<void> {
+  const events = readLocalEvents();
+  if (events.length === 0) return;
+  await callSync({ action: 'reportEvents', events });
+  const watermark = events[events.length - 1]?.createdAt ?? 0;
+  if (watermark > 0) clearLocalEventsBefore(watermark);
+}
+
+/**
+ * 后台静默同步：拉云端 → 按域合并落盘 → 有差异再推回 → 上报埋点。
+ * 全程吞错（warn + 埋点留痕），供启动/回前台/数据变更等自动入口调用。
+ */
+export async function syncSilently(): Promise<boolean> {
+  if (syncInFlight) return false;
+  const auth = readAuth();
+  if (!auth || !hasCloudApi()) return false;
+  syncInFlight = true;
+  try {
+    const cloud = await pullSnapshot();
+    const merged = mergeSnapshots(collectLocalSnapshot(), cloud);
+    if (!cloud || !snapshotContentEquals(merged, cloud)) {
+      await pushSnapshot();
+    }
+    await flushLocalEvents();
+    lastAutoSyncAt = Date.now();
+    return true;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'unknown';
+    console.warn('[sync] 自动同步失败', message);
+    trackEvent('sync_failed', { message });
+    return false;
+  } finally {
+    syncInFlight = false;
+  }
+}
+
+let lastAutoSyncAt = 0;
+
+/** 供启动/回前台等高频入口调用：60 秒窗口内只真正跑一轮（成功才刷新窗口） */
+export async function syncSilentlyThrottled(): Promise<boolean> {
+  if (Date.now() - lastAutoSyncAt < FOREGROUND_SYNC_THROTTLE_MS) return false;
+  return syncSilently();
+}
+
+let autoSyncEnabled = false;
+let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+let firstScheduledAt = 0;
+let pendingOpenid = '';
+
+async function runAutoSync(openid: string): Promise<void> {
+  // 调度后登出或切换了微信号：放弃本轮，防止旧账号期间的改动串写新账号
+  const current = readAuth();
+  if (!current || current.openid !== openid) return;
+  await syncSilently();
+}
+
+function scheduleAutoSync(key?: unknown): void {
+  if (typeof key === 'string' && !SYNCED_KEYS.has(key)) return;
+  if (isApplyingRemote()) return;
+  const auth = readAuth();
+  if (!auth) return;
+  pendingOpenid = auth.openid;
+  const now = Date.now();
+  if (firstScheduledAt === 0) firstScheduledAt = now;
+  if (debounceTimer) clearTimeout(debounceTimer);
+  const run = () => {
+    debounceTimer = null;
+    firstScheduledAt = 0;
+    void runAutoSync(pendingOpenid);
+  };
+  // 连续操作期间纯尾去抖会一直被重置，超过 maxWait 强制触发一次
+  if (now - firstScheduledAt >= AUTO_SYNC_MAX_WAIT_MS) {
+    run();
+    return;
+  }
+  debounceTimer = setTimeout(run, AUTO_SYNC_DEBOUNCE_MS);
+}
+
+/** 订阅本地数据变更，去抖触发后台同步；幂等，非微信端直接跳过 */
+export function enableAutoSync(): void {
+  if (autoSyncEnabled || !hasCloudApi()) return;
+  autoSyncEnabled = true;
+  Taro.eventCenter?.on?.(DATA_CHANGED_EVENT, scheduleAutoSync);
+}
+
+export function disableAutoSync(): void {
+  if (!autoSyncEnabled) return;
+  autoSyncEnabled = false;
+  Taro.eventCenter?.off?.(DATA_CHANGED_EVENT, scheduleAutoSync);
+  resetAutoSyncState();
+}
+
+/** 登出/切换账号时清理：取消挂起的去抖定时器、复位节流窗口 */
+export function resetAutoSyncState(): void {
+  if (debounceTimer) {
+    clearTimeout(debounceTimer);
+    debounceTimer = null;
+  }
+  firstScheduledAt = 0;
+  lastAutoSyncAt = 0;
+  pendingOpenid = '';
 }

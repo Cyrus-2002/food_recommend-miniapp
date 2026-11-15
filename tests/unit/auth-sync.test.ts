@@ -62,6 +62,7 @@ describe('云同步快照合并', () => {
       { ingredientId: 'p_egg', amount: '2 个', fromRecipeIds: ['r001'], checked: true, addedAt: 100 },
     ],
     profile: { ...DEFAULT_PROFILE, spice: 1 },
+    stamps: { fridge: 0, favorites: 0, shopping: 0, profile: 0 },
     dataUpdatedAt: 200,
   }
 
@@ -73,6 +74,7 @@ describe('云同步快照合并', () => {
       { ingredientId: 'f_shrimp', amount: '200g', fromRecipeIds: ['r003'], checked: false, addedAt: 60 },
     ],
     profile: { ...DEFAULT_PROFILE, spice: 0 },
+    stamps: { fridge: 0, favorites: 0, shopping: 0, profile: 0 },
     dataUpdatedAt: 100,
   }
 
@@ -92,10 +94,44 @@ describe('云同步快照合并', () => {
     expect(merged.shopping.map((item) => item.ingredientId)).toEqual(['p_egg', 'f_shrimp'])
   })
 
-  it('口味档案取 dataUpdatedAt 较新的一方', () => {
+  it('口味档案按域时间戳取较新一方，与采集时刻无关', () => {
     expect(mergeSnapshots(local, cloud).profile.spice).toBe(1)
-    expect(mergeSnapshots({ ...local, dataUpdatedAt: 10 }, cloud).profile.spice).toBe(0)
+    const cloudNewer: CloudSnapshot = {
+      ...cloud,
+      stamps: { fridge: 0, favorites: 0, shopping: 0, profile: 200 },
+    }
+    expect(mergeSnapshots({ ...local, dataUpdatedAt: 1 }, cloudNewer).profile.spice).toBe(0)
     expect(mergeSnapshots(local, null)).toEqual(local)
+  })
+
+  it('双方都有打点时按域整域 LWW，删除得以传播', () => {
+    const twoItems: CloudSnapshot = {
+      ...cloud,
+      fridge: ['v_tomato', 'v_potato'],
+      stamps: { fridge: 400, favorites: 0, shopping: 0, profile: 0 },
+    }
+    // 云端较新：整域取云端
+    const olderLocal: CloudSnapshot = {
+      ...local,
+      fridge: ['v_tomato'],
+      stamps: { fridge: 300, favorites: 0, shopping: 0, profile: 0 },
+    }
+    expect(mergeSnapshots(olderLocal, twoItems).fridge).toEqual(['v_tomato', 'v_potato'])
+    // 本地较新：云端已删除的项不会复活
+    const newerLocal: CloudSnapshot = {
+      ...local,
+      fridge: ['v_tomato'],
+      stamps: { fridge: 500, favorites: 0, shopping: 0, profile: 0 },
+    }
+    expect(mergeSnapshots(newerLocal, twoItems).fridge).toEqual(['v_tomato'])
+  })
+
+  it('任一侧未打点时清单回退并集', () => {
+    const localStamped: CloudSnapshot = {
+      ...local,
+      stamps: { fridge: 100, favorites: 0, shopping: 0, profile: 0 },
+    }
+    expect(mergeSnapshots(localStamped, cloud).fridge).toEqual(['v_tomato', 'v_potato'])
   })
 
   it('云端快照结构非法时整体拒绝', () => {
@@ -130,16 +166,18 @@ describe('快照落地与采集', () => {
         { ingredientId: 'p_egg', amount: '2 个', fromRecipeIds: ['r001'], checked: false, addedAt: 1 },
       ],
       profile: { ...DEFAULT_PROFILE, goal: 'light' },
+      stamps: { fridge: 5, favorites: 6, shopping: 7, profile: 8 },
       dataUpdatedAt: 10,
     })
     expect(readFridge()).toEqual(['v_tomato'])
     expect(readFavorites()).toEqual(['r001'])
     expect(readShopping()).toHaveLength(1)
     expect(readProfile().goal).toBe('light')
-
+    // 落盘写入获胜方 stamp 而非落盘时刻，保证跨设备 LWW 语义
     const snapshot = collectLocalSnapshot(20)
     expect(snapshot.dataUpdatedAt).toBe(20)
     expect(snapshot.fridge).toHaveLength(1)
+    expect(snapshot.stamps).toEqual({ fridge: 5, favorites: 6, shopping: 7, profile: 8 })
   })
 
   it('保存收藏与冰箱时过滤已下架与未知食材', () => {

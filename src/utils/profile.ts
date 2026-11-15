@@ -2,6 +2,7 @@ import Taro from '@tarojs/taro';
 import { DEFAULT_PROFILE, type CookingSkill, type DietGoal, type SpicePreference, type TasteProfile } from '../data/profile';
 import { categoryMeta, normalizeIngredientIds } from '../data/ingredients';
 import type { IngredientCategory } from '../data/types';
+import { emitDataChanged, writeDomainStamp } from './syncState';
 
 const PROFILE_KEY = 'zhecai_profile';
 // 由食材库 categoryMeta 派生，避免与 data/ingredients 两份手写清单漂移
@@ -48,6 +49,8 @@ export function readProfile(): TasteProfile {
 export function saveProfile(profile: TasteProfile): void {
   try {
     Taro.setStorageSync(PROFILE_KEY, sanitizeProfile(profile));
+    writeDomainStamp('profile', Date.now());
+    emitDataChanged(PROFILE_KEY);
   } catch {
     // 存储失败不阻塞页面操作
   }
