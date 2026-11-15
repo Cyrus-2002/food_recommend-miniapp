@@ -26,6 +26,7 @@ import { readSelected, sameIdList } from '../../utils/storage';
 import { allowTap, releaseTap } from '../../utils/tap';
 import { goBackSafely } from '../../utils/navigation';
 import { RECIPE_PAGE_SIZE, nextVisibleCount, paginate } from '../../utils/pagination';
+import { useThemeVars } from '../../utils/theme';
 import './index.scss';
 
 const difficultyOptions = [
@@ -44,6 +45,7 @@ const statusTabs: { key: 'all' | MatchStatus; label: string }[] = [
 
 function Result() {
   const router = useRouter();
+  const themeVars = useThemeVars();
   const [selected, setSelected] = useState<string[]>(readSelected);
   const [profile, setProfile] = useState(readProfile);
   const [status, setStatus] = useState<'all' | MatchStatus>('all');
@@ -154,7 +156,7 @@ function Result() {
   const activeIndex = statusTabs.findIndex((tab) => tab.key === status);
 
   return (
-    <View className='page-shell result-page'>
+    <View style={themeVars} className='page-shell result-page'>
       <View className='result-hero'>
         <View className='result-hero__nav'>
           <View className='result-hero__back' hoverClass='press-text' onClick={goBack}>

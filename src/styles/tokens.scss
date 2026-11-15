@@ -144,14 +144,24 @@ $page-bottom-plain: calc(40rpx + env(safe-area-inset-bottom));
 
 // ============================================================
 // CSS 自定义属性输出（由 app.scss / custom-tab-bar 各自挂载一次）
+// 主题化结构：强调色族由「色相三要素」原语（--accent-h/s/l）经公式派生，
+// 页面根 / Dock 根只需内联覆盖原语即可全树换肤；亮暗公式各自定义，
+// 暗色模式自动正确（CSS 自定义属性在使用点按继承值解析）。
+// 背景染色（--tint-s）与圆角档位（--radius-scale）同理。
 // ============================================================
 @mixin theme-vars-light {
-  --c-accent: #{$c-accent};
-  --c-accent-solid: #{$c-accent-solid};
-  --c-accent-pressed: #{$c-accent-pressed};
-  --c-accent-soft: #{$c-accent-soft};
-  --c-accent-text: #{$c-accent-text};
-  --c-bg: #{$c-bg};
+  // ---- 主题原语（默认 = 品牌橙 #FF6B35，视觉零变化） ----
+  --accent-h: 17;
+  --accent-s: 100%;
+  --accent-l: 60%;
+  --tint-s: 0%;
+  --radius-scale: 1;
+  --c-accent: hsl(var(--accent-h), var(--accent-s), var(--accent-l));
+  --c-accent-solid: hsl(var(--accent-h), calc(var(--accent-s) * 0.76), calc(var(--accent-l) - 9%));
+  --c-accent-pressed: hsl(var(--accent-h), calc(var(--accent-s) * 0.8), calc(var(--accent-l) - 17%));
+  --c-accent-soft: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.12);
+  --c-accent-text: hsl(var(--accent-h), calc(var(--accent-s) * 0.8), calc(var(--accent-l) - 19%));
+  --c-bg: hsl(var(--accent-h), var(--tint-s), 96.3%);
   --c-surface: #{$c-surface};
   --c-surface-2: #{$c-surface-2};
   --c-field: #{$c-field};
@@ -174,15 +184,26 @@ $page-bottom-plain: calc(40rpx + env(safe-area-inset-bottom));
   --c-press-bg: #{$c-press-bg};
   --c-img-stroke: #{$c-img-stroke};
   --c-scrim: #{$c-scrim};
+
+  // ---- 圆角（胶囊 $radius-pill 不参与档位缩放） ----
+  --radius-card: calc(#{$radius-card} * var(--radius-scale));
+  --radius-sheet: calc(#{$radius-sheet} * var(--radius-scale));
+  --radius-btn: calc(#{$radius-btn} * var(--radius-scale));
 }
 
 @mixin theme-vars-dark {
-  --c-accent: #{$c-accent};
-  --c-accent-solid: #{$c-accent-solid};
-  --c-accent-pressed: #{$c-accent-pressed};
-  --c-accent-soft: #{$c-accent-soft-dark};
-  --c-accent-text: #{$c-accent-text-dark};
-  --c-bg: #{$c-bg-dark};
+  // 原语与亮色共用同一默认值（挂载点各自声明，避免跨树继承依赖）
+  --accent-h: 17;
+  --accent-s: 100%;
+  --accent-l: 60%;
+  --tint-s: 0%;
+  --radius-scale: 1;
+  --c-accent: hsl(var(--accent-h), var(--accent-s), var(--accent-l));
+  --c-accent-solid: hsl(var(--accent-h), calc(var(--accent-s) * 0.76), calc(var(--accent-l) - 9%));
+  --c-accent-pressed: hsl(var(--accent-h), calc(var(--accent-s) * 0.8), calc(var(--accent-l) - 17%));
+  --c-accent-soft: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.18);
+  --c-accent-text: hsl(var(--accent-h), var(--accent-s), calc(var(--accent-l) + 8%));
+  --c-bg: hsl(var(--accent-h), calc(var(--tint-s) * 0.4), calc(1.5% + var(--tint-s) * 0.05));
   --c-surface: #{$c-surface-dark};
   --c-surface-2: #{$c-surface-2-dark};
   --c-field: #{$c-field-dark};
@@ -205,4 +226,7 @@ $page-bottom-plain: calc(40rpx + env(safe-area-inset-bottom));
   --c-press-bg: #{$c-press-bg-dark};
   --c-img-stroke: #{$c-img-stroke-dark};
   --c-scrim: #{$c-scrim-dark};
+  --radius-card: calc(#{$radius-card} * var(--radius-scale));
+  --radius-sheet: calc(#{$radius-sheet} * var(--radius-scale));
+  --radius-btn: calc(#{$radius-btn} * var(--radius-scale));
 }

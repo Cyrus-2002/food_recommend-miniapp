@@ -221,7 +221,7 @@
   position: relative;
   width: 560rpx;
   padding: $space-5 $space-4 $space-4;
-  border-radius: $radius-sheet;
+  border-radius: var(--radius-sheet, 40rpx);
   background: var(--c-surface);
   box-shadow: $shadow-float;
   text-align: center;
@@ -264,7 +264,7 @@
   position: relative;
   width: 100%;
   padding: $space-3 0 calc(#{$space-3} + env(safe-area-inset-bottom));
-  border-radius: $radius-sheet $radius-sheet 0 0;
+  border-radius: var(--radius-sheet, 40rpx) var(--radius-sheet, 40rpx) 0 0;
   background: var(--c-surface);
   animation: cook-sheet-in $duration-base $ease-smooth;
 }
@@ -300,7 +300,7 @@
   width: 400rpx;
   min-height: 280rpx;
   padding: $space-3;
-  border-radius: $radius-card;
+  border-radius: var(--radius-card, 32rpx);
   background: var(--c-surface-2);
   display: flex;
   flex-direction: column;

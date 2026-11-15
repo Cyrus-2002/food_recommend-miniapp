@@ -12,6 +12,7 @@ import DishCard from '../../components/DishCard';
 import EmptyState from '../../components/EmptyState';
 import LightToast, { useLightToast } from '../../components/LightToast';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
+import { useThemeVars } from '../../utils/theme';
 import './index.scss';
 
 const SWIPE_OPEN_OFFSET = -88;
@@ -21,6 +22,7 @@ const SWIPE_THRESHOLD = -44;
 type TouchEventLike = { touches?: { clientX: number; clientY: number }[] };
 
 function Mine() {
+  const themeVars = useThemeVars();
   const [favorites, setFavorites] = useState<string[]>(readFavorites);
   const [selected, setSelected] = useState<string[]>(readSelected);
   const [swipe, setSwipe] = useState<{ id: string; offset: number }>({ id: '', offset: 0 });
@@ -112,7 +114,7 @@ function Mine() {
   };
 
   return (
-    <View className='page-shell mine-page'>
+    <View style={themeVars} className='page-shell mine-page'>
       <View className='profile-card'>
         <View className='profile-card__avatar'>
           {auth?.avatarUrl ? (
@@ -151,6 +153,18 @@ function Mine() {
           }}
         >
           <Text>口味档案</Text>
+          <Text className='mine-links__arrow'>›</Text>
+        </View>
+        <View
+          className='mine-links__item'
+          hoverClass='press-text'
+          onClick={() => {
+            Taro.navigateTo({ url: '/pages/appearance/index' }).catch(() => {
+              Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
+            });
+          }}
+        >
+          <Text>外观主题</Text>
           <Text className='mine-links__arrow'>›</Text>
         </View>
         <View

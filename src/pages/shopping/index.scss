@@ -80,7 +80,7 @@
 
 .shopping-zone__card {
   padding: 0 $space-3;
-  border-radius: $radius-card;
+  border-radius: var(--radius-card, 32rpx);
   background: var(--c-surface);
   box-shadow: $shadow-card;
 }

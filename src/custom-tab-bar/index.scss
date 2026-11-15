@@ -52,21 +52,27 @@
   background-position: center;
 }
 
+// Dock 图标 mask 化：底色随主题与暗色模式联动，激活态只换色不换图
+@mixin dock-icon-mask($shape) {
+  background-color: var(--c-text-3);
+
+  // stylelint-disable-next-line property-no-vendor-prefix -- 低版本 webview 兼容必需
+  -webkit-mask: #{$shape} center / contain no-repeat;
+  // stylelint-disable-next-line property-no-vendor-prefix -- 低版本 webview 兼容必需
+  mask: #{$shape} center / contain no-repeat;
+}
+
 .dock-icon--list {
-  background-image: $icon-list-gray;
+  @include dock-icon-mask($icon-list-gray);
 }
 
 .dock-icon--bookmark {
-  background-image: $icon-bookmark-gray;
+  @include dock-icon-mask($icon-bookmark-gray);
 }
 
-.tabbar-dock__item--active .dock-icon--list {
-  background-image: $icon-list-accent;
-  animation: dock-pop $duration-slow $ease-spring;
-}
-
+.tabbar-dock__item--active .dock-icon--list,
 .tabbar-dock__item--active .dock-icon--bookmark {
-  background-image: $icon-bookmark-accent;
+  background-color: var(--c-accent-text);
   animation: dock-pop $duration-slow $ease-spring;
 }
 

@@ -13,6 +13,7 @@ import { readProfile, saveProfile } from '../../utils/profile';
 import { searchIngredients } from '../../utils/search';
 import LightToast, { useLightToast } from '../../components/LightToast';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
+import { useThemeVars } from '../../utils/theme';
 import './index.scss';
 
 const AVOID_PRESETS: { key: string; label: string; ids: string[] }[] = [
@@ -29,6 +30,7 @@ const AVOID_PRESETS: { key: string; label: string; ids: string[] }[] = [
 ];
 
 function Profile() {
+  const themeVars = useThemeVars();
   const [profile, setProfile] = useState<TasteProfile>(readProfile);
   const [keyword, setKeyword] = useState('');
   const { toast, show } = useLightToast();
@@ -79,7 +81,7 @@ function Profile() {
   };
 
   return (
-    <View className='page-shell profile-page'>
+    <View style={themeVars} className='page-shell profile-page'>
       <View className='profile-hero'>
         <Text className='profile-hero__title'>口味档案</Text>
         <Text className='profile-hero__desc'>改动即时生效，只影响推荐顺序，不会把菜谱直接隐藏</Text>

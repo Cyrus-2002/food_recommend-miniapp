@@ -50,7 +50,7 @@
 .login-notice {
   margin: 0 $page-margin $space-3;
   padding: $space-3;
-  border-radius: $radius-card;
+  border-radius: var(--radius-card, 32rpx);
   background: var(--c-amber-soft);
 }
 
@@ -72,7 +72,7 @@
 .login-card {
   margin: 0 $page-margin $space-3;
   padding: $space-4;
-  border-radius: $radius-card;
+  border-radius: var(--radius-card, 32rpx);
   background: var(--c-surface);
   box-shadow: $shadow-card;
 }
@@ -128,7 +128,7 @@
 .login-feature {
   flex: 1;
   padding: $space-3;
-  border-radius: $radius-card;
+  border-radius: var(--radius-card, 32rpx);
   background: var(--c-surface);
   box-shadow: $shadow-card;
 }

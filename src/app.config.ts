@@ -12,6 +12,7 @@ export default defineAppConfig({
     'pages/cooking/index',
     'pages/shopping/index',
     'pages/profile/index',
+    'pages/appearance/index',
     'pages/login/index'
   ],
   darkmode: true,

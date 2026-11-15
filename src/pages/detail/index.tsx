@@ -17,6 +17,7 @@ import EmptyState from '../../components/EmptyState';
 import LightToast, { useLightToast } from '../../components/LightToast';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
 import type { RecipeIngredient } from '../../data/types';
+import { useThemeVars } from '../../utils/theme';
 import './index.scss';
 
 // 头图视差：0.5 倍速位移，cap 防止跑飞
@@ -94,6 +95,7 @@ function groupsToRender(groups: IngredientGroups) {
 
 function Detail() {
   const router = useRouter();
+  const themeVars = useThemeVars();
   const recipeId = router.params.id ?? '';
   const recipe = recipeMap[recipeId];
   const [selected, setSelected] = useState<string[]>(readSelected);
@@ -176,7 +178,7 @@ function Detail() {
 
   if (!recipe || !match || !groups) {
     return (
-      <View className='page-shell detail-page'>
+      <View style={themeVars} className='page-shell detail-page'>
         <EmptyState
           title='没有找到这道菜'
           description='菜谱可能已经下架，回到首页重新挑一挑'
@@ -249,7 +251,7 @@ function Detail() {
   };
 
   return (
-    <View className='page-shell detail-page'>
+    <View style={themeVars} className='page-shell detail-page'>
       <View className={`detail-hero-wrap detail-hero-wrap--${heroState}`}>
         <View
           className='detail-hero-shift'

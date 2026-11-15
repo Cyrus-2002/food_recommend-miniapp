@@ -23,6 +23,7 @@ import {
 } from '../../utils/sync';
 import LightToast, { useLightToast } from '../../components/LightToast';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
+import { useThemeVars } from '../../utils/theme';
 import './index.scss';
 
 function formatTime(timestamp: number): string {
@@ -33,6 +34,7 @@ function formatTime(timestamp: number): string {
 }
 
 function Login() {
+  const themeVars = useThemeVars();
   const [user, setUser] = useState<AuthUser | null>(readAuth);
   const [nickname, setNickname] = useState(() => readAuth()?.nickname ?? '');
   const [pendingAvatar, setPendingAvatar] = useState('');
@@ -182,7 +184,7 @@ function Login() {
   const avatarSrc = pendingAvatar || user?.avatarUrl || '';
 
   return (
-    <View className='page-shell login-page'>
+    <View style={themeVars} className='page-shell login-page'>
       <View className='login-hero'>
         <View className='login-hero__avatar'>
           {avatarSrc ? (

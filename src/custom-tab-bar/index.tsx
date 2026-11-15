@@ -4,6 +4,7 @@ import Taro from '@tarojs/taro';
 import { DATA_CHANGED_EVENT } from '../utils/syncState';
 import { readSelected } from '../utils/storage';
 import { allowTap, releaseTap } from '../utils/tap';
+import { readTheme, themeToVars } from '../utils/theme';
 import './index.scss';
 
 const TABS = [
@@ -26,6 +27,7 @@ function currentTabIndex() {
 export default function CustomTabBar() {
   const [selected, setSelected] = useState(currentTabIndex);
   const [count, setCount] = useState(() => readSelected().length);
+  const [themeVars, setThemeVars] = useState(() => themeToVars(readTheme()));
 
   const refreshCount = () => {
     setCount(readSelected().length);
@@ -36,6 +38,8 @@ export default function CustomTabBar() {
     const selectHandler = (index: number) => {
       setSelected(index);
       refreshCount();
+      // 从外观页返回时经此通道刷新主题
+      setThemeVars(themeToVars(readTheme()));
     };
     Taro.eventCenter.on(TAB_SYNC_EVENT, selectHandler);
     Taro.eventCenter.on(DATA_CHANGED_EVENT, refreshCount);
@@ -77,7 +81,7 @@ export default function CustomTabBar() {
   };
 
   return (
-    <View className='tabbar-dock'>
+    <View className='tabbar-dock' style={themeVars}>
       {renderTab(0)}
       {selected === 0 ? (
         <View

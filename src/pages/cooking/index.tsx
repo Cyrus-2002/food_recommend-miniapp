@@ -19,6 +19,7 @@ import { trackEvent } from '../../utils/events';
 import EmptyState from '../../components/EmptyState';
 import LightToast, { useLightToast } from '../../components/LightToast';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
+import { useThemeVars } from '../../utils/theme';
 import './index.scss';
 
 function setKeepScreen(keepScreenOn: boolean) {
@@ -46,6 +47,7 @@ function vibrate(pattern: 'short' | 'long') {
 
 function Cooking() {
   const router = useRouter();
+  const themeVars = useThemeVars();
   const recipeId = router.params.id ?? '';
   const recipe = recipeMap[recipeId];
   const [initial] = useState<CookingSession>(() => {
@@ -189,7 +191,7 @@ function Cooking() {
 
   if (!recipe) {
     return (
-      <View className='page-shell cooking-page'>
+      <View style={themeVars} className='page-shell cooking-page'>
         <EmptyState
           title='没有找到这道菜'
           description='菜谱可能已经下架，返回后重新选择'
@@ -208,7 +210,7 @@ function Cooking() {
 
   if (status === 'completed') {
     return (
-      <View className='page-shell cooking-page cooking-page--completed'>
+      <View style={themeVars} className='page-shell cooking-page cooking-page--completed'>
         <View className='cook-complete'>
           <View className='cook-complete__mark'>✓</View>
           <Text className='cook-complete__title'>做好了，开饭吧</Text>
@@ -237,7 +239,7 @@ function Cooking() {
   }
 
   return (
-    <View className='page-shell cooking-page'>
+    <View style={themeVars} className='page-shell cooking-page'>
       <View className='cook-nav'>
         <View className='cook-nav__exit' hoverClass='press-text' onClick={requestExit}>
           <Text>退出</Text>

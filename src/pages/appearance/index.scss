@@ -1,0 +1,235 @@
+@use '../../styles/tokens.scss' as *;
+
+.appearance-page {
+  padding-bottom: calc(#{$space-4} + env(safe-area-inset-bottom));
+}
+
+.appearance-hero {
+  padding: $space-3 $page-margin $space-2;
+}
+
+.appearance-hero__title {
+  display: block;
+  font-size: $font-title-1;
+  font-weight: 700;
+  color: var(--c-text);
+  line-height: $lh-title;
+}
+
+.appearance-hero__desc {
+  display: block;
+  margin-top: $space-1;
+  font-size: $font-footnote;
+  color: var(--c-text-2);
+}
+
+// 实时预览卡
+.preview-card {
+  margin: $space-3 $page-margin 0;
+  padding: $space-4 $space-3;
+  border-radius: var(--radius-card, 32rpx);
+  background: var(--c-surface);
+  box-shadow: $shadow-card;
+}
+
+.preview-card__row {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+}
+
+.preview-btn {
+  height: 80rpx;
+  padding: 0 $space-5;
+  border-radius: $radius-pill;
+  background: var(--c-accent-solid);
+  color: var(--c-on-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-body;
+  font-weight: 600;
+}
+
+.preview-chip {
+  min-height: 64rpx;
+  padding: 0 $space-3;
+  border-radius: $radius-pill;
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
+  display: flex;
+  align-items: center;
+  font-size: $font-footnote;
+  font-weight: 600;
+}
+
+.preview-card__track {
+  margin-top: $space-3;
+  height: 12rpx;
+  border-radius: $radius-pill;
+  background: var(--c-surface-2);
+  overflow: hidden;
+}
+
+.preview-card__fill {
+  height: 100%;
+  border-radius: $radius-pill;
+  background: var(--c-accent-solid);
+}
+
+.preview-card__meta {
+  display: block;
+  margin-top: $space-2;
+  font-size: $font-caption;
+  color: var(--c-text-3);
+}
+
+.appearance-section {
+  margin-top: $space-4;
+  padding: 0 $page-margin;
+}
+
+.appearance-section__title {
+  display: block;
+  margin: 0 $space-1 $space-2;
+  font-size: $font-footnote;
+  font-weight: 600;
+  color: var(--c-text-2);
+  letter-spacing: 1rpx;
+}
+
+.appearance-section__card {
+  padding: $space-3;
+  border-radius: var(--radius-card, 32rpx);
+  background: var(--c-surface);
+  box-shadow: $shadow-card;
+}
+
+// 预设色卡
+.preset-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-3;
+}
+
+.preset-item {
+  width: calc((100% - #{$space-3} * 4) / 5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $space-1;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.preset-item__swatch {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+  border: 4rpx solid var(--c-surface);
+  box-shadow: 0 0 0 2rpx var(--c-separator);
+}
+
+.preset-item--active .preset-item__swatch {
+  box-shadow: 0 0 0 4rpx var(--c-accent);
+}
+
+.preset-item__name {
+  font-size: $font-caption;
+  color: var(--c-text-2);
+}
+
+.preset-item--active .preset-item__name {
+  color: var(--c-accent-text);
+  font-weight: 600;
+}
+
+// 自定义色相
+.hue-picker {
+  margin-top: $space-3;
+  padding-top: $space-3;
+  border-top: 1rpx solid var(--c-separator);
+}
+
+.hue-picker__label {
+  display: block;
+  margin-bottom: $space-2;
+  font-size: $font-caption;
+  color: var(--c-text-2);
+}
+
+// 彩虹渐变滑轨：容器叠一条渐变底，Slider 本体轨道透明
+.hue-picker__slider {
+  width: 100%;
+
+  // stylelint-disable-next-line selector-class-pattern -- 微信 Slider 组件类名
+  .wx-slider-inner,
+  .taro-slider-inner {
+    background: linear-gradient(
+      to right,
+      hsl(0deg, 80%, 55%),
+      hsl(60deg, 80%, 55%),
+      hsl(120deg, 80%, 45%),
+      hsl(180deg, 80%, 45%),
+      hsl(240deg, 80%, 60%),
+      hsl(300deg, 80%, 55%),
+      hsl(360deg, 80%, 55%)
+    );
+  }
+}
+
+.appearance-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+}
+
+.appearance-option {
+  min-height: 88rpx;
+  padding: 0 $space-3;
+  border-radius: $radius-pill;
+  background: var(--c-surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-callout;
+  color: var(--c-text-2);
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth,
+    background-color $duration-base $ease-smooth, color $duration-base $ease-smooth;
+}
+
+.appearance-option--active {
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
+  font-weight: 600;
+}
+
+.tint-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+}
+
+.tint-row__label {
+  display: block;
+  font-size: $font-body;
+  color: var(--c-text);
+}
+
+.tint-row__desc {
+  display: block;
+  margin-top: 4rpx;
+  font-size: $font-footnote;
+  color: var(--c-text-2);
+}
+
+.appearance-reset {
+  margin-top: $space-4;
+  min-height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-text-2);
+  font-size: $font-callout;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}

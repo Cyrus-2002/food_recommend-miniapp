@@ -12,12 +12,14 @@ import { dishImageMap } from '../../utils/images';
 import EmptyState from '../../components/EmptyState';
 import LightToast, { useLightToast } from '../../components/LightToast';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
+import { useThemeVars } from '../../utils/theme';
 import './index.scss';
 
 // 大标题收缩阈值（px）
 const COLLAPSE_THRESHOLD = 80;
 
 function Index() {
+  const themeVars = useThemeVars();
   const [selected, setSelected] = useState<string[]>(readSelected);
   const [keyword, setKeyword] = useState('');
   const [activeCategory, setActiveCategory] = useState<IngredientCategory>('vegetable');
@@ -162,7 +164,7 @@ function Index() {
   };
 
   return (
-    <View className='page-shell index-page'>
+    <View style={themeVars} className='page-shell index-page'>
       {/* 毛玻璃吸顶栏：大标题收缩后出现 */}
       <View className={`nav-glass ${collapsed ? 'nav-glass--show' : ''}`}>
         <Text className='nav-glass__title'>这菜能做吗</Text>

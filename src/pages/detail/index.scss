@@ -167,7 +167,7 @@
   margin: -48rpx $page-margin 0;
   padding: $space-4;
   background: var(--c-surface);
-  border-radius: $radius-card;
+  border-radius: var(--radius-card, 32rpx);
   box-shadow: $shadow-card;
 }
 
@@ -213,7 +213,7 @@
 .match-card {
   margin-top: $space-3;
   padding: $space-3;
-  border-radius: $radius-card;
+  border-radius: var(--radius-card, 32rpx);
   background: var(--c-surface-2);
 }
 
@@ -308,14 +308,14 @@
 .detail-card {
   padding: $space-1 $space-3;
   background: var(--c-surface);
-  border-radius: $radius-card;
+  border-radius: var(--radius-card, 32rpx);
   box-shadow: $shadow-card;
 }
 
 .ready-hint {
   margin: $space-2 0 $space-1;
   padding: $space-2 $space-3;
-  border-radius: $radius-card;
+  border-radius: var(--radius-card, 32rpx);
   background: var(--c-green-soft);
   color: var(--c-green-text);
   font-size: $font-subhead;
@@ -436,7 +436,12 @@
 .ing-row__add-icon {
   width: 24rpx;
   height: 24rpx;
-  background: $icon-plus-accent center / contain no-repeat;
+  background-color: var(--c-accent-text);
+
+  // mask 渲染让加号随主题色变化（mask 只取形状 alpha，源图标颜色无关）
+  // stylelint-disable-next-line property-no-vendor-prefix -- 低版本 webview 兼容必需
+  -webkit-mask: $icon-plus-accent center / contain no-repeat;
+  mask: $icon-plus-accent center / contain no-repeat;
 }
 
 // 编号时间轴：强调色描边圆号 + 用时徽标

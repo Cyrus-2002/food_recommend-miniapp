@@ -16,9 +16,11 @@ import { allowTap, releaseTap } from '../../utils/tap';
 import EmptyState from '../../components/EmptyState';
 import LightToast, { useLightToast } from '../../components/LightToast';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
+import { useThemeVars } from '../../utils/theme';
 import './index.scss';
 
 function Shopping() {
+  const themeVars = useThemeVars();
   const [items, setItems] = useState<ShoppingItem[]>(readShopping);
   const { toast, show } = useLightToast();
 
@@ -62,7 +64,7 @@ function Shopping() {
   };
 
   return (
-    <View className='page-shell shopping-page'>
+    <View style={themeVars} className='page-shell shopping-page'>
       <View className='shopping-hero'>
         <Text className='shopping-hero__title'>购物清单</Text>
         <Text className='shopping-hero__summary'>

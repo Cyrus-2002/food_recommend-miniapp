@@ -2,6 +2,7 @@ import { Component, ComponentType, PropsWithChildren, useRef } from 'react';
 import { View } from '@tarojs/components';
 import Taro, { useDidShow } from '@tarojs/taro';
 import EmptyState from '../EmptyState';
+import { readTheme, themeToVars } from '../../utils/theme';
 import './index.scss';
 
 const INDEX_PAGE = '/pages/index/index';
@@ -32,8 +33,9 @@ export class ErrorBoundary extends Component<PropsWithChildren, ErrorBoundarySta
 
   render() {
     if (this.state.hasError) {
+      // 兜底态一次性读取主题（class 组件，无需响应式）
       return (
-        <View className='page-shell page-error'>
+        <View style={themeToVars(readTheme())} className='page-shell page-error'>
           <EmptyState
             title='页面出了点问题'
             description='返回首页重试即可，已选食材和收藏不会丢失'

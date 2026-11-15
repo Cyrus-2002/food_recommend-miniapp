@@ -39,7 +39,7 @@
 
 .profile-section__card {
   padding: $space-3;
-  border-radius: $radius-card;
+  border-radius: var(--radius-card, 32rpx);
   background: var(--c-surface);
   box-shadow: $shadow-card;
 }

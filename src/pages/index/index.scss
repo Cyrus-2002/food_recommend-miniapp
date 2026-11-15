@@ -140,7 +140,7 @@
   margin: $space-3 $page-margin 0;
   padding: $space-3;
   background: var(--c-surface);
-  border-radius: $radius-card;
+  border-radius: var(--radius-card, 32rpx);
   box-shadow: $shadow-card;
 }
 
@@ -213,7 +213,7 @@
 .selected-empty {
   margin: $space-3 $page-margin 0;
   padding: $space-3 $space-4;
-  border-radius: $radius-card;
+  border-radius: var(--radius-card, 32rpx);
   background: var(--c-surface-2);
   font-size: $font-footnote;
   color: var(--c-text-2);
@@ -317,7 +317,7 @@
 .notice {
   margin: $space-3 $page-margin 0;
   padding: $space-2 $space-3;
-  border-radius: $radius-card;
+  border-radius: var(--radius-card, 32rpx);
   background: var(--c-surface-2);
   font-size: $font-caption;
   color: var(--c-text-2);
@@ -338,7 +338,7 @@
   gap: $space-1;
   min-height: 88rpx;
   padding: 0 $space-3;
-  border-radius: $radius-card;
+  border-radius: var(--radius-card, 32rpx);
   background: var(--c-surface);
   box-shadow: $shadow-card;
   transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth,
@@ -378,11 +378,15 @@
   text-overflow: ellipsis;
 }
 
-// SF 风格对勾（base64），替代 CSS 手绘
+// SF 风格对勾：mask 渲染随主题色变化
 .ing-item__check {
   width: 32rpx;
   height: 32rpx;
-  background: $icon-check-accent center / contain no-repeat;
+  background-color: var(--c-accent);
+
+  // stylelint-disable-next-line property-no-vendor-prefix -- 低版本 webview 兼容必需
+  -webkit-mask: $icon-check-accent center / contain no-repeat;
+  mask: $icon-check-accent center / contain no-repeat;
   flex-shrink: 0;
 }
 
@@ -398,7 +402,7 @@
   flex-direction: column;
   gap: 2rpx;
   padding: $space-2 $space-3;
-  border-radius: $radius-card;
+  border-radius: var(--radius-card, 32rpx);
   background: var(--c-surface);
   box-shadow: $shadow-card;
   transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth,
