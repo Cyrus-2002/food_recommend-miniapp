@@ -1,4 +1,5 @@
-import { defineConfig, type UserConfigExport } from '@tarojs/cli'
+import { defineConfig } from '@tarojs/cli'
+import type { UserConfigExport } from '@tarojs/cli'
 import devConfig from './dev'
 import prodConfig from './prod'
 
@@ -52,6 +53,10 @@ export default defineConfig<'webpack5'>(async (merge) => {
       webpackChain(chain) {
         chain.plugin('es2017').use(require('./plugins/es2017-webpack-plugin.cjs'))
         chain.plugin('sitemap').use(require('./plugins/sitemap-webpack-plugin.cjs'))
+      },
+      // 多页面共享组件（EmptyState / LightToast）的引入顺序差异不影响样式优先级
+      miniCssExtractPluginOption: {
+        ignoreOrder: true
       }
     },
     h5: {

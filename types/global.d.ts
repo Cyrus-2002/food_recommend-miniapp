@@ -23,6 +23,8 @@ declare namespace NodeJS {
      * @see https://taro-docs.jd.com/docs/next/env-mode-config#特殊环境变量-taro_app_id
      */
     TARO_APP_ID: string
+    /** 微信云开发环境 ID（在 .env.* 中配置 TARO_APP_CLOUD_ENV，留空时使用默认环境） */
+    TARO_APP_CLOUD_ENV?: string
   }
 }
 
