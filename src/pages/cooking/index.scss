@@ -1,0 +1,446 @@
+@use '../../styles/tokens.scss' as *;
+
+.cooking-page {
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.cook-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(env(safe-area-inset-top) + $space-2) $page-margin $space-2;
+}
+
+.cook-nav__exit,
+.cook-nav__overview {
+  min-width: 88rpx;
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  font-size: $font-callout;
+  color: var(--c-text-2);
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.cook-nav__overview {
+  justify-content: flex-end;
+  color: var(--c-accent-text);
+}
+
+.cook-nav__title {
+  max-width: 420rpx;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: $font-title-3;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.cook-progress {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $space-2;
+  padding: $space-2 $page-margin;
+}
+
+.cook-progress__count {
+  font-size: $font-footnote;
+  color: var(--c-text-2);
+
+  @include tnum;
+}
+
+.cook-progress__dots {
+  display: flex;
+  gap: $space-1;
+}
+
+.cook-progress__dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: var(--c-surface-2);
+  transition: background-color $duration-base $ease-smooth;
+}
+
+.cook-progress__dot--done {
+  background: var(--c-accent);
+}
+
+.cook-current {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: $space-3;
+  padding: $space-3 $space-5;
+  text-align: center;
+}
+
+.cook-current__text {
+  font-size: 48rpx;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--c-text);
+}
+
+.cook-current__badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: $space-2;
+}
+
+.cook-current__badge {
+  padding: $space-1 $space-3;
+  border-radius: $radius-pill;
+  background: var(--c-surface-2);
+  font-size: $font-footnote;
+  color: var(--c-text-2);
+}
+
+.cook-timer {
+  display: flex;
+  justify-content: center;
+  padding: $space-2 0;
+}
+
+.cook-timer__ring {
+  width: 320rpx;
+  height: 320rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background $duration-base $ease-smooth;
+}
+
+.cook-timer__inner {
+  width: 280rpx;
+  height: 280rpx;
+  border-radius: 50%;
+  background: var(--c-bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: $space-1;
+}
+
+.cook-timer__value {
+  font-size: 72rpx;
+  font-weight: 700;
+  color: var(--c-text);
+
+  @include tnum;
+}
+
+.cook-timer--urgent .cook-timer__value {
+  color: var(--c-danger);
+}
+
+.cook-timer__label {
+  font-size: $font-footnote;
+  color: var(--c-text-2);
+}
+
+.cook-timer__empty {
+  height: 320rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-text-2);
+  font-size: $font-callout;
+}
+
+.cook-controls {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  padding: $space-3 $page-margin $space-4;
+}
+
+.cook-controls__side {
+  flex: 1;
+  height: 96rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-pill;
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  font-size: $font-callout;
+  font-weight: 600;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.cook-controls__side--disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.cook-controls__primary {
+  flex: 1.4;
+  height: 96rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-pill;
+  background: var(--c-accent-solid);
+  color: var(--c-on-accent);
+  font-size: $font-body;
+  font-weight: 600;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.cook-modal,
+.cook-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: $z-fixed-bar;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cook-modal__mask,
+.cook-sheet__mask {
+  position: absolute;
+  inset: 0;
+  background: var(--c-scrim);
+}
+
+.cook-modal__card {
+  position: relative;
+  width: 560rpx;
+  padding: $space-5 $space-4 $space-4;
+  border-radius: $radius-sheet;
+  background: var(--c-surface);
+  box-shadow: $shadow-float;
+  text-align: center;
+  animation: cook-modal-in $duration-base $ease-spring;
+}
+
+.cook-modal__title {
+  display: block;
+  font-size: $font-title-2;
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+.cook-modal__desc {
+  display: block;
+  margin-top: $space-2;
+  font-size: $font-callout;
+  color: var(--c-text-2);
+}
+
+.cook-modal__button {
+  height: 96rpx;
+  margin-top: $space-4;
+  border-radius: $radius-pill;
+  background: var(--c-accent-solid);
+  color: var(--c-on-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-body;
+  font-weight: 600;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.cook-sheet {
+  align-items: flex-end;
+}
+
+.cook-sheet__panel {
+  position: relative;
+  width: 100%;
+  padding: $space-3 0 calc(#{$space-3} + env(safe-area-inset-bottom));
+  border-radius: $radius-sheet $radius-sheet 0 0;
+  background: var(--c-surface);
+  animation: cook-sheet-in $duration-base $ease-smooth;
+}
+
+.cook-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 88rpx;
+  padding: 0 $page-margin;
+  font-size: $font-title-3;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.cook-sheet__close {
+  color: var(--c-accent-text);
+  font-size: $font-callout;
+  font-weight: 400;
+}
+
+.cook-sheet__scroll {
+  white-space: nowrap;
+}
+
+.cook-sheet__list {
+  display: inline-flex;
+  gap: $space-2;
+  padding: $space-2 $page-margin;
+}
+
+.cook-sheet__step {
+  width: 400rpx;
+  min-height: 280rpx;
+  padding: $space-3;
+  border-radius: $radius-card;
+  background: var(--c-surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  white-space: normal;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.cook-sheet__step--active {
+  background: var(--c-accent-soft);
+}
+
+.cook-sheet__number {
+  font-size: $font-title-2;
+  font-weight: 700;
+  color: var(--c-accent-text);
+
+  @include tnum;
+}
+
+.cook-sheet__text {
+  font-size: $font-callout;
+  line-height: $lh-body;
+  color: var(--c-text);
+}
+
+.cook-sheet__time {
+  margin-top: auto;
+  font-size: $font-footnote;
+  color: var(--c-text-2);
+
+  @include tnum;
+}
+
+.cooking-page--completed {
+  align-items: center;
+  justify-content: center;
+}
+
+.cook-complete {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: $space-5;
+  text-align: center;
+}
+
+.cook-complete__mark {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 50%;
+  background: var(--c-green-soft);
+  color: var(--c-green-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 88rpx;
+  font-weight: 700;
+  animation: cook-complete-pop $duration-slow $ease-spring;
+}
+
+.cook-complete__title {
+  margin-top: $space-4;
+  font-size: $font-title-1;
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+.cook-complete__name {
+  margin-top: $space-2;
+  font-size: $font-title-3;
+  color: var(--c-text);
+}
+
+.cook-complete__desc {
+  margin-top: $space-1;
+  font-size: $font-callout;
+  color: var(--c-text-2);
+}
+
+.cook-complete__primary {
+  width: 480rpx;
+  height: 96rpx;
+  margin-top: $space-5;
+  border-radius: $radius-pill;
+  background: var(--c-accent-solid);
+  color: var(--c-on-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-body;
+  font-weight: 600;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.cook-complete__secondary {
+  min-height: 88rpx;
+  padding: 0 $space-4;
+  display: flex;
+  align-items: center;
+  color: var(--c-accent-text);
+  font-size: $font-callout;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+@keyframes cook-modal-in {
+  from {
+    transform: scale(0.92);
+    opacity: 0;
+  }
+
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes cook-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes cook-complete-pop {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+
+  70% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}

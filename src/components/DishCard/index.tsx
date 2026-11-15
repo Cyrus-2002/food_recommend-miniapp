@@ -7,18 +7,29 @@ import './index.scss';
 interface DishCardProps {
   match: RecipeMatch;
   onTap: () => void;
+  /** 仅用于首屏 stagger 入场（前 6 张，40ms 间隔） */
+  index?: number;
 }
 
 type ImageState = 'loading' | 'loaded' | 'error';
 
-export default function DishCard({ match, onTap }: DishCardProps) {
+const STAGGER_LIMIT = 6;
+const STAGGER_STEP = 40;
+
+export default function DishCard({ match, onTap, index }: DishCardProps) {
   const { recipe, coverage, missing, status } = match;
   const meta = statusMeta[status];
   const missingText = missing.length > 0 ? `还差：${formatMissing(missing)}` : '所需食材已齐全';
   const [imageState, setImageState] = useState<ImageState>('loading');
+  const staggered = index !== undefined && index < STAGGER_LIMIT;
 
   return (
-    <View className={`dish-card dish-card--${meta.tone}`} hoverClass='press-card' onClick={onTap}>
+    <View
+      className={`dish-card dish-card--${meta.tone} ${staggered ? 'dish-card--enter' : ''}`}
+      style={staggered ? { animationDelay: `${index * STAGGER_STEP}ms` } : undefined}
+      hoverClass='press-card'
+      onClick={onTap}
+    >
       <View className={`dish-card__media dish-card__media--${imageState}`}>
         {imageState === 'error' ? (
           <View className='dish-card__fallback'>
@@ -40,6 +51,7 @@ export default function DishCard({ match, onTap }: DishCardProps) {
       <View className='dish-card__body'>
         <View className='dish-card__head'>
           <Text className='dish-card__name'>{recipe.name}</Text>
+          {match.avoided ? <Text className='dish-card__avoid'>含忌口</Text> : null}
           <Text className={`dish-card__badge badge--${meta.tone}`}>{meta.label}</Text>
         </View>
         <View className='dish-card__meta'>

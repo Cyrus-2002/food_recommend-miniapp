@@ -1,0 +1,91 @@
+@use '../styles/tokens.scss' as *;
+@use '../styles/icons.scss' as *;
+
+.tabbar-dock {
+  // CSS 变量兜底挂载（自定义组件样式隔离，暗色仍由 media query 切换）
+  @include theme-vars-light;
+
+  position: fixed;
+  left: 50%;
+  bottom: calc(24rpx + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  padding: $space-2 $space-3;
+  border-radius: $radius-pill;
+
+  // fallback: rgba 底已保证可读性
+  @include glass;
+
+  box-shadow: $shadow-float;
+  z-index: $z-fixed-bar;
+}
+
+@media (prefers-color-scheme: dark) {
+  .tabbar-dock {
+    @include theme-vars-dark;
+  }
+}
+
+.tabbar-dock__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4rpx;
+  min-width: 132rpx;
+  height: 88rpx;
+  border-radius: $radius-pill;
+  transition: transform $duration-base $ease-spring;
+}
+
+.tabbar-dock__item--active {
+  transform: scale(1);
+}
+
+.tabbar-dock__icon {
+  width: 44rpx;
+  height: 44rpx;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.dock-icon--list {
+  background-image: $icon-list-gray;
+}
+
+.dock-icon--bookmark {
+  background-image: $icon-bookmark-gray;
+}
+
+.tabbar-dock__item--active .dock-icon--list {
+  background-image: $icon-list-accent;
+  animation: dock-pop $duration-slow $ease-spring;
+}
+
+.tabbar-dock__item--active .dock-icon--bookmark {
+  background-image: $icon-bookmark-accent;
+  animation: dock-pop $duration-slow $ease-spring;
+}
+
+.tabbar-dock__text {
+  font-size: $font-caption;
+  color: var(--c-text-2);
+}
+
+.tabbar-dock__item--active .tabbar-dock__text {
+  color: var(--c-accent-text);
+  font-weight: 600;
+}
+
+@keyframes dock-pop {
+  0% {
+    transform: scale(0.86);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}

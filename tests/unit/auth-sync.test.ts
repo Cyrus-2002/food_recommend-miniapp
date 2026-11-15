@@ -1,0 +1,156 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const { store } = vi.hoisted(() => ({ store: new Map<string, unknown>() }))
+
+vi.mock('@tarojs/taro', () => ({
+  default: {
+    getStorageSync: (key: string) => store.get(key),
+    setStorageSync: (key: string, value: unknown) => store.set(key, value),
+    removeStorageSync: (key: string) => store.delete(key),
+    canIUse: () => false,
+    showToast: () => undefined,
+    navigateTo: () => Promise.resolve(),
+  },
+}))
+
+import { clearAuth, readAuth, saveAuth, isLoggedIn, ensureLogin } from '../../src/utils/auth'
+import {
+  applySnapshot,
+  collectLocalSnapshot,
+  mergeSnapshots,
+  sanitizeCloudSnapshot,
+  type CloudSnapshot,
+} from '../../src/utils/sync'
+import { saveFavorites, saveFridge, readFavorites, readFridge } from '../../src/utils/storage'
+import { saveShopping, readShopping } from '../../src/utils/shopping'
+import { saveProfile, readProfile } from '../../src/utils/profile'
+import { DEFAULT_PROFILE } from '../../src/data/profile'
+
+describe('登录态存储', () => {
+  beforeEach(() => store.clear())
+
+  it('未登录时返回 null', () => {
+    expect(readAuth()).toBeNull()
+    expect(isLoggedIn()).toBe(false)
+  })
+
+  it('保存后可读取，退出后清空', () => {
+    saveAuth({ openid: 'openid-1', nickname: '小厨', avatarUrl: '', loginAt: 1 })
+    expect(readAuth()).toEqual({ openid: 'openid-1', nickname: '小厨', avatarUrl: '', loginAt: 1 })
+    expect(isLoggedIn()).toBe(true)
+    clearAuth()
+    expect(readAuth()).toBeNull()
+  })
+
+  it('结构非法的历史数据视为未登录', () => {
+    store.set('zhecai_auth', { nickname: '没有 openid' })
+    expect(readAuth()).toBeNull()
+  })
+
+  it('未登录守卫在非微信端不会抛错', () => {
+    expect(ensureLogin()).toBeNull()
+  })
+})
+
+describe('云同步快照合并', () => {
+  beforeEach(() => store.clear())
+
+  const local: CloudSnapshot = {
+    fridge: [{ ingredientId: 'v_tomato', addedAt: 100 }],
+    favorites: ['r001', 'r002'],
+    shopping: [
+      { ingredientId: 'p_egg', amount: '2 个', fromRecipeIds: ['r001'], checked: true, addedAt: 100 },
+    ],
+    profile: { ...DEFAULT_PROFILE, spice: 1 },
+    dataUpdatedAt: 200,
+  }
+
+  const cloud: CloudSnapshot = {
+    fridge: [
+      { ingredientId: 'v_tomato', addedAt: 50, expiresAt: 999 },
+      { ingredientId: 'v_potato', addedAt: 60 },
+    ],
+    favorites: ['r002', 'r003'],
+    shopping: [
+      { ingredientId: 'p_egg', amount: '2 个', fromRecipeIds: ['r002'], checked: false, addedAt: 50 },
+      { ingredientId: 'f_shrimp', amount: '200g', fromRecipeIds: ['r003'], checked: false, addedAt: 60 },
+    ],
+    profile: { ...DEFAULT_PROFILE, spice: 0 },
+    dataUpdatedAt: 100,
+  }
+
+  it('冰箱取并集，保留更早购入时间与已有到期日', () => {
+    const merged = mergeSnapshots(local, cloud)
+    expect(merged.fridge).toEqual([
+      { ingredientId: 'v_tomato', addedAt: 50, expiresAt: 999 },
+      { ingredientId: 'v_potato', addedAt: 60, expiresAt: undefined },
+    ])
+  })
+
+  it('收藏取并集且本地顺序优先', () => {
+    expect(mergeSnapshots(local, cloud).favorites).toEqual(['r001', 'r002', 'r003'])
+  })
+
+  it('购物清单合并来源与用量，不丢失任何一项', () => {
+    const merged = mergeSnapshots(local, cloud)
+    const egg = merged.shopping.find((item) => item.ingredientId === 'p_egg')
+    expect(egg?.fromRecipeIds).toEqual(['r001', 'r002'])
+    expect(merged.shopping.map((item) => item.ingredientId)).toEqual(['p_egg', 'f_shrimp'])
+  })
+
+  it('口味档案取 dataUpdatedAt 较新的一方', () => {
+    expect(mergeSnapshots(local, cloud).profile.spice).toBe(1)
+    expect(mergeSnapshots({ ...local, dataUpdatedAt: 10 }, cloud).profile.spice).toBe(0)
+    expect(mergeSnapshots(local, null)).toEqual(local)
+  })
+
+  it('云端快照结构非法时整体拒绝', () => {
+    expect(sanitizeCloudSnapshot(null)).toBeNull()
+    expect(sanitizeCloudSnapshot({ dataUpdatedAt: 1 })).toBeNull()
+    expect(
+      sanitizeCloudSnapshot({
+        ...cloud,
+        shopping: [{ ingredientId: 'p_egg' }],
+      }),
+    ).toBeNull()
+  })
+
+  it('合法快照可被接受', () => {
+    const snapshot = sanitizeCloudSnapshot(cloud)
+    expect(snapshot?.favorites).toEqual(['r002', 'r003'])
+    expect(snapshot?.fridge).toHaveLength(2)
+  })
+})
+
+describe('快照落地与采集', () => {
+  beforeEach(() => store.clear())
+
+  it('applySnapshot 覆盖本地四类数据，collectLocalSnapshot 可回读', () => {
+    applySnapshot({
+      fridge: [{ ingredientId: 'v_tomato', addedAt: 1, expiresAt: 2 }],
+      favorites: ['r001'],
+      shopping: [
+        { ingredientId: 'p_egg', amount: '2 个', fromRecipeIds: ['r001'], checked: false, addedAt: 1 },
+      ],
+      profile: { ...DEFAULT_PROFILE, goal: 'light' },
+      dataUpdatedAt: 10,
+    })
+    expect(readFridge().map((item) => item.ingredientId)).toEqual(['v_tomato'])
+    expect(readFavorites()).toEqual(['r001'])
+    expect(readShopping()).toHaveLength(1)
+    expect(readProfile().goal).toBe('light')
+
+    const snapshot = collectLocalSnapshot(20)
+    expect(snapshot.dataUpdatedAt).toBe(20)
+    expect(snapshot.fridge).toHaveLength(1)
+  })
+
+  it('保存收藏与冰箱时过滤已下架与未知食材', () => {
+    saveFavorites(['r001', 'not-exist'])
+    saveFridge([{ ingredientId: 'not-exist', addedAt: 1 }])
+    expect(readFavorites()).toEqual(['r001'])
+    expect(readFridge()).toEqual([])
+    saveShopping([])
+    saveProfile(DEFAULT_PROFILE)
+  })
+})

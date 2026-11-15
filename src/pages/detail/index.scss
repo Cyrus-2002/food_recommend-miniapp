@@ -1,12 +1,22 @@
 @use '../../styles/tokens.scss' as *;
+@use '../../styles/icons.scss' as *;
 
 .detail-page {
   padding-bottom: $page-bottom-fixed;
 }
 
+// 全出血头图（无圆角、无边距），内部视差层仅用 transform
 .detail-hero-wrap {
   position: relative;
   overflow: hidden;
+  background: var(--c-surface-2);
+}
+
+.detail-hero-shift {
+  position: relative;
+  width: 100%;
+  height: 520rpx;
+  transition: transform 80ms linear;
 }
 
 .detail-hero-skeleton {
@@ -15,10 +25,15 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: $g-skeleton;
+  background: linear-gradient(
+    100deg,
+    var(--c-surface-2) 20%,
+    var(--c-surface) 40%,
+    var(--c-surface-2) 60%
+  );
   background-size: 200% 100%;
   animation: detail-shimmer $dur-shimmer linear infinite;
-  transition: opacity $dur-slow $ease-out;
+  transition: opacity $duration-base $ease-smooth;
 }
 
 .detail-hero-wrap--loaded .detail-hero-skeleton {
@@ -28,25 +43,25 @@
 
 .detail-hero-fallback {
   width: 100%;
-  height: 420rpx;
+  height: 520rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(160deg, $c-hero-start 0%, $c-primary-soft 100%);
+  background: var(--c-surface-2);
 }
 
 .detail-hero-fallback__char {
   font-size: 120rpx;
   font-weight: 700;
-  color: $c-primary-on-soft;
+  color: var(--c-text-3);
   line-height: 1.1;
 }
 
 .detail-hero-fallback__name {
-  margin-top: 8rpx;
-  font-size: $font-small;
-  color: $c-text-secondary;
+  margin-top: $space-1;
+  font-size: $font-footnote;
+  color: var(--c-text-2);
 }
 
 @keyframes detail-shimmer {
@@ -61,31 +76,98 @@
 
 .detail-hero {
   width: 100%;
-  height: 420rpx;
-  background: $c-border;
+  height: 520rpx;
   display: block;
+  opacity: 0;
+  transition: opacity $duration-base $ease-smooth;
 }
 
-.detail-back {
+.detail-hero-wrap--loaded .detail-hero {
+  opacity: 1;
+}
+
+// 头图上悬浮玻璃圆钮（返回 / 收藏）
+.detail-nav {
   position: absolute;
-  top: 24rpx;
+  top: calc(env(safe-area-inset-top) + 24rpx);
   left: 24rpx;
+  right: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.glass-circle {
   width: 88rpx;
   height: 88rpx;
   border-radius: 50%;
-  background: rgba(45, 33, 25, 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background-color $dur-fast $ease-out;
+
+  // fallback: rgba 底已保证可读性
+  @include glass;
+
+  box-shadow: $shadow-card;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.detail-nav__right {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+}
+
+// Button 复位为玻璃圆钮，仅 openType='share' 触发分享
+.detail-share {
+  padding: 0;
+  margin: 0;
+  border: none;
+  line-height: 1;
+  overflow: visible;
+
+  &::after {
+    border: none;
+  }
+}
+
+.detail-share__icon {
+  width: 40rpx;
+  height: 40rpx;
+  background: $icon-share-gray center / contain no-repeat;
+}
+
+.detail-fav__icon {
+  width: 40rpx;
+  height: 40rpx;
+  background: $icon-heart-ink center / contain no-repeat;
+}
+
+.detail-fav--active .detail-fav__icon {
+  background-image: $icon-heart-fill-accent;
+  animation: heart-pop 300ms $ease-spring;
+}
+
+@keyframes heart-pop {
+  0% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.25);
+  }
+
+  100% {
+    transform: scale(1);
+  }
 }
 
 .detail-head {
   position: relative;
-  margin: -48rpx 24rpx 0;
-  padding: 28rpx;
-  background: $c-surface;
-  border-radius: $radius-lg;
+  margin: -48rpx $page-margin 0;
+  padding: $space-4;
+  background: var(--c-surface);
+  border-radius: $radius-card;
   box-shadow: $shadow-card;
 }
 
@@ -93,58 +175,46 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: $space-2;
 }
 
 .detail-head__name {
-  font-size: 44rpx;
+  font-size: $font-title-2;
   font-weight: 700;
-  color: $c-text;
+  color: var(--c-text);
   max-width: 440rpx;
+  line-height: $lh-title;
 }
 
+// 彩色软底胶囊（badge--* 全局定义）
 .detail-head__badge {
   flex-shrink: 0;
-  padding: 6rpx 18rpx;
+  padding: 8rpx 20rpx;
   border-radius: $radius-pill;
-  font-size: $font-tiny;
+  font-size: $font-caption;
   font-weight: 600;
-}
-
-.badge--ready {
-  background: $c-green-soft;
-  color: $c-green-text;
-}
-
-.badge--near {
-  background: $c-amber-soft;
-  color: $c-amber-text;
-}
-
-.badge--far {
-  background: $c-far-bg;
-  color: $c-far-text;
 }
 
 .detail-head__meta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  margin-top: 12rpx;
-  font-size: $font-tiny;
-  color: $c-text-muted;
+  margin-top: $space-2;
+  font-size: $font-caption;
+  color: var(--c-text-2);
 }
 
 .detail-head__sep {
   margin: 0 10rpx;
-  color: $c-border-strong;
+  color: var(--c-text-3);
 }
 
+// 覆盖率卡片：二级表面 + 状态色进度条（同 DishCard 规范）
 .match-card {
-  margin-top: 22rpx;
-  padding: 20rpx 22rpx;
-  border-radius: $radius-sm;
-  background: $c-surface-soft;
-  border: 2rpx solid $c-border;
+  margin-top: $space-3;
+  padding: $space-3;
+  border-radius: $radius-card;
+  background: var(--c-surface-2);
 }
 
 .match-card__row {
@@ -154,82 +224,108 @@
 }
 
 .match-card__label {
-  font-size: $font-tiny;
-  color: $c-text-muted;
+  font-size: $font-caption;
+  color: var(--c-text-2);
 }
 
 .match-card__value {
-  font-size: $font-small;
+  font-size: $font-subhead;
   font-weight: 600;
-  color: $c-text;
+  color: var(--c-text);
+
+  @include tnum;
 }
 
 .match-card__track {
-  height: 10rpx;
+  height: 8rpx;
   margin-top: 14rpx;
-  border-radius: 5rpx;
-  background: $c-border;
+  border-radius: $radius-pill;
+  background: var(--c-surface);
   overflow: hidden;
 }
 
 .match-card__fill {
   height: 100%;
-  border-radius: 5rpx;
-  background: linear-gradient(90deg, #f0a15a 0%, $c-primary 100%);
+  border-radius: $radius-pill;
+  transform-origin: left center;
+  animation: match-fill-grow 400ms $ease-smooth backwards;
+}
+
+.match-card--ready .match-card__fill {
+  background: var(--c-green);
+}
+
+.match-card--near .match-card__fill {
+  background: var(--c-amber);
+}
+
+.match-card--far .match-card__fill {
+  background: var(--c-gray);
+}
+
+@keyframes match-fill-grow {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
 }
 
 .match-card__desc {
   display: block;
-  margin-top: 12rpx;
-  font-size: $font-small;
-  color: $c-text-secondary;
-  line-height: 1.6;
+  margin-top: $space-2;
+  font-size: $font-subhead;
+  color: var(--c-text-2);
+  line-height: $lh-body;
 }
 
 .detail-section {
-  margin-top: 32rpx;
-  padding: 0 24rpx;
+  margin-top: $space-5;
+  padding: 0 $page-margin;
 }
 
 .detail-section__head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: 0 8rpx;
-  margin-bottom: 14rpx;
+  padding: 0 $space-1;
+  margin-bottom: $space-2;
 }
 
 .detail-section__title {
-  font-size: $font-subtitle;
+  font-size: $font-title-3;
   font-weight: 600;
-  color: $c-text;
+  color: var(--c-text);
 }
 
 .detail-section__extra {
-  font-size: $font-tiny;
-  color: $c-text-muted;
+  font-size: $font-caption;
+  color: var(--c-text-2);
 }
 
 .detail-card {
-  padding: 8rpx $sp-6;
-  background: $c-surface;
-  border-radius: $radius-md;
+  padding: $space-1 $space-3;
+  background: var(--c-surface);
+  border-radius: $radius-card;
   box-shadow: $shadow-card;
 }
 
 .ready-hint {
-  margin: 16rpx 0 4rpx;
-  padding: 16rpx 20rpx;
-  border-radius: $radius-sm;
-  background: $c-green-soft;
-  color: $c-green-text;
-  font-size: $font-small;
+  margin: $space-2 0 $space-1;
+  padding: $space-2 $space-3;
+  border-radius: $radius-card;
+  background: var(--c-green-soft);
+  color: var(--c-green-text);
+  font-size: $font-subhead;
   font-weight: 600;
 }
 
+// iOS 分组列表：组头灰字 + 发丝分隔线
 .ing-group {
-  padding: 20rpx 0;
-  border-bottom: 2rpx solid $c-border;
+  padding: $space-3 0 $space-1;
+  border-bottom: 1rpx solid var(--c-separator);
 }
 
 .ing-group:last-child {
@@ -239,42 +335,20 @@
 .ing-group__head {
   display: flex;
   align-items: center;
-  margin-bottom: 8rpx;
-}
-
-.ing-group__dot {
-  width: 14rpx;
-  height: 14rpx;
-  border-radius: 50%;
-  margin-right: 12rpx;
-}
-
-.ing-group__dot--owned {
-  background: $c-green;
-}
-
-.ing-group__dot--missing {
-  background: $c-primary;
-}
-
-.ing-group__dot--pantry {
-  background: $c-text-muted;
-}
-
-.ing-group__dot--optional {
-  background: $c-amber;
+  margin-bottom: $space-1;
 }
 
 .ing-group__title {
-  font-size: $font-small;
+  font-size: $font-footnote;
   font-weight: 600;
-  color: $c-text;
+  color: var(--c-text-2);
+  letter-spacing: 1rpx;
 }
 
 .ing-group__count {
-  margin-left: 10rpx;
-  font-size: $font-tiny;
-  color: $c-text-muted;
+  margin-left: $space-1;
+  font-size: $font-caption;
+  color: var(--c-text-2);
 }
 
 .ing-group__action {
@@ -282,17 +356,17 @@
   align-items: center;
   min-height: 88rpx;
   margin-left: auto;
-  padding-left: 16rpx;
-  font-size: $font-tiny;
-  color: $c-primary-text;
-  transition: opacity $dur-fast $ease-out;
+  padding-left: $space-2;
+  font-size: $font-caption;
+  color: var(--c-accent-text);
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
 }
 
 .ing-group__empty {
   display: block;
-  padding: 8rpx 0;
-  font-size: $font-tiny;
-  color: $c-text-muted;
+  padding: $space-1 0;
+  font-size: $font-caption;
+  color: var(--c-text-2);
 }
 
 .ing-group__list {
@@ -304,7 +378,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 72rpx;
+  min-height: 88rpx;
+  border-bottom: 1rpx solid var(--c-separator);
+}
+
+.ing-row:last-child {
+  border-bottom: none;
 }
 
 .ing-row__main {
@@ -315,29 +394,59 @@
 
 .ing-row__name {
   font-size: $font-body;
-  color: $c-text;
+  color: var(--c-text);
 }
 
 .ing-row__type {
   margin-left: 12rpx;
-  font-size: $font-tiny;
-  color: $c-text-muted;
+  font-size: $font-caption;
+  color: var(--c-text-2);
 }
 
 .ing-row__amount {
-  font-size: $font-small;
-  color: $c-text-secondary;
+  font-size: $font-subhead;
+  color: var(--c-text-2);
   flex-shrink: 0;
-  margin-left: 16rpx;
+  margin-left: $space-2;
+
+  @include tnum;
 }
 
+// 「还需购买」行尾 + 圆形按钮（购物清单预留交互）
+.ing-row__add {
+  flex-shrink: 0;
+  width: 88rpx;
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.ing-row__add-circle {
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: 50%;
+  border: 2rpx solid var(--c-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ing-row__add-icon {
+  width: 24rpx;
+  height: 24rpx;
+  background: $icon-plus-accent center / contain no-repeat;
+}
+
+// 编号时间轴：强调色描边圆号 + 用时徽标
 .steps-card {
-  padding: 28rpx 24rpx 8rpx;
+  padding: $space-4 $space-3 $space-1;
 }
 
 .step {
   display: flex;
-  padding-bottom: 28rpx;
+  padding-bottom: $space-4;
 }
 
 .step__index-wrap {
@@ -352,48 +461,74 @@
   width: 48rpx;
   height: 48rpx;
   border-radius: 50%;
-  background: $c-primary-soft;
-  color: $c-primary-on-soft;
-  font-size: $font-small;
+  border: 2rpx solid var(--c-accent);
+  color: var(--c-accent-text);
+  font-size: $font-footnote;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
+
+  @include tnum;
 }
 
 .step__line {
   flex: 1;
   width: 2rpx;
-  margin-top: 8rpx;
-  background: $c-border;
+  margin-top: $space-1;
+  background: var(--c-separator);
 }
 
 .step__body {
   flex: 1;
-  padding-left: 16rpx;
+  padding-left: $space-2;
 }
 
 .step__text {
   display: block;
   font-size: $font-body;
-  color: $c-text;
-  line-height: 1.75;
+  color: var(--c-text);
+  line-height: $lh-body;
 }
 
 .step__time {
-  display: block;
-  margin-top: 8rpx;
-  font-size: $font-tiny;
-  color: $c-text-muted;
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  margin-top: $space-1;
+  padding: 4rpx 14rpx;
+  border-radius: $radius-pill;
+  background: var(--c-surface-2);
+  font-size: $font-caption;
+  color: var(--c-text-2);
+
+  @include tnum;
+}
+
+.step__time-icon {
+  width: 24rpx;
+  height: 24rpx;
+  background: $icon-timer-gray center / contain no-repeat;
+}
+
+// 做饭模式预留：当前正在烹饪的步骤高亮
+.step--active .step__index {
+  background: var(--c-accent-solid);
+  border-color: var(--c-accent-solid);
+  color: var(--c-on-accent);
+}
+
+.step--active .step__text {
+  font-weight: 600;
 }
 
 .tips-card {
-  padding: 8rpx 24rpx;
+  padding: $space-1 $space-3;
 }
 
 .tip {
-  padding: 22rpx 0;
-  border-bottom: 2rpx solid $c-border;
+  padding: $space-3 0;
+  border-bottom: 1rpx solid var(--c-separator);
 }
 
 .tip:last-child {
@@ -402,21 +537,21 @@
 
 .tip__label {
   display: block;
-  font-size: $font-small;
+  font-size: $font-subhead;
   font-weight: 600;
-  color: $c-primary-dark;
-  margin-bottom: 8rpx;
+  color: var(--c-accent-text);
+  margin-bottom: $space-1;
 }
 
 .tip__text {
   display: block;
-  font-size: $font-small;
-  color: $c-text-secondary;
-  line-height: 1.7;
+  font-size: $font-subhead;
+  color: var(--c-text-2);
+  line-height: $lh-body;
 }
 
 .detail-tags {
-  padding: 28rpx 24rpx 0;
+  padding: $space-4 $page-margin 0;
 }
 
 .detail-tags__list {
@@ -425,51 +560,57 @@
 }
 
 .detail-tag {
-  padding: 10rpx 20rpx;
-  margin: 0 12rpx 12rpx 0;
+  padding: $space-1 $space-3;
+  margin: 0 $space-2 $space-2 0;
   border-radius: $radius-pill;
-  background: rgba(255, 255, 255, 0.72);
-  border: 2rpx solid $c-border;
-  font-size: $font-tiny;
-  color: $c-text-secondary;
+  background: var(--c-surface-2);
+  font-size: $font-caption;
+  color: var(--c-text-2);
 }
 
+// Liquid Glass 悬浮操作栏：fallback: rgba 底已保证可读性
 .detail-action {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
-  padding: $sp-4 $sp-8 calc(#{$sp-4} + env(safe-area-inset-bottom));
-  background: rgba(255, 250, 244, 0.96);
-  box-shadow: 0 -8rpx 24rpx rgba(120, 72, 40, 0.08);
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  padding: $space-2 $page-margin calc(#{$space-2} + env(safe-area-inset-bottom));
+
+  @include glass;
+
+  border-top: 1rpx solid var(--c-separator);
   z-index: $z-fixed-bar;
 }
 
-.favorite-button {
-  height: 92rpx;
-  border-radius: 46rpx;
-  background: $c-primary;
-  color: $c-on-primary;
+.action-primary {
+  flex: 1;
+  height: 96rpx;
+  border-radius: $radius-pill;
+  background: var(--c-accent-solid);
+  color: var(--c-on-accent);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: $font-body;
   font-weight: 600;
-  box-shadow: 0 10rpx 24rpx rgba(228, 87, 46, 0.28);
-  transition: background-color $dur-fast $ease-out, border-color $dur-fast $ease-out,
-    color $dur-fast $ease-out;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
 }
 
-.favorite-button--active {
-  background: $c-surface;
-  color: $c-primary-dark;
-  border: 2rpx solid $c-primary;
-  box-shadow: none;
-}
-
-.favorite-button__mark {
-  width: 28rpx;
-  height: 28rpx;
-  margin-right: 14rpx;
+.action-secondary {
   flex-shrink: 0;
+  height: 96rpx;
+  padding: 0 $space-4;
+  border-radius: $radius-pill;
+  border: 2rpx solid var(--c-accent);
+  box-sizing: border-box;
+  color: var(--c-accent-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-body;
+  font-weight: 600;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
 }

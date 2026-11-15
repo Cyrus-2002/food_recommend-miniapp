@@ -1,0 +1,30 @@
+@use '../../styles/tokens.scss' as *;
+
+.light-toast {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 176rpx);
+  left: 50%;
+  transform: translate(-50%, -24rpx);
+  opacity: 0;
+  pointer-events: none;
+  z-index: $z-fixed-bar;
+  transition: transform $duration-base $ease-smooth, opacity $duration-base $ease-smooth;
+}
+
+.light-toast--show {
+  transform: translate(-50%, 0);
+  opacity: 1;
+}
+
+.light-toast__pill {
+  // fallback: rgba 底已保证可读性
+  @include glass;
+
+  padding: $space-2 $space-4;
+  border-radius: $radius-pill;
+  font-size: $font-callout;
+  font-weight: 500;
+  color: var(--c-text);
+  box-shadow: $shadow-float;
+  white-space: nowrap;
+}

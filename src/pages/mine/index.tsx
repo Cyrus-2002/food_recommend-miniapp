@@ -1,25 +1,43 @@
-import { useMemo, useState } from 'react';
-import { View, Text } from '@tarojs/components';
+import { useMemo, useRef, useState } from 'react';
+import { View, Text, Image } from '@tarojs/components';
 import Taro, { useDidShow } from '@tarojs/taro';
 import { recipeMap } from '../../data/recipes';
 import type { Recipe } from '../../data/types';
 import { matchRecipe } from '../../utils/recommend';
 import { readFavorites, readSelected, sameIdList, toggleFavorite } from '../../utils/storage';
+import { readAuth, type AuthUser } from '../../utils/auth';
+import { readLastSyncAt } from '../../utils/sync';
 import { allowTap, releaseTap } from '../../utils/tap';
 import DishCard from '../../components/DishCard';
 import EmptyState from '../../components/EmptyState';
+import LightToast, { useLightToast } from '../../components/LightToast';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
 import './index.scss';
+
+const SWIPE_OPEN_OFFSET = -88;
+const SWIPE_THRESHOLD = -44;
+
+// Taro 触摸事件结构（事件对象类型声明中未带 touches，运行时存在）
+type TouchEventLike = { touches?: { clientX: number; clientY: number }[] };
 
 function Mine() {
   const [favorites, setFavorites] = useState<string[]>(readFavorites);
   const [selected, setSelected] = useState<string[]>(readSelected);
+  const [swipe, setSwipe] = useState<{ id: string; offset: number }>({ id: '', offset: 0 });
+  const [auth, setAuth] = useState<AuthUser | null>(readAuth);
+  const [lastSyncAt, setLastSyncAt] = useState(readLastSyncAt);
+  const touchStart = useRef<{ id: string; x: number; y: number } | null>(null);
+  const { toast, show } = useLightToast();
 
   useDidShow(() => {
+    // 同步悬浮玻璃 Dock 选中态
+    Taro.eventCenter.trigger('tabbar:select', 1);
     const nextFavorites = readFavorites();
     const nextSelected = readSelected();
     setFavorites((prev) => (sameIdList(prev, nextFavorites) ? prev : nextFavorites));
     setSelected((prev) => (sameIdList(prev, nextSelected) ? prev : nextSelected));
+    setAuth(readAuth());
+    setLastSyncAt(readLastSyncAt());
   });
 
   const matches = useMemo(
@@ -43,49 +61,162 @@ function Mine() {
     if (!allowTap('mine-remove-favorite', 400)) return;
     toggleFavorite(recipeId);
     setFavorites(readFavorites());
+    setSwipe({ id: '', offset: 0 });
+    show('已取消收藏');
+  };
+
+  const goIndex = () => {
+    Taro.switchTab({ url: '/pages/index/index' }).catch(() => {
+      Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
+    });
+  };
+
+  const goLogin = () => {
+    if (!allowTap('mine-go-login')) return;
+    Taro.navigateTo({ url: '/pages/login/index' }).catch(() => {
+      releaseTap('mine-go-login');
+      Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
+    });
+  };
+
+  const syncLabel = auth
+    ? lastSyncAt
+      ? `已登录 · 上次同步 ${new Date(lastSyncAt).getMonth() + 1}月${new Date(lastSyncAt).getDate()}日`
+      : '已登录 · 尚未同步'
+    : '未登录 · 登录后可跨设备同步';
+
+  // 左滑露出「取消收藏」（纵向滚动优先；兜底按钮始终保留）
+  const onTouchStart = (id: string, event: TouchEventLike) => {
+    const touch = event.touches?.[0];
+    if (!touch) return;
+    touchStart.current = { id, x: touch.clientX, y: touch.clientY };
+  };
+
+  const onTouchMove = (id: string, event: TouchEventLike) => {
+    const start = touchStart.current;
+    const touch = event.touches?.[0];
+    if (!start || !touch || start.id !== id) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dy) > Math.abs(dx)) return;
+    const offset = Math.max(SWIPE_OPEN_OFFSET, Math.min(0, dx));
+    setSwipe({ id, offset });
+  };
+
+  const onTouchEnd = (id: string) => {
+    touchStart.current = null;
+    setSwipe((prev) => {
+      if (prev.id !== id) return prev;
+      return { id, offset: prev.offset < SWIPE_THRESHOLD ? SWIPE_OPEN_OFFSET : 0 };
+    });
   };
 
   return (
     <View className='page-shell mine-page'>
-      <View className='mine-hero'>
-        <Text className='mine-hero__title'>我的收藏</Text>
-        <Text className='mine-hero__summary'>
-          已收藏 {matches.length} 道菜 · 当前已选 {selected.length} 种食材
-        </Text>
+      <View className='profile-card'>
+        <View className='profile-card__avatar'>
+          {auth?.avatarUrl ? (
+            <Image className='profile-card__avatar-image' src={auth.avatarUrl} mode='aspectFill' />
+          ) : (
+            <Text>{auth ? auth.nickname.slice(0, 1) || '这' : '这'}</Text>
+          )}
+        </View>
+        <View className='profile-card__info'>
+          <Text className='profile-card__name'>{auth ? auth.nickname : '我的菜谱收藏'}</Text>
+          <Text className='profile-card__login'>{syncLabel}</Text>
+          <View className='profile-card__stats'>
+            <View className='profile-stat'>
+              <Text className='profile-stat__num'>{matches.length}</Text>
+              <Text className='profile-stat__label'>收藏</Text>
+            </View>
+            <View className='profile-stat'>
+              <Text className='profile-stat__num'>{selected.length}</Text>
+              <Text className='profile-stat__label'>已选食材</Text>
+            </View>
+          </View>
+        </View>
+        <View className='profile-card__action' hoverClass='press-chip' onClick={goLogin}>
+          <Text>{auth ? '账号' : '微信登录'}</Text>
+        </View>
+      </View>
+
+      <View className='mine-links'>
         <View
-          className='mine-hero__action'
-          hoverClass='press-chip'
-          onClick={() => Taro.switchTab({ url: '/pages/index/index' })}
+          className='mine-links__item'
+          hoverClass='press-text'
+          onClick={() => {
+            Taro.navigateTo({ url: '/pages/profile/index' }).catch(() => {
+              Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
+            });
+          }}
         >
-          <Text>{selected.length > 0 ? '调整食材' : '去选食材'}</Text>
+          <Text>口味档案</Text>
+          <Text className='mine-links__arrow'>›</Text>
+        </View>
+        <View
+          className='mine-links__item'
+          hoverClass='press-text'
+          onClick={() => {
+            Taro.navigateTo({ url: '/pages/shopping/index' }).catch(() => {
+              Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
+            });
+          }}
+        >
+          <Text>购物清单</Text>
+          <Text className='mine-links__arrow'>›</Text>
         </View>
       </View>
 
       {matches.length === 0 ? (
         <EmptyState
+          icon='bookmark'
           title='还没有收藏菜谱'
           description='看到喜欢的菜，在详情页点一下收藏就会出现在这里'
           actionText='去选食材'
-          onAction={() => Taro.switchTab({ url: '/pages/index/index' })}
+          onAction={goIndex}
         />
       ) : (
         <View className='fav-list'>
-          {matches.map((match) => (
-            <View className='fav-item' key={match.recipe.id}>
-              <DishCard match={match} onTap={() => goDetail(match.recipe.id)} />
-              <View
-                className='fav-item__remove'
-                hoverClass='press-text'
-                onClick={() => removeFavorite(match.recipe.id)}
-              >
-                <Text>取消收藏</Text>
+          {matches.map((match) => {
+            const id = match.recipe.id;
+            const open = swipe.id === id ? swipe.offset : 0;
+            return (
+              <View className='fav-item' key={id}>
+                <View className='fav-item__slider'>
+                  <View
+                    className='fav-item__swipe-action'
+                    hoverClass='press-text'
+                    onClick={() => removeFavorite(id)}
+                  >
+                    <Text>取消收藏</Text>
+                  </View>
+                  <View
+                    className='fav-item__front'
+                    style={{ transform: `translateX(${open}px)` }}
+                    onClick={() => (open === 0 ? goDetail(id) : setSwipe({ id: '', offset: 0 }))}
+                    onTouchStart={(event) => onTouchStart(id, event as unknown as TouchEventLike)}
+                    onTouchMove={(event) => onTouchMove(id, event as unknown as TouchEventLike)}
+                    onTouchEnd={() => onTouchEnd(id)}
+                  >
+                    <DishCard match={match} onTap={() => goDetail(id)} />
+                  </View>
+                </View>
+                <View
+                  className='fav-item__remove'
+                  hoverClass='press-text'
+                  onClick={() => removeFavorite(id)}
+                >
+                  <Text>取消收藏</Text>
+                </View>
               </View>
-            </View>
-          ))}
+            );
+          })}
         </View>
       )}
 
       <View className='disclaimer'>菜谱仅供参考，请确保食材新鲜并彻底加热</View>
+
+      <LightToast message={toast} visible={!!toast} />
     </View>
   );
 }

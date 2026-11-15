@@ -1,80 +1,107 @@
 @use './styles/tokens.scss' as *;
+@use './styles/icons.scss' as *;
+
+// CSS 自定义属性挂载点：业务样式一律引用 var(--c-*)，暗色由 media query 切换
+page,
+.page-shell {
+  @include theme-vars-light;
+}
+
+@media (prefers-color-scheme: dark) {
+  page,
+  .page-shell {
+    @include theme-vars-dark;
+  }
+}
 
 .page-shell {
   min-height: 100vh;
-  background: $c-bg;
-  color: $c-text;
+  background: var(--c-bg);
+  color: var(--c-text);
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', Arial,
     sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 .disclaimer {
-  padding: 32rpx 40rpx 24rpx;
+  padding: $space-4 $page-margin $space-3;
   text-align: center;
-  font-size: $font-tiny;
-  color: $c-text-muted;
-  line-height: 1.6;
+  font-size: $font-caption;
+  color: var(--c-text-2);
+  line-height: $lh-body;
 }
 
 .section-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 32rpx;
-  margin: 32rpx 0 16rpx;
+  padding: 0 $page-margin;
+  margin: $space-5 0 $space-3;
 }
 
 .section-head__title {
-  font-size: $font-subtitle;
+  font-size: $font-title-3;
   font-weight: 600;
-  color: $c-text;
+  color: var(--c-text);
 }
 
 .section-head__extra {
-  font-size: $font-small;
-  color: $c-primary-text;
+  font-size: $font-footnote;
+  color: var(--c-text-2);
 }
 
-// 统一按压态：由 hoverClass 触发，四类元素共用同一套规范
-.press-card {
-  transform: scale(0.98);
-  background-color: $c-press-surface;
-  box-shadow: $shadow-press;
-}
-
-.press-chip {
-  background-color: $c-press-chip;
-  border-color: $c-border-strong;
-}
-
-.press-chip-active {
-  background-color: $c-press-chip-active;
-  border-color: $c-primary;
-}
-
-.press-button {
-  background-color: $c-primary-dark;
+// 统一按压态：hoverClass 触发，scale+opacity，150ms $ease-smooth 松开回弹
+.press-card,
+.press-chip,
+.press-button,
+.press-icon {
+  transform: scale($scale-press);
+  opacity: $opacity-press;
 }
 
 .press-text {
+  transform: scale($scale-press);
   opacity: $opacity-press-text;
 }
 
-.press-icon {
-  background-color: $c-press-icon;
+// 三态徽标：彩色软底胶囊（DishCard / 详情页共享）
+.badge--ready {
+  background: var(--c-green-soft);
+  color: var(--c-green-text);
 }
 
-// 零依赖返回箭头（替代依赖字体的 ‹ 字符）
+.badge--near {
+  background: var(--c-amber-soft);
+  color: var(--c-amber-text);
+}
+
+.badge--far {
+  background: var(--c-gray-soft);
+  color: var(--c-gray-text);
+}
+
+// 统一图标基类：24×24 视框、线性、无填充（SF Symbols 风格，base64 内联）
+.icon {
+  width: 24rpx;
+  height: 24rpx;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  flex-shrink: 0;
+}
+
+// 返回箭头（SF chevron-left）
 .back-arrow {
-  width: 16rpx;
-  height: 16rpx;
-  border-left: 4rpx solid $c-text-secondary;
-  border-bottom: 4rpx solid $c-text-secondary;
-  transform: rotate(45deg);
+  width: 36rpx;
+  height: 36rpx;
+  background: $icon-chevron-left-ink center / contain no-repeat;
   flex-shrink: 0;
 }
 
 .back-arrow--light {
-  border-color: $c-on-primary;
+  background-image: $icon-chevron-left-light;
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
 }

@@ -1,51 +1,169 @@
 @use '../../styles/tokens.scss' as *;
 
 .mine-page {
-  padding-bottom: $page-bottom-plain;
+  padding-bottom: $page-bottom-tab;
 }
 
-.mine-hero {
-  padding: 40rpx 32rpx 32rpx;
-  background: linear-gradient(160deg, $c-hero-start 0%, $c-bg 78%);
+// 个人档案卡
+.profile-card {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  margin: $space-2 $page-margin 0;
+  padding: $space-4;
+  background: var(--c-surface);
+  border-radius: $radius-card;
+  box-shadow: $shadow-card;
 }
 
-.mine-hero__title {
-  display: block;
-  font-size: 48rpx;
+.profile-card__avatar {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
+  font-size: $font-title-2;
   font-weight: 700;
-  color: $c-text;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
-.mine-hero__summary {
+.profile-card__avatar-image {
+  width: 96rpx;
+  height: 96rpx;
   display: block;
-  margin-top: 12rpx;
-  font-size: $font-small;
-  color: $c-text-secondary;
 }
 
-.mine-hero__action {
-  display: inline-flex;
+.profile-card__login {
+  display: block;
+  margin-top: 4rpx;
+  font-size: $font-caption;
+  color: var(--c-text-2);
+}
+
+.profile-card__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-card__name {
+  display: block;
+  font-size: $font-title-3;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.profile-card__stats {
+  display: flex;
+  gap: $space-4;
+  margin-top: $space-1;
+}
+
+.profile-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 6rpx;
+}
+
+.profile-stat__num {
+  font-size: $font-title-2;
+  font-weight: 700;
+  color: var(--c-text);
+
+  @include tnum;
+}
+
+.profile-stat__label {
+  font-size: $font-caption;
+  color: var(--c-text-2);
+}
+
+.profile-card__action {
+  flex-shrink: 0;
+  display: flex;
   align-items: center;
   justify-content: center;
   min-height: 88rpx;
-  padding: 0 36rpx;
-  margin-top: 24rpx;
-  border-radius: 44rpx;
-  background: $c-surface;
-  border: 2rpx solid $c-border-strong;
-  font-size: $font-small;
+  padding: 0 $space-3;
+  border-radius: $radius-pill;
+  background: var(--c-surface-2);
+  color: var(--c-accent-text);
+  font-size: $font-footnote;
   font-weight: 600;
-  color: $c-primary-dark;
-  box-sizing: border-box;
-  transition: background-color $dur-fast $ease-out, border-color $dur-fast $ease-out;
+  white-space: nowrap;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.mine-links {
+  margin: $space-3 $page-margin 0;
+  padding: 0 $space-3;
+  border-radius: $radius-card;
+  background: var(--c-surface);
+  box-shadow: $shadow-card;
+}
+
+.mine-links__item {
+  min-height: 96rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1rpx solid var(--c-separator);
+  font-size: $font-body;
+  color: var(--c-text);
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.mine-links__item:last-child {
+  border-bottom: none;
+}
+
+.mine-links__arrow {
+  color: var(--c-text-3);
+  font-size: $font-title-3;
 }
 
 .fav-list {
-  padding: 24rpx 32rpx 0;
+  padding: $space-4 $page-margin 0;
 }
 
 .fav-item {
-  margin-bottom: 8rpx;
+  margin-bottom: $space-3;
+}
+
+// 左滑露出红色操作；兜底文本按钮始终保留在下方
+.fav-item__slider {
+  position: relative;
+  overflow: hidden;
+  border-radius: $radius-card;
+}
+
+.fav-item__swipe-action {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 176rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--c-danger);
+  color: var(--c-on-accent);
+  font-size: $font-callout;
+  font-weight: 600;
+}
+
+.fav-item__front {
+  position: relative;
+  background: var(--c-surface);
+  border-radius: $radius-card;
+  transition: transform $duration-base $ease-smooth;
+}
+
+.fav-item__front .dish-card {
+  margin-bottom: 0;
 }
 
 .fav-item__remove {
@@ -53,9 +171,8 @@
   align-items: center;
   justify-content: flex-end;
   min-height: 88rpx;
-  padding: 0 8rpx;
-  margin-bottom: 16rpx;
-  font-size: $font-tiny;
-  color: $c-text-muted;
-  transition: opacity $dur-fast $ease-out;
+  padding: 0 $space-1;
+  font-size: $font-footnote;
+  color: var(--c-text-2);
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
 }

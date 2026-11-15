@@ -1,33 +1,93 @@
 import { useMemo, useRef, useState } from 'react';
-import { View, Text, Input, ScrollView } from '@tarojs/components';
-import Taro, { useDidShow, useShareAppMessage } from '@tarojs/taro';
+import { View, Text, Input, ScrollView, Picker } from '@tarojs/components';
+import Taro, { useDidShow, usePageScroll, useShareAppMessage, useShareTimeline } from '@tarojs/taro';
 import { ingredients, ingredientMap, categoryMeta } from '../../data/ingredients';
 import type { IngredientCategory } from '../../data/types';
-import { readSelected, sameIdList, saveSelected } from '../../utils/storage';
+import {
+  readFridge,
+  readSelected,
+  sameIdList,
+  saveSelected,
+  updateFridgeItem,
+  type FridgeItem,
+} from '../../utils/storage';
 import { allowTap, releaseTap } from '../../utils/tap';
 import { searchIngredients, suggestIngredients } from '../../utils/search';
+import { recommend } from '../../utils/recommend';
+import {
+  formatFridgeDate,
+  getExpiringFridgeItems,
+  getExpiryText,
+  getFridgeStatus,
+  isValidFridgeDates,
+  startOfDay,
+} from '../../utils/fridge';
 import { buildIndexShareTitle } from '../../utils/share';
+import { dishImageMap } from '../../utils/images';
 import EmptyState from '../../components/EmptyState';
+import LightToast, { useLightToast } from '../../components/LightToast';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
 import './index.scss';
 
+// 大标题收缩阈值（px）
+const COLLAPSE_THRESHOLD = 80;
+
+function toDateInput(timestamp: number): string {
+  const date = new Date(timestamp);
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function fromDateInput(value: string): number {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day).getTime();
+}
+
 function Index() {
   const [selected, setSelected] = useState<string[]>(readSelected);
+  const [fridge, setFridge] = useState<FridgeItem[]>(readFridge);
   const [keyword, setKeyword] = useState('');
   const [activeCategory, setActiveCategory] = useState<IngredientCategory>('vegetable');
+  const [collapsed, setCollapsed] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [editingFridgeId, setEditingFridgeId] = useState<string | null>(null);
+  const [draftDates, setDraftDates] = useState<{ addedAt: number; expiresAt?: number }>({
+    addedAt: startOfDay(Date.now()),
+  });
+  const { toast, show } = useLightToast();
   // 以 ref 作为连点时的最新值，避免同一渲染批次内重复使用旧 selected
   const selectedRef = useRef(selected);
 
   useDidShow(() => {
-    const next = readSelected();
+    // 同步悬浮玻璃 Dock 选中态
+    Taro.eventCenter.trigger('tabbar:select', 0);
+    const nextFridge = readFridge();
+    setFridge(nextFridge);
+    const next = nextFridge.map((item) => item.ingredientId);
     if (sameIdList(selectedRef.current, next)) return;
     selectedRef.current = next;
     setSelected(next);
   });
 
+  // iOS Large Title 收缩：仅状态切换，样式只动 transform/opacity
+  usePageScroll(({ scrollTop }) => {
+    const next = scrollTop > COLLAPSE_THRESHOLD;
+    setCollapsed((prev) => (prev === next ? prev : next));
+  });
+
+  const shareMatch = useMemo(() => (selected.length > 0 ? recommend(selected)[0] : undefined), [selected]);
+
   useShareAppMessage(() => ({
-    title: buildIndexShareTitle(),
+    title: buildIndexShareTitle(selected),
     path: '/pages/index/index',
+    imageUrl: shareMatch ? dishImageMap[shareMatch.recipe.image] : undefined,
+  }));
+
+  useShareTimeline(() => ({
+    title: buildIndexShareTitle(selected),
+    query: '',
+    imageUrl: shareMatch ? dishImageMap[shareMatch.recipe.image] : undefined,
   }));
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
@@ -65,6 +125,17 @@ function Index() {
     selectedRef.current = next;
     setSelected(next);
     saveSelected(next);
+    setFridge(readFridge());
+  };
+
+  const vibrateLight = () => {
+    // H5 降级：仅小程序端触觉反馈
+    if (process.env.TARO_ENV !== 'weapp') return;
+    try {
+      Taro.vibrateShort({ type: 'light' });
+    } catch {
+      // 部分环境不支持，忽略
+    }
   };
 
   const toggleIngredient = (ingredientId: string) => {
@@ -73,6 +144,7 @@ function Index() {
       ? base.filter((id) => id !== ingredientId)
       : [...base, ingredientId];
     updateSelected(next);
+    vibrateLight();
   };
 
   const clearAll = () => {
@@ -80,9 +152,59 @@ function Index() {
   };
 
   const goResult = () => {
+    if (selectedRef.current.length === 0) return;
     if (!allowTap('index-go-result')) return;
     Taro.navigateTo({ url: '/pages/result/index' }).catch(() => {
       releaseTap('index-go-result');
+      Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
+    });
+  };
+
+  const goDishSearch = () => {
+    if (!allowTap('index-go-dish-search')) return;
+    Taro.navigateTo({ url: '/pages/result/index?mode=discover&focus=dish' }).catch(() => {
+      releaseTap('index-go-dish-search');
+      Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
+    });
+  };
+
+  const expiringItems = useMemo(() => getExpiringFridgeItems(fridge), [fridge]);
+  const expiredItems = useMemo(
+    () => fridge.filter((item) => getFridgeStatus(item) === 'expired'),
+    [fridge],
+  );
+  const reminderItem = expiringItems[0];
+  const reminderRecipe = useMemo(
+    () => (reminderItem ? recommend([reminderItem.ingredientId])[0]?.recipe : undefined),
+    [reminderItem],
+  );
+  const editingItem = fridge.find((item) => item.ingredientId === editingFridgeId);
+
+  const openDateEditor = (item: FridgeItem) => {
+    setEditingFridgeId(item.ingredientId);
+    setDraftDates({ addedAt: item.addedAt, expiresAt: item.expiresAt });
+  };
+
+  const saveDates = () => {
+    if (!editingFridgeId) return;
+    if (!isValidFridgeDates(draftDates.addedAt, draftDates.expiresAt)) {
+      Taro.showToast({ title: '到期日不能早于购入日', icon: 'none' });
+      return;
+    }
+    updateFridgeItem(editingFridgeId, {
+      addedAt: startOfDay(draftDates.addedAt),
+      expiresAt: draftDates.expiresAt ? startOfDay(draftDates.expiresAt) : undefined,
+    });
+    setFridge(readFridge());
+    setEditingFridgeId(null);
+    show('食材日期已保存');
+  };
+
+  const goExpiringResult = () => {
+    const ids = expiringItems.map((item) => item.ingredientId).join(',');
+    if (!ids || !allowTap('index-go-expiring')) return;
+    Taro.navigateTo({ url: `/pages/result/index?priority=${ids}` }).catch(() => {
+      releaseTap('index-go-expiring');
       Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
     });
   };
@@ -100,33 +222,36 @@ function Index() {
         hoverClass={active ? 'press-chip-active' : 'press-chip'}
         onClick={() => toggleIngredient(item.id)}
       >
-        <Text className='ing-item__name'>{item.name}</Text>
-        {showCategory ? (
-          <Text className='ing-item__cat'>
-            {aliasHit
-              ? `别名：${aliasHit}`
-              : categoryMeta.find((meta) => meta.key === item.category)?.label}
-          </Text>
-        ) : null}
-        {active ? (
-          <View className='ing-item__check'>
-            <View className='ing-item__check-mark' />
-          </View>
-        ) : null}
+        <View className='ing-item__main'>
+          <Text className='ing-item__name'>{item.name}</Text>
+          {showCategory ? (
+            <Text className='ing-item__cat'>
+              {aliasHit
+                ? `别名：${aliasHit}`
+                : categoryMeta.find((meta) => meta.key === item.category)?.label}
+            </Text>
+          ) : null}
+        </View>
+        {active ? <View className='ing-item__check' /> : null}
       </View>
     );
   };
 
   return (
     <View className='page-shell index-page'>
+      {/* 毛玻璃吸顶栏：大标题收缩后出现 */}
+      <View className={`nav-glass ${collapsed ? 'nav-glass--show' : ''}`}>
+        <Text className='nav-glass__title'>这菜能做吗</Text>
+        <Text className='nav-glass__count'>已选 {selected.length} 种</Text>
+      </View>
+
       <View className='hero'>
-        <View className='hero__badge'>
-          <Text>先看手头有什么</Text>
-        </View>
-        <Text className='hero__title'>这菜能做吗</Text>
+        <Text className={`hero__title ${collapsed ? 'hero__title--collapsed' : ''}`}>
+          这菜能做吗
+        </Text>
         <Text className='hero__subtitle'>勾选日常食材，立刻告诉你今天能做什么菜</Text>
 
-        <View className='search'>
+        <View className={`search ${searchFocused ? 'search--focus' : ''}`}>
           <View className='search__icon' />
           <Input
             className='search__input'
@@ -135,6 +260,8 @@ function Index() {
             placeholderClass='search__placeholder'
             confirmType='search'
             onInput={(event) => setKeyword(event.detail.value)}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
           />
           {keyword ? (
             <View className='search__clear' hoverClass='press-text' onClick={() => setKeyword('')}>
@@ -142,35 +269,79 @@ function Index() {
             </View>
           ) : null}
         </View>
+        <View className='search-dish-entry' hoverClass='press-text' onClick={goDishSearch}>
+          <Text>按菜名搜菜谱</Text>
+          <Text className='search-dish-entry__arrow'>›</Text>
+        </View>
       </View>
+
+      {reminderItem ? (
+        <View className='expiry-banner' hoverClass='press-card' onClick={goExpiringResult}>
+          <View className='expiry-banner__main'>
+            <Text className='expiry-banner__title'>
+              {ingredientMap[reminderItem.ingredientId]?.name}
+              {expiringItems.length > 1 ? ` 等 ${expiringItems.length} 样` : ''}
+              {getExpiryText(reminderItem)}
+            </Text>
+            <Text className='expiry-banner__desc'>
+              {reminderRecipe ? `优先做${reminderRecipe.name}` : '优先消耗这些食材'}
+            </Text>
+          </View>
+          <Text className='expiry-banner__arrow'>›</Text>
+        </View>
+      ) : expiredItems.length > 0 ? (
+        <View className='expiry-banner expiry-banner--expired'>
+          <Text className='expiry-banner__title'>
+            {ingredientMap[expiredItems[0].ingredientId]?.name}
+            {expiredItems.length > 1 ? ` 等 ${expiredItems.length} 样` : ''}已过期，建议先移除
+          </Text>
+        </View>
+      ) : null}
 
       {selected.length > 0 ? (
         <View className='selected-bar'>
           <View className='selected-bar__head'>
-            <Text className='selected-bar__title'>已选 {selected.length} 种</Text>
+            <Text className='selected-bar__title'>我的冰箱 · {selected.length} 种</Text>
             <View className='selected-bar__clear' hoverClass='press-text' onClick={clearAll}>
               <Text>一键清空</Text>
             </View>
           </View>
           <ScrollView scrollX className='selected-bar__scroll' showScrollbar={false}>
             <View className='selected-bar__list'>
-              {selected.map((id) => (
-                <View
-                  key={id}
-                  className='selected-chip'
-                  hoverClass='press-chip-active'
-                  onClick={() => toggleIngredient(id)}
-                >
-                  <Text className='selected-chip__name'>{ingredientMap[id]?.name ?? id}</Text>
-                  <Text className='selected-chip__x'>×</Text>
-                </View>
-              ))}
+              {fridge.map((item) => {
+                const status = getFridgeStatus(item);
+                return (
+                  <View key={item.ingredientId} className={`selected-chip selected-chip--${status}`}>
+                    <View
+                      className='selected-chip__edit'
+                      hoverClass='press-text'
+                      onClick={() => openDateEditor(item)}
+                    >
+                      <Text className='selected-chip__name'>
+                        {ingredientMap[item.ingredientId]?.name ?? item.ingredientId}
+                      </Text>
+                      {item.expiresAt ? (
+                        <Text className='selected-chip__date'>{getExpiryText(item)}</Text>
+                      ) : (
+                        <Text className='selected-chip__date'>添加日期</Text>
+                      )}
+                    </View>
+                    <View
+                      className='selected-chip__x'
+                      hoverClass='press-text'
+                      onClick={() => toggleIngredient(item.ingredientId)}
+                    >
+                      <Text>×</Text>
+                    </View>
+                  </View>
+                );
+              })}
             </View>
           </ScrollView>
         </View>
       ) : (
         <View className='selected-empty'>
-          <Text>还没选食材，从下面勾几样吧</Text>
+          <Text>冰箱还是空的，从下面勾几样吧</Text>
         </View>
       )}
 
@@ -204,13 +375,18 @@ function Index() {
             <Text className='section-head__title'>按分类挑选</Text>
             <Text className='section-head__extra'>共 {categoryIngredients.length} 种</Text>
           </View>
+          {/* iOS Segmented Control：灰胶囊容器内滑动白色滑块（等宽 140rpx/项） */}
           <ScrollView scrollX className='cat-scroll' showScrollbar={false}>
             <View className='cat-list'>
+              <View
+                className='cat-thumb'
+                style={{ transform: `translateX(${categoryMeta.findIndex((m) => m.key === activeCategory) * 100}%)` }}
+              />
               {categoryMeta.map((meta) => (
                 <View
                   key={meta.key}
                   className={`cat-tab ${activeCategory === meta.key ? 'cat-tab--active' : ''}`}
-                  hoverClass={activeCategory === meta.key ? 'press-chip-active' : 'press-chip'}
+                  hoverClass='press-text'
                   onClick={() => setActiveCategory(meta.key)}
                 >
                   <Text>{meta.label}</Text>
@@ -240,6 +416,7 @@ function Index() {
           ) : (
             <>
               <EmptyState
+                icon='search'
                 title={`没有找到「${trimmedKeyword}」`}
                 description={
                   searchSuggestions.length > 0
@@ -278,23 +455,80 @@ function Index() {
         菜谱仅供参考，请确保食材新鲜并彻底加热
       </View>
 
+      {editingItem ? (
+        <View className='fridge-editor'>
+          <View className='fridge-editor__mask' onClick={() => setEditingFridgeId(null)} />
+          <View className='fridge-editor__panel'>
+            <View className='fridge-editor__head'>
+              <Text>{ingredientMap[editingItem.ingredientId]?.name}的日期</Text>
+              <View className='fridge-editor__cancel' hoverClass='press-text' onClick={() => setEditingFridgeId(null)}>
+                <Text>取消</Text>
+              </View>
+            </View>
+            <Picker
+              mode='date'
+              value={toDateInput(draftDates.addedAt)}
+              onChange={(event) =>
+                setDraftDates((previous) => ({
+                  ...previous,
+                  addedAt: fromDateInput(String(event.detail.value)),
+                }))
+              }
+            >
+              <View className='fridge-editor__field'>
+                <Text>购入日期</Text>
+                <Text className='fridge-editor__value'>{formatFridgeDate(draftDates.addedAt)}</Text>
+              </View>
+            </Picker>
+            <Picker
+              mode='date'
+              value={toDateInput(draftDates.expiresAt ?? draftDates.addedAt)}
+              onChange={(event) =>
+                setDraftDates((previous) => ({
+                  ...previous,
+                  expiresAt: fromDateInput(String(event.detail.value)),
+                }))
+              }
+            >
+              <View className='fridge-editor__field'>
+                <Text>到期日期（可选）</Text>
+                <Text className='fridge-editor__value'>
+                  {draftDates.expiresAt ? formatFridgeDate(draftDates.expiresAt) : '点击选择'}
+                </Text>
+              </View>
+            </Picker>
+            <View
+              className='fridge-editor__clear'
+              hoverClass='press-text'
+              onClick={() => setDraftDates((previous) => ({ ...previous, expiresAt: undefined }))}
+            >
+              <Text>清除到期日</Text>
+            </View>
+            <View className='fridge-editor__save' hoverClass='press-button' onClick={saveDates}>
+              <Text>保存</Text>
+            </View>
+          </View>
+        </View>
+      ) : null}
+
+      {/* Liquid Glass 悬浮 CTA：已选 0 时按钮降饱和禁点 */}
       <View className='cta-bar'>
         <View className='cta-bar__inner'>
-          {selected.length > 0 ? (
-            <>
-              <View className='cta-bar__summary'>
-                <Text className='cta-bar__count'>{selected.length}</Text>
-                <Text className='cta-bar__unit'>种食材已选</Text>
-              </View>
-              <View className='cta-button' hoverClass='press-button' onClick={goResult}>
-                <Text>看看能做什么</Text>
-              </View>
-            </>
-          ) : (
-            <Text className='cta-bar__hint'>先勾选几样手头食材，就能看到能做的菜</Text>
-          )}
+          <View className='cta-bar__summary'>
+            <Text className='cta-bar__count'>{selected.length}</Text>
+            <Text className='cta-bar__unit'>种食材已选</Text>
+          </View>
+          <View
+            className={`cta-button ${selected.length === 0 ? 'cta-button--disabled' : ''}`}
+            hoverClass={selected.length === 0 ? '' : 'press-button'}
+            onClick={goResult}
+          >
+            <Text>看看能做什么</Text>
+          </View>
         </View>
       </View>
+
+      <LightToast message={toast} visible={!!toast} />
     </View>
   );
 }

@@ -1,4 +1,5 @@
 import { Recipe, RecipeIngredient } from '../data/types';
+import type { TasteProfile } from '../data/profile';
 import { recipes } from '../data/recipes';
 import {
   ingredientMap,
@@ -18,6 +19,8 @@ export interface RecipeMatch {
   missingMain: number;
   missingAux: number;
   status: MatchStatus;
+  /** 个性化推荐时标记忌口命中，只降权不隐藏 */
+  avoided?: boolean;
 }
 
 export const statusMeta: Record<
@@ -137,11 +140,76 @@ export function splitIngredients(recipe: Recipe, selectedIds: string[]): Ingredi
   return analyzeRecipe(recipe, selectedIds).groups;
 }
 
+const SPICE_TAG_LEVELS: Record<string, 1 | 2 | 3> = {
+  微辣: 1,
+  酸甜微辣: 1,
+  香辣: 2,
+  酸辣: 2,
+  鲜辣: 2,
+  麻辣: 3,
+};
+
+export function getRecipeSpiceLevel(recipe: Recipe): 0 | 1 | 2 | 3 {
+  return recipe.tags.reduce<0 | 1 | 2 | 3>((level, tag) => {
+    const tagLevel = SPICE_TAG_LEVELS[tag] ?? 0;
+    return Math.max(level, tagLevel) as 0 | 1 | 2 | 3;
+  }, 0);
+}
+
+export function getAvoidedIngredients(recipe: Recipe, profile: TasteProfile): RecipeIngredient[] {
+  const avoidIds = new Set(normalizeIngredientIds(profile.avoidIngredientIds));
+  const avoidCategories = new Set(profile.avoidCategories);
+  if (avoidIds.size === 0 && avoidCategories.size === 0) return [];
+  return recipe.ingredients.filter((item) => {
+    const ingredientId = resolveIngredientId(item.ingredientId) ?? item.ingredientId;
+    if (avoidIds.has(ingredientId)) return true;
+    const category = ingredientMap[ingredientId]?.category;
+    return category ? avoidCategories.has(category) : false;
+  });
+}
+
+/** 分数越高越符合档案；只影响同匹配层级内的排序，不隐藏菜谱 */
+export function scoreRecipePreference(recipe: Recipe, profile: TasteProfile): number {
+  let score = 0;
+  if (getAvoidedIngredients(recipe, profile).length > 0) score -= 100;
+  const spiceLevel = getRecipeSpiceLevel(recipe);
+  if (profile.spice === 0 && spiceLevel > 0) score -= spiceLevel * 20;
+  else if (spiceLevel > 0) score -= Math.abs(spiceLevel - profile.spice) * 8;
+  else if (profile.spice === 3) score -= 4;
+
+  const skillTarget = profile.skill === 'beginner' ? 1 : profile.skill === 'master' ? 3 : 2;
+  score -= Math.abs(recipe.difficulty - skillTarget) * 3;
+
+  const goalTags: Record<TasteProfile['goal'], string[]> = {
+    none: [],
+    lowFat: ['低脂', '少油', '清淡', '清爽'],
+    muscle: ['高蛋白'],
+    light: ['清淡', '少油', '清爽'],
+  };
+  if (goalTags[profile.goal].some((tag) => recipe.tags.includes(tag))) score += 6;
+  return score;
+}
+
+function getPriorityScore(recipe: Recipe, prioritizeIds: string[], avoided: boolean): number {
+  if (avoided || prioritizeIds.length === 0) return 0;
+  const priorities = new Set(normalizeIngredientIds(prioritizeIds));
+  const hits = recipe.ingredients.filter(
+    (item) =>
+      item.isMain && priorities.has(resolveIngredientId(item.ingredientId) ?? item.ingredientId),
+  ).length;
+  return hits > 0 ? 1000 + hits : 0;
+}
+
 /**
  * 纯本地同步计算，同输入必定同输出：
- * 主料覆盖率降序 → 缺失食材数升序 → 耗时升序 → id 升序
+ * 临期主料优先（忌口除外）→ 口味适配 → 主料覆盖率 → 缺失数 → 耗时 → id。
+ * 不传 profile / prioritizeIds 时与旧版结果完全一致。
  */
-export function recommend(selectedIds: string[]): RecipeMatch[] {
+export function recommend(
+  selectedIds: string[],
+  profile?: TasteProfile,
+  prioritizeIds: string[] = [],
+): RecipeMatch[] {
   const normalized = normalizeIngredientIds(selectedIds);
   if (normalized.length === 0) {
     return [];
@@ -149,7 +217,20 @@ export function recommend(selectedIds: string[]): RecipeMatch[] {
   return recipes
     .map((recipe) => matchRecipe(recipe, normalized))
     .filter((item) => item.matchedMain > 0)
+    .map((item) => ({
+      ...item,
+      avoided: profile ? getAvoidedIngredients(item.recipe, profile).length > 0 : false,
+    }))
     .sort((a, b) => {
+      if (profile) {
+        const priorityDiff =
+          getPriorityScore(b.recipe, prioritizeIds, Boolean(b.avoided)) -
+          getPriorityScore(a.recipe, prioritizeIds, Boolean(a.avoided));
+        if (priorityDiff !== 0) return priorityDiff;
+        const preferenceDiff =
+          scoreRecipePreference(b.recipe, profile) - scoreRecipePreference(a.recipe, profile);
+        if (preferenceDiff !== 0) return preferenceDiff;
+      }
       const coverageDiff = b.matchedMain * a.mainCount - a.matchedMain * b.mainCount;
       if (coverageDiff !== 0) return coverageDiff;
       if (a.missing.length !== b.missing.length) {

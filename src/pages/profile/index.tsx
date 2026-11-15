@@ -1,0 +1,206 @@
+import { useMemo, useState } from 'react';
+import { View, Text, Input } from '@tarojs/components';
+import { ingredientMap } from '../../data/ingredients';
+import {
+  DEFAULT_PROFILE,
+  goalOptions,
+  skillOptions,
+  spiceOptions,
+  type TasteProfile,
+} from '../../data/profile';
+import { readProfile, saveProfile } from '../../utils/profile';
+import { searchIngredients } from '../../utils/search';
+import LightToast, { useLightToast } from '../../components/LightToast';
+import { withErrorBoundary } from '../../components/ErrorBoundary';
+import './index.scss';
+
+const AVOID_PRESETS: { key: string; label: string; ids: string[] }[] = [
+  { key: 'cilantro', label: '香菜', ids: ['v_cilantro'] },
+  { key: 'scallion', label: '小葱', ids: ['c_scallion'] },
+  { key: 'garlic', label: '大蒜', ids: ['c_garlic'] },
+  { key: 'celery', label: '芹菜', ids: ['v_celery'] },
+  { key: 'chive', label: '韭菜', ids: ['v_chive'] },
+  {
+    key: 'pork',
+    label: '猪肉',
+    ids: ['m_pork_belly', 'm_pork_lean', 'm_minced_pork', 'm_pork_rib', 'm_pork_hock', 'm_meatball'],
+  },
+];
+
+function Profile() {
+  const [profile, setProfile] = useState<TasteProfile>(readProfile);
+  const [keyword, setKeyword] = useState('');
+  const { toast, show } = useLightToast();
+  const searchResults = useMemo(() => searchIngredients(keyword).slice(0, 6), [keyword]);
+  const avoidSeafood = profile.avoidCategories.includes('seafood');
+
+  const update = (patch: Partial<TasteProfile>) => {
+    setProfile((previous) => ({ ...previous, ...patch }));
+  };
+
+  const toggleAvoidIds = (ids: string[]) => {
+    const allSelected = ids.every((id) => profile.avoidIngredientIds.includes(id));
+    const next = allSelected
+      ? profile.avoidIngredientIds.filter((id) => !ids.includes(id))
+      : [...new Set([...profile.avoidIngredientIds, ...ids])];
+    update({ avoidIngredientIds: next });
+  };
+
+  const toggleOne = (id: string) => {
+    update({
+      avoidIngredientIds: profile.avoidIngredientIds.includes(id)
+        ? profile.avoidIngredientIds.filter((item) => item !== id)
+        : [...profile.avoidIngredientIds, id],
+    });
+    if (!profile.avoidIngredientIds.includes(id)) setKeyword('');
+  };
+
+  return (
+    <View className='page-shell profile-page'>
+      <View className='profile-hero'>
+        <Text className='profile-hero__title'>口味档案</Text>
+        <Text className='profile-hero__desc'>只影响推荐顺序，不会把菜谱直接隐藏</Text>
+      </View>
+
+      <View className='profile-section'>
+        <Text className='profile-section__title'>辣度偏好</Text>
+        <View className='profile-section__card profile-options'>
+          {spiceOptions.map((option) => (
+            <View
+              key={`spice-${option.value}`}
+              className={`profile-option ${profile.spice === option.value ? 'profile-option--active' : ''}`}
+              hoverClass='press-chip'
+              onClick={() => update({ spice: option.value })}
+            >
+              <Text>{option.label}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      <View className='profile-section'>
+        <Text className='profile-section__title'>忌口清单</Text>
+        <View className='profile-section__card'>
+          <View className='profile-options'>
+            {AVOID_PRESETS.map((preset) => {
+              const active = preset.ids.every((id) => profile.avoidIngredientIds.includes(id));
+              return (
+                <View
+                  key={preset.key}
+                  className={`profile-option ${active ? 'profile-option--active' : ''}`}
+                  hoverClass='press-chip'
+                  onClick={() => toggleAvoidIds(preset.ids)}
+                >
+                  <Text>{preset.label}</Text>
+                </View>
+              );
+            })}
+            <View
+              className={`profile-option ${avoidSeafood ? 'profile-option--active' : ''}`}
+              hoverClass='press-chip'
+              onClick={() =>
+                update({
+                  avoidCategories: avoidSeafood
+                    ? profile.avoidCategories.filter((item) => item !== 'seafood')
+                    : [...profile.avoidCategories, 'seafood'],
+                })
+              }
+            >
+              <Text>海鲜</Text>
+            </View>
+          </View>
+
+          <View className='avoid-search'>
+            <Input
+              className='avoid-search__input'
+              value={keyword}
+              placeholder='搜索更多忌口食材'
+              placeholderClass='avoid-search__placeholder'
+              onInput={(event) => setKeyword(event.detail.value)}
+            />
+          </View>
+          {keyword.trim() ? (
+            <View className='avoid-results'>
+              {searchResults.map((item) => (
+                <View
+                  className={`profile-option ${profile.avoidIngredientIds.includes(item.id) ? 'profile-option--active' : ''}`}
+                  key={item.id}
+                  hoverClass='press-chip'
+                  onClick={() => toggleOne(item.id)}
+                >
+                  <Text>{item.name}</Text>
+                </View>
+              ))}
+              {searchResults.length === 0 ? <Text className='avoid-results__empty'>没有找到这种食材</Text> : null}
+            </View>
+          ) : null}
+
+          {profile.avoidIngredientIds.length > 0 ? (
+            <View className='avoid-selected'>
+              <Text className='avoid-selected__label'>已选 {profile.avoidIngredientIds.length} 项</Text>
+              <View className='profile-options'>
+                {profile.avoidIngredientIds.map((id) => (
+                  <View className='avoid-selected__chip' key={id} hoverClass='press-text' onClick={() => toggleOne(id)}>
+                    <Text>{ingredientMap[id]?.name ?? id} ×</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          ) : null}
+        </View>
+      </View>
+
+      <View className='profile-section'>
+        <Text className='profile-section__title'>烹饪水平</Text>
+        <View className='profile-section__card profile-options'>
+          {skillOptions.map((option) => (
+            <View
+              key={option.value}
+              className={`profile-option ${profile.skill === option.value ? 'profile-option--active' : ''}`}
+              hoverClass='press-chip'
+              onClick={() => update({ skill: option.value })}
+            >
+              <Text>{option.label}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      <View className='profile-section'>
+        <Text className='profile-section__title'>饮食目标</Text>
+        <View className='profile-section__card profile-options'>
+          {goalOptions.map((option) => (
+            <View
+              key={option.value}
+              className={`profile-option ${profile.goal === option.value ? 'profile-option--active' : ''}`}
+              hoverClass='press-chip'
+              onClick={() => update({ goal: option.value })}
+            >
+              <Text>{option.label}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      <View className='profile-reset' hoverClass='press-text' onClick={() => setProfile({ ...DEFAULT_PROFILE })}>
+        <Text>恢复默认</Text>
+      </View>
+
+      <View className='profile-savebar'>
+        <View
+          className='profile-savebar__button'
+          hoverClass='press-button'
+          onClick={() => {
+            saveProfile(profile);
+            show('口味档案已保存，推荐顺序已更新');
+          }}
+        >
+          <Text>保存口味档案</Text>
+        </View>
+      </View>
+      <LightToast message={toast} visible={!!toast} />
+    </View>
+  );
+}
+
+export default withErrorBoundary(Profile);

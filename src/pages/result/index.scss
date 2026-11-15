@@ -4,98 +4,193 @@
   padding-bottom: $page-bottom-plain;
 }
 
+// 简洁标题区（无渐变装饰）
 .result-hero {
-  padding: 0 32rpx 8rpx;
-  background: linear-gradient(160deg, $c-hero-start 0%, $c-bg 78%);
+  padding: 0 $page-margin $space-2;
 }
 
 .result-hero__nav {
   display: flex;
   align-items: center;
+  justify-content: space-between;
 }
 
 .result-hero__back {
   display: flex;
   align-items: center;
   min-height: 88rpx;
-  padding-right: 24rpx;
-  font-size: $font-small;
-  color: $c-text-secondary;
-  transition: opacity $dur-fast $ease-out;
+  padding-right: $space-3;
+  font-size: $font-subhead;
+  color: var(--c-text-2);
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
 }
 
 .result-hero__back-text {
-  margin-left: $sp-3;
+  margin-left: $space-1;
+}
+
+.result-hero__shopping {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 88rpx;
+  padding-left: $space-3;
+  font-size: $font-subhead;
+  color: var(--c-accent-text);
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
 }
 
 .result-hero__title {
   display: block;
-  font-size: 40rpx;
+  font-size: $font-title-1;
   font-weight: 700;
-  color: $c-text;
+  color: var(--c-text);
+  line-height: $lh-title;
 }
 
 .result-hero__summary {
   display: block;
-  margin-top: 8rpx;
-  font-size: $font-small;
-  color: $c-text-secondary;
+  margin-top: $space-1;
+  font-size: $font-footnote;
+  color: var(--c-text-2);
   line-height: 1.5;
+
+  @include tnum;
 }
 
-.status-scroll {
-  width: 100%;
-  white-space: nowrap;
-  padding: 8rpx 32rpx 0;
-  box-sizing: border-box;
-}
-
-.status-list {
-  display: inline-flex;
-}
-
-.status-tab {
-  display: inline-flex;
-  align-items: center;
-  height: 88rpx;
-  padding: 0 28rpx;
-  margin-right: 16rpx;
-  border-radius: $radius-pill;
-  background: $c-surface;
-  border: 2rpx solid $c-border;
-  font-size: $font-small;
-  color: $c-text-secondary;
-  flex-shrink: 0;
-  box-sizing: border-box;
-  transition: background-color $dur-fast $ease-out, border-color $dur-fast $ease-out,
-    color $dur-fast $ease-out;
-}
-
-.status-tab--active {
-  background: $c-text;
-  border-color: $c-text;
-  color: $c-on-primary;
-  font-weight: 600;
-}
-
-.status-tab__count {
-  margin-left: 8rpx;
-  font-size: $font-tiny;
-  opacity: 0.72;
-}
-
+// 吸顶毛玻璃条：fallback: rgba 底已保证可读性
 .filter-sticky {
   position: sticky;
   top: 0;
   z-index: $z-sticky;
-  background: $c-bg;
-  padding-bottom: 8rpx;
+
+  @include glass;
+
+  border-bottom: 1rpx solid var(--c-separator);
+  padding: $space-2 0;
+}
+
+// 菜名搜索
+.result-search {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  height: 88rpx;
+  margin: 0 $page-margin $space-2;
+  padding: 0 $space-3;
+  border-radius: 16rpx;
+  background: var(--c-field);
+}
+
+.result-search__input {
+  flex: 1;
+  min-width: 0;
+  height: 88rpx;
+  font-size: $font-body;
+  color: var(--c-text);
+}
+
+.result-search__placeholder {
+  color: var(--c-text-3);
+}
+
+.result-search__clear {
+  min-height: 88rpx;
+  display: flex;
+  align-items: center;
+  padding-left: $space-2;
+  font-size: $font-footnote;
+  color: var(--c-accent-text);
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.taste-scroll {
+  width: 100%;
+  padding: $space-2 $page-margin 0;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
+.taste-list {
+  display: inline-flex;
+  align-items: center;
+}
+
+.discovery-refresh {
+  min-height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-accent-text);
+  font-size: $font-callout;
+  font-weight: 600;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+// iOS Segmented Control：浅灰胶囊容器 + 滑动白色滑块
+.segmented {
+  position: relative;
+  display: flex;
+  margin: 0 $page-margin;
+  padding: 6rpx 0;
+  background: var(--c-surface-2);
+  border-radius: $radius-pill;
+}
+
+.segmented__thumb {
+  position: absolute;
+  top: 6rpx;
+  bottom: 6rpx;
+  left: 0;
+  width: 25%;
+  background: var(--c-surface);
+  border-radius: $radius-pill;
+  box-shadow: $shadow-card;
+  transition: transform $duration-base $ease-smooth;
+}
+
+.segmented__item {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6rpx;
+  height: 72rpx;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.segmented__label {
+  font-size: $font-caption;
+  color: var(--c-text-2);
+  white-space: nowrap;
+}
+
+.segmented__item--active .segmented__label {
+  color: var(--c-text);
+  font-weight: 600;
+}
+
+.segmented__count {
+  padding: 0 8rpx;
+  border-radius: $radius-pill;
+  background: var(--c-surface);
+  font-size: $font-caption;
+  color: var(--c-text-2);
+
+  @include tnum;
+}
+
+.segmented__item--active .segmented__count {
+  background: var(--c-surface-2);
+  color: var(--c-accent-text);
 }
 
 .filter-row {
   display: flex;
   align-items: center;
-  padding: $sp-2 $sp-8 0;
+  padding: $space-2 $page-margin 0;
 }
 
 .filter-scroll {
@@ -111,38 +206,38 @@
 
 .filter-group {
   flex-shrink: 0;
-  margin: 0 8rpx 0 4rpx;
-  font-size: $font-tiny;
-  color: $c-text-muted;
+  margin: 0 $space-1 0 4rpx;
+  font-size: $font-caption;
+  color: var(--c-text-2);
 }
 
 .filter-gap {
   flex-shrink: 0;
-  width: 20rpx;
+  width: $space-3;
 }
 
+// 白底无边框 chips + 柔阴影
 .filter-option {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   height: 88rpx;
-  padding: 0 22rpx;
-  margin-right: 10rpx;
-  border-radius: $radius-sm;
-  background: $c-surface;
-  border: 2rpx solid $c-border;
-  font-size: $font-tiny;
-  color: $c-text-secondary;
+  padding: 0 $space-3;
+  margin-right: $space-2;
+  border-radius: $radius-pill;
+  background: var(--c-surface);
+  box-shadow: $shadow-card;
+  font-size: $font-footnote;
+  color: var(--c-text-2);
   flex-shrink: 0;
   box-sizing: border-box;
-  transition: background-color $dur-fast $ease-out, border-color $dur-fast $ease-out,
-    color $dur-fast $ease-out;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth,
+    background-color $duration-fast $ease-smooth, color $duration-fast $ease-smooth;
 }
 
 .filter-option--active {
-  background: $c-primary-soft;
-  border-color: $c-primary;
-  color: $c-primary-on-soft;
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
   font-weight: 600;
 }
 
@@ -152,22 +247,22 @@
   justify-content: center;
   min-width: 88rpx;
   height: 88rpx;
-  margin-left: 12rpx;
-  padding: 0 16rpx;
-  font-size: $font-small;
-  color: $c-primary-text;
+  margin-left: $space-2;
+  padding: 0 $space-2;
+  font-size: $font-subhead;
+  color: var(--c-accent-text);
   flex-shrink: 0;
   box-sizing: border-box;
-  transition: opacity $dur-fast $ease-out;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
 }
 
 .result-list {
-  padding: 8rpx 32rpx 0;
+  padding: $space-1 $page-margin 0;
 }
 
 .list-footer {
-  padding: 24rpx 0 8rpx;
+  padding: $space-3 0 $space-1;
   text-align: center;
-  font-size: $font-tiny;
-  color: $c-text-muted;
+  font-size: $font-caption;
+  color: var(--c-text-2);
 }

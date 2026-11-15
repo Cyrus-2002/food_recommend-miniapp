@@ -1,0 +1,231 @@
+@use '../../styles/tokens.scss' as *;
+
+.login-page {
+  padding-bottom: $page-bottom-plain;
+}
+
+.login-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: $space-5 $page-margin $space-4;
+  text-align: center;
+}
+
+.login-hero__avatar {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
+  font-size: 64rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-hero__avatar-image {
+  width: 160rpx;
+  height: 160rpx;
+  display: block;
+}
+
+.login-hero__title {
+  margin-top: $space-3;
+  font-size: $font-title-1;
+  font-weight: 700;
+  color: var(--c-text);
+  line-height: $lh-title;
+}
+
+.login-hero__desc {
+  margin-top: $space-2;
+  font-size: $font-subhead;
+  color: var(--c-text-2);
+  line-height: $lh-body;
+}
+
+.login-notice {
+  margin: 0 $page-margin $space-3;
+  padding: $space-3;
+  border-radius: $radius-card;
+  background: var(--c-amber-soft);
+}
+
+.login-notice__title {
+  display: block;
+  font-size: $font-callout;
+  font-weight: 600;
+  color: var(--c-amber-text);
+}
+
+.login-notice__desc {
+  display: block;
+  margin-top: $space-1;
+  font-size: $font-footnote;
+  color: var(--c-text-2);
+  line-height: $lh-body;
+}
+
+.login-card {
+  margin: 0 $page-margin $space-3;
+  padding: $space-4;
+  border-radius: $radius-card;
+  background: var(--c-surface);
+  box-shadow: $shadow-card;
+}
+
+.login-card__title {
+  display: block;
+  margin-bottom: $space-3;
+  font-size: $font-title-3;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.login-card__meta {
+  display: block;
+  font-size: $font-footnote;
+  color: var(--c-text-2);
+
+  @include tnum;
+}
+
+.login-card__hint {
+  display: block;
+  margin-top: $space-3;
+  font-size: $font-caption;
+  color: var(--c-text-2);
+  line-height: $lh-body;
+}
+
+.login-primary {
+  height: 96rpx;
+  border-radius: $radius-pill;
+  background: var(--c-accent-solid);
+  color: var(--c-on-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-body;
+  font-weight: 600;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.login-primary--disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.login-features {
+  display: flex;
+  gap: $space-2;
+  padding: 0 $page-margin;
+}
+
+.login-feature {
+  flex: 1;
+  padding: $space-3;
+  border-radius: $radius-card;
+  background: var(--c-surface);
+  box-shadow: $shadow-card;
+}
+
+.login-feature__title {
+  display: block;
+  font-size: $font-callout;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.login-feature__desc {
+  display: block;
+  margin-top: $space-1;
+  font-size: $font-caption;
+  color: var(--c-text-2);
+  line-height: $lh-body;
+}
+
+// Button 复位为描边胶囊
+.login-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 88rpx;
+  margin: 0 0 $space-3;
+  padding: 0;
+  border: 2rpx solid var(--c-accent);
+  border-radius: $radius-pill;
+  background: transparent;
+  color: var(--c-accent-text);
+  font-size: $font-callout;
+  font-weight: 600;
+  line-height: 1;
+  box-sizing: border-box;
+
+  &::after {
+    border: none;
+  }
+}
+
+.login-field {
+  display: flex;
+  align-items: center;
+  min-height: 88rpx;
+  margin-bottom: $space-3;
+  padding: 0 $space-3;
+  border-radius: 16rpx;
+  background: var(--c-field);
+}
+
+.login-field__label {
+  flex-shrink: 0;
+  margin-right: $space-2;
+  font-size: $font-footnote;
+  color: var(--c-text-2);
+}
+
+.login-field__input {
+  flex: 1;
+  min-width: 0;
+  height: 88rpx;
+  font-size: $font-body;
+  color: var(--c-text);
+}
+
+.login-field__placeholder {
+  color: var(--c-text-3);
+}
+
+.login-sync {
+  display: flex;
+  gap: $space-2;
+  margin-top: $space-3;
+}
+
+.login-sync__item {
+  flex: 1;
+  min-height: 88rpx;
+  border-radius: $radius-pill;
+  background: var(--c-surface-2);
+  color: var(--c-accent-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-callout;
+  font-weight: 600;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.login-logout {
+  min-height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-danger);
+  font-size: $font-callout;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}

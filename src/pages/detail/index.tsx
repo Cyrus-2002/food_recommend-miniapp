@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { View, Text, Image } from '@tarojs/components';
-import Taro, { useRouter, useDidShow, useShareAppMessage } from '@tarojs/taro';
+import { View, Text, Image, Button } from '@tarojs/components';
+import Taro, { useRouter, useDidShow, usePageScroll, useShareAppMessage, useShareTimeline } from '@tarojs/taro';
 import { recipeMap } from '../../data/recipes';
 import { ingredientMap } from '../../data/ingredients';
 import { analyzeRecipe, statusMeta, difficultyLabel } from '../../utils/recommend';
@@ -10,13 +10,17 @@ import { allowTap, releaseTap } from '../../utils/tap';
 import { goBackSafely } from '../../utils/navigation';
 import { buildMissingListText } from '../../utils/clipboard';
 import { buildRecipeShareTitle } from '../../utils/share';
+import { createRecipeShareImage } from '../../utils/shareImage';
 import { dishImageMap } from '../../utils/images';
-import heartOutline from '../../assets/icons/heart-outline.png';
-import heartFilled from '../../assets/icons/heart-filled.png';
+import { addIngredientToShopping, addMissingToShopping } from '../../utils/shopping';
 import EmptyState from '../../components/EmptyState';
+import LightToast, { useLightToast } from '../../components/LightToast';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
 import type { RecipeIngredient } from '../../data/types';
 import './index.scss';
+
+// 头图视差：0.5 倍速位移，cap 防止跑飞
+const HERO_SHIFT_CAP = 150;
 
 function IngredientGroupView({
   title,
@@ -25,6 +29,7 @@ function IngredientGroupView({
   emptyText,
   actionText,
   onAction,
+  onAdd,
 }: {
   title: string;
   items: RecipeIngredient[];
@@ -32,12 +37,12 @@ function IngredientGroupView({
   emptyText?: string;
   actionText?: string;
   onAction?: () => void;
+  onAdd?: (item: RecipeIngredient) => void;
 }) {
   if (items.length === 0 && !emptyText) return null;
   return (
     <View className='ing-group'>
       <View className='ing-group__head'>
-        <View className={`ing-group__dot ing-group__dot--${tone}`} />
         <Text className='ing-group__title'>{title}</Text>
         <Text className='ing-group__count'>{items.length} 样</Text>
         {actionText && onAction ? (
@@ -60,6 +65,13 @@ function IngredientGroupView({
                   </Text>
                 </View>
                 <Text className='ing-row__amount'>{item.amount}</Text>
+                {tone === 'missing' && onAdd ? (
+                  <View className='ing-row__add' hoverClass='press-icon' onClick={() => onAdd(item)}>
+                    <View className='ing-row__add-circle'>
+                      <View className='ing-row__add-icon' />
+                    </View>
+                  </View>
+                ) : null}
               </View>
             );
           })}
@@ -89,11 +101,19 @@ function Detail() {
     recipeId ? isFavorite(recipeId) : false,
   );
   const [heroState, setHeroState] = useState<'loading' | 'loaded' | 'error'>('loading');
+  const [heroShift, setHeroShift] = useState(0);
+  const [shareImage, setShareImage] = useState<string | undefined>(undefined);
+  const { toast, show } = useLightToast();
 
   useDidShow(() => {
     const next = readSelected();
     setSelected((prev) => (sameIdList(prev, next) ? prev : next));
     setFavorited(recipeId ? isFavorite(recipeId) : false);
+  });
+
+  // 头图视差：仅 transform
+  usePageScroll(({ scrollTop }) => {
+    setHeroShift(Math.min(scrollTop * 0.5, HERO_SHIFT_CAP));
   });
 
   useEffect(() => {
@@ -115,13 +135,42 @@ function Detail() {
   const match = analysis?.match ?? null;
   const groups = analysis?.groups ?? null;
 
+  useEffect(() => {
+    let active = true;
+    if (!recipe || !match) return undefined;
+    setShareImage(undefined);
+    createRecipeShareImage({
+      recipeName: recipe.name,
+      matchedMain: match.matchedMain,
+      mainCount: match.mainCount,
+      missingCount: match.missing.length,
+    }).then((path) => {
+      if (active && path) setShareImage(path);
+    });
+    return () => {
+      active = false;
+    };
+  }, [recipe, match]);
+
   useShareAppMessage(() => {
     if (!recipe || !match) {
       return { title: '这菜能做吗', path: '/pages/index/index' };
     }
     return {
-      title: buildRecipeShareTitle(recipe.name, match.status),
+      title: buildRecipeShareTitle(recipe.name, match.status, match.missing.length),
       path: `/pages/detail/index?id=${recipe.id}`,
+      imageUrl: shareImage ?? dishImageMap[recipe.image],
+    };
+  });
+
+  useShareTimeline(() => {
+    if (!recipe || !match) {
+      return { title: '这菜能做吗', query: '' };
+    }
+    return {
+      title: buildRecipeShareTitle(recipe.name, match.status, match.missing.length),
+      query: `id=${recipe.id}`,
+      imageUrl: shareImage ?? dishImageMap[recipe.image],
     };
   });
 
@@ -150,10 +199,7 @@ function Detail() {
     if (!allowTap('detail-toggle-favorite', 400)) return;
     const next = toggleFavorite(recipe.id);
     setFavorited(next);
-    Taro.showToast({
-      title: next ? '已加入收藏' : '已取消收藏',
-      icon: 'none',
-    });
+    show(next ? '已加入收藏' : '已取消收藏');
   };
 
   const onCopyMissing = () => {
@@ -161,10 +207,7 @@ function Detail() {
     if (!allowTap('detail-copy-missing', 400)) return;
     Taro.setClipboardData({ data: buildMissingListText(match.missing) })
       .then(() => {
-        Taro.showToast({
-          title: `已复制 ${match.missing.length} 样食材`,
-          icon: 'none',
-        });
+        show(`已复制 ${match.missing.length} 样食材`);
       })
       .catch(() => {
         releaseTap('detail-copy-missing');
@@ -180,28 +223,72 @@ function Detail() {
     });
   };
 
+  const startCooking = () => {
+    if (!allowTap('detail-start-cooking')) return;
+    Taro.navigateTo({ url: `/pages/cooking/index?id=${recipe.id}` }).catch(() => {
+      releaseTap('detail-start-cooking');
+      Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
+    });
+  };
+
+  const addAllMissing = () => {
+    if (match.missing.length === 0) {
+      show('食材已齐全，无需补菜');
+      return;
+    }
+    addMissingToShopping(recipe.id, selected);
+    Taro.navigateTo({ url: '/pages/shopping/index' }).catch(() => {
+      Taro.showToast({ title: '打开清单失败，请重试', icon: 'none' });
+    });
+  };
+
+  const addOneMissing = (item: RecipeIngredient) => {
+    addIngredientToShopping(item, recipe.id);
+    const name = ingredientMap[item.ingredientId]?.name ?? item.ingredientId;
+    show(`已加入 ${name}`);
+  };
+
   return (
     <View className='page-shell detail-page'>
       <View className={`detail-hero-wrap detail-hero-wrap--${heroState}`}>
-        {heroState === 'error' ? (
-          <View className='detail-hero-fallback'>
-            <Text className='detail-hero-fallback__char'>{recipe.name.slice(0, 1)}</Text>
-            <Text className='detail-hero-fallback__name'>{recipe.name}</Text>
+        <View
+          className='detail-hero-shift'
+          style={{ transform: `translateY(${heroShift}px)` }}
+        >
+          {heroState === 'error' ? (
+            <View className='detail-hero-fallback'>
+              <Text className='detail-hero-fallback__char'>{recipe.name.slice(0, 1)}</Text>
+              <Text className='detail-hero-fallback__name'>{recipe.name}</Text>
+            </View>
+          ) : (
+            <>
+              <View className='detail-hero-skeleton' />
+              <Image
+                className='detail-hero'
+                src={dishImageMap[recipe.image]}
+                mode='aspectFill'
+                onLoad={() => setHeroState('loaded')}
+                onError={() => setHeroState('error')}
+              />
+            </>
+          )}
+        </View>
+        <View className='detail-nav'>
+          <View className='glass-circle' hoverClass='press-icon' onClick={goBack}>
+            <View className='back-arrow' />
           </View>
-        ) : (
-          <>
-            <View className='detail-hero-skeleton' />
-            <Image
-              className='detail-hero'
-              src={dishImageMap[recipe.image]}
-              mode='aspectFill'
-              onLoad={() => setHeroState('loaded')}
-              onError={() => setHeroState('error')}
-            />
-          </>
-        )}
-        <View className='detail-back' hoverClass='press-icon' onClick={goBack}>
-          <View className='back-arrow back-arrow--light' />
+          <View className='detail-nav__right'>
+            <Button className='glass-circle detail-share' openType='share'>
+              <View className='detail-share__icon' />
+            </Button>
+            <View
+              className={`glass-circle detail-fav ${favorited ? 'detail-fav--active' : ''}`}
+              hoverClass='press-icon'
+              onClick={onToggleFavorite}
+            >
+              <View className='detail-fav__icon' />
+            </View>
+          </View>
         </View>
       </View>
       <View className='detail-head'>
@@ -218,7 +305,7 @@ function Detail() {
           <Text className='detail-head__sep'>·</Text>
           <Text>{recipe.steps.length} 个步骤</Text>
         </View>
-        <View className='match-card'>
+        <View className={`match-card match-card--${meta.tone}`}>
           <View className='match-card__row'>
             <Text className='match-card__label'>主料覆盖</Text>
             <Text className='match-card__value'>
@@ -259,6 +346,7 @@ function Detail() {
                 group.key === 'missing' && match.missing.length > 0 ? '复制清单' : undefined
               }
               onAction={group.key === 'missing' ? onCopyMissing : undefined}
+              onAdd={group.key === 'missing' ? addOneMissing : undefined}
             />
           ))}
         </View>
@@ -278,7 +366,10 @@ function Detail() {
               </View>
               <View className='step__body'>
                 <Text className='step__text'>{step.text}</Text>
-                <Text className='step__time'>约 {step.minutes} 分钟</Text>
+                <View className='step__time'>
+                  <View className='step__time-icon' />
+                  <Text>约 {step.minutes} 分钟</Text>
+                </View>
               </View>
             </View>
           ))}
@@ -313,20 +404,25 @@ function Detail() {
 
       <View className='disclaimer'>菜谱仅供参考，请确保食材新鲜并彻底加热</View>
 
+      {/* Liquid Glass 悬浮操作栏：做饭 / 购物清单为预留交互 */}
       <View className='detail-action'>
         <View
-          className={`favorite-button ${favorited ? 'favorite-button--active' : ''}`}
-          hoverClass={favorited ? 'press-chip' : 'press-button'}
-          onClick={onToggleFavorite}
+          className='action-primary'
+          hoverClass='press-button'
+          onClick={startCooking}
         >
-          <Image
-            className='favorite-button__mark'
-            src={favorited ? heartFilled : heartOutline}
-            mode='aspectFit'
-          />
-          <Text>{favorited ? '已收藏' : '收藏这道菜'}</Text>
+          <Text>开始做饭</Text>
+        </View>
+        <View
+          className='action-secondary'
+          hoverClass='press-chip'
+          onClick={addAllMissing}
+        >
+          <Text>加入购物清单</Text>
         </View>
       </View>
+
+      <LightToast message={toast} visible={!!toast} />
     </View>
   );
 }

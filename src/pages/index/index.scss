@@ -1,106 +1,146 @@
 @use '../../styles/tokens.scss' as *;
+@use '../../styles/icons.scss' as *;
 
 .index-page {
-  padding-bottom: $page-bottom-fixed;
+  padding-bottom: calc(300rpx + env(safe-area-inset-bottom));
 }
 
-.hero {
-  padding: 36rpx $sp-8 $sp-10;
-  background: linear-gradient(160deg, $c-hero-start 0%, $c-bg 72%);
-  border-radius: 0 0 40rpx 40rpx;
-}
-
-.hero__badge {
-  display: inline-flex;
+// 毛玻璃吸顶栏：大标题收缩后出现
+// fallback: rgba 底已保证可读性
+.nav-glass {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: $z-sticky;
+  display: flex;
   align-items: center;
-  padding: 8rpx 20rpx;
-  border-radius: $radius-pill;
-  background: $c-primary-soft;
-  color: $c-primary-on-soft;
-  font-size: $font-tiny;
-  margin-bottom: 18rpx;
+  justify-content: space-between;
+  padding: calc(env(safe-area-inset-top) + 16rpx) $page-margin 16rpx;
+
+  @include glass;
+
+  border-bottom: 1rpx solid var(--c-separator);
+  opacity: 0;
+  transform: translateY(-16rpx);
+  pointer-events: none;
+  transition: transform $duration-base $ease-smooth, opacity $duration-base $ease-smooth;
+}
+
+.nav-glass--show {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.nav-glass__title {
+  font-size: $font-title-3;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.nav-glass__count {
+  font-size: $font-footnote;
+  color: var(--c-text-2);
+
+  @include tnum;
+}
+
+// iOS Large Title 区
+.hero {
+  padding: calc(env(safe-area-inset-top) + 56rpx) $page-margin 0;
 }
 
 .hero__title {
   display: block;
-  font-size: 56rpx;
+  font-size: $font-large-title;
   font-weight: 700;
-  letter-spacing: 2rpx;
-  color: $c-text;
-  line-height: 1.25;
+  color: var(--c-text);
+  line-height: $lh-title;
+  transform-origin: left top;
+  transition: transform $duration-base $ease-smooth, opacity $duration-base $ease-smooth;
+}
+
+.hero__title--collapsed {
+  opacity: 0;
+  transform: translateY(-12rpx) scale(0.96);
 }
 
 .hero__subtitle {
   display: block;
-  margin-top: 12rpx;
-  font-size: $font-small;
-  color: $c-text-secondary;
-  line-height: 1.6;
+  margin-top: $space-2;
+  font-size: $font-subhead;
+  color: var(--c-text-2);
+  line-height: $lh-body;
 }
 
+// iOS 搜索框：聚焦微缩放 0.98 回弹
 .search {
   display: flex;
   align-items: center;
-  height: 92rpx;
-  margin-top: 28rpx;
-  padding: 0 28rpx;
-  border-radius: 46rpx;
-  background: $c-surface;
-  box-shadow: $shadow-card;
-  box-sizing: border-box;
+  gap: $space-2;
+  margin-top: $space-4;
+  padding: 0 $space-3;
+  height: 88rpx;
+  background: var(--c-field);
+  border-radius: 16rpx;
+  transition: transform $duration-base $ease-spring;
+}
+
+.search--focus {
+  transform: scale(0.98);
 }
 
 .search__icon {
-  position: relative;
-  width: 26rpx;
-  height: 26rpx;
-  border: 3rpx solid $c-text-muted;
-  border-radius: 50%;
+  width: 32rpx;
+  height: 32rpx;
+  background: $icon-search-gray center / contain no-repeat;
   flex-shrink: 0;
-}
-
-.search__icon::after {
-  content: '';
-  position: absolute;
-  right: -9rpx;
-  bottom: -7rpx;
-  width: 3rpx;
-  height: 16rpx;
-  background: $c-text-muted;
-  transform: rotate(-45deg);
 }
 
 .search__input {
   flex: 1;
-  height: 92rpx;
-  margin-left: 20rpx;
+  min-width: 0;
+  height: 88rpx;
   font-size: $font-body;
-  color: $c-text;
+  color: var(--c-text);
 }
 
 .search__placeholder {
-  color: $c-text-muted;
+  color: var(--c-text-3);
 }
 
 .search__clear {
   flex-shrink: 0;
   display: flex;
   align-items: center;
+  min-height: 88rpx;
+  padding-left: $space-2;
+  font-size: $font-footnote;
+  color: var(--c-accent-text);
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.search-dish-entry {
+  min-height: 88rpx;
+  display: flex;
+  align-items: center;
   justify-content: flex-end;
-  min-width: 88rpx;
-  height: 88rpx;
-  padding-left: 24rpx;
-  font-size: $font-small;
-  color: $c-primary-text;
-  box-sizing: border-box;
-  transition: opacity $dur-fast $ease-out;
+  gap: $space-1;
+  color: var(--c-accent-text);
+  font-size: $font-footnote;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.search-dish-entry__arrow {
+  font-size: $font-title-3;
 }
 
 .selected-bar {
-  margin: $sp-6 $sp-8 0;
-  padding: $sp-6;
-  background: $c-surface;
-  border-radius: $radius-md;
+  margin: $space-3 $page-margin 0;
+  padding: $space-3;
+  background: var(--c-surface);
+  border-radius: $radius-card;
   box-shadow: $shadow-card;
 }
 
@@ -108,328 +148,492 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 16rpx;
 }
 
 .selected-bar__title {
-  font-size: $font-body;
+  font-size: $font-subhead;
   font-weight: 600;
-  color: $c-text;
+  color: var(--c-text);
+
+  @include tnum;
 }
 
 .selected-bar__clear {
   display: flex;
   align-items: center;
   min-height: 88rpx;
-  padding: 0 0 0 24rpx;
-  font-size: $font-small;
-  color: $c-text-muted;
-  transition: opacity $dur-fast $ease-out;
+  padding: 0 $space-1;
+  font-size: $font-footnote;
+  color: var(--c-accent-text);
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
 }
 
 .selected-bar__scroll {
-  width: 100%;
+  margin-top: $space-1;
   white-space: nowrap;
 }
 
 .selected-bar__list {
   display: inline-flex;
-  padding-bottom: 4rpx;
+  gap: $space-2;
+  padding-right: $space-1;
 }
 
 .selected-chip {
   display: inline-flex;
   align-items: center;
-  height: 88rpx;
-  padding: 0 24rpx;
-  margin-right: 14rpx;
+  min-height: 88rpx;
   border-radius: $radius-pill;
-  background: $c-primary-soft;
-  border: 2rpx solid rgba(228, 87, 46, 0.22);
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
   flex-shrink: 0;
-  box-sizing: border-box;
-  transition: background-color $dur-fast $ease-out, border-color $dur-fast $ease-out;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.selected-chip__edit {
+  min-height: 88rpx;
+  padding: $space-1 0 $space-1 $space-3;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
 }
 
 .selected-chip__name {
-  font-size: $font-small;
-  color: $c-primary-on-soft;
+  font-size: $font-footnote;
+  font-weight: 600;
+}
+
+.selected-chip__date {
+  margin-top: 2rpx;
+  font-size: $font-caption;
+  color: var(--c-text-2);
+}
+
+.selected-chip--expiring .selected-chip__date {
+  color: var(--c-amber-text);
+  font-weight: 600;
+}
+
+.selected-chip--expired {
+  background: var(--c-surface-2);
+}
+
+.selected-chip--expired .selected-chip__date {
+  color: var(--c-accent-text);
   font-weight: 600;
 }
 
 .selected-chip__x {
-  margin-left: 10rpx;
-  font-size: 30rpx;
-  color: $c-primary-on-soft;
-  line-height: 1;
+  width: 64rpx;
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-callout;
+  color: var(--c-accent-text);
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.expiry-banner {
+  margin: $space-3 $page-margin 0;
+  padding: $space-3;
+  border-radius: $radius-card;
+  background: var(--c-amber-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-2;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.expiry-banner--expired {
+  background: var(--c-surface-2);
+}
+
+.expiry-banner__main {
+  min-width: 0;
+}
+
+.expiry-banner__title {
+  display: block;
+  font-size: $font-callout;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.expiry-banner__desc {
+  display: block;
+  margin-top: 4rpx;
+  font-size: $font-footnote;
+  color: var(--c-text-2);
+}
+
+.expiry-banner__arrow {
+  color: var(--c-accent-text);
+  font-size: $font-title-2;
 }
 
 .selected-empty {
-  margin: 20rpx 32rpx 0;
-  padding: 24rpx;
-  border-radius: $radius-md;
-  background: rgba(255, 255, 255, 0.6);
-  border: 2rpx dashed $c-border-strong;
-  font-size: $font-small;
-  color: $c-text-muted;
+  margin: $space-3 $page-margin 0;
+  padding: $space-3 $space-4;
+  border-radius: $radius-card;
+  background: var(--c-surface-2);
+  font-size: $font-footnote;
+  color: var(--c-text-2);
   text-align: center;
 }
 
 .block {
-  margin-top: 8rpx;
+  margin-top: $space-2;
 }
 
+// 常用食材：4 列网格 chips
 .quick-grid {
-  display: flex;
-  flex-wrap: wrap;
-  padding: 0 32rpx;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: $space-2;
+  padding: 0 $page-margin;
 }
 
 .quick-item {
-  width: calc(25% - 16rpx);
-  height: 88rpx;
-  margin: 0 16rpx 16rpx 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: $c-surface;
-  border: 2rpx solid $c-border;
-  border-radius: $radius-sm;
-  font-size: $font-small;
-  color: $c-text-secondary;
-  box-sizing: border-box;
-  transition: background-color $dur-fast $ease-out, border-color $dur-fast $ease-out,
-    color $dur-fast $ease-out;
-}
-
-.quick-item:nth-child(4n) {
-  margin-right: 0;
+  height: 88rpx;
+  border-radius: $radius-pill;
+  background: var(--c-surface);
+  box-shadow: $shadow-card;
+  font-size: $font-footnote;
+  color: var(--c-text);
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth,
+    background-color $duration-fast $ease-smooth, color $duration-fast $ease-smooth;
 }
 
 .quick-item--active {
-  background: $c-primary-soft;
-  border-color: $c-primary;
-  color: $c-primary-on-soft;
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
   font-weight: 600;
+  animation: quick-pop 300ms $ease-spring;
 }
 
+@keyframes quick-pop {
+  0% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(0.94);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+// iOS Segmented Control：等宽 140rpx/项，白色滑块 transform 滑动
 .cat-scroll {
   width: 100%;
   white-space: nowrap;
-  padding: 0 32rpx;
+  padding: 0 $page-margin;
   box-sizing: border-box;
 }
 
 .cat-list {
+  position: relative;
   display: inline-flex;
-  padding-bottom: 8rpx;
+  padding: 6rpx 0;
+  background: var(--c-surface-2);
+  border-radius: $radius-pill;
+}
+
+.cat-thumb {
+  position: absolute;
+  top: 6rpx;
+  bottom: 6rpx;
+  left: 0;
+  width: 12.5%;
+  background: var(--c-surface);
+  border-radius: $radius-pill;
+  box-shadow: $shadow-card;
+  transition: transform $duration-base $ease-smooth;
 }
 
 .cat-tab {
-  display: inline-flex;
+  position: relative;
+  z-index: 1;
+  display: flex;
   align-items: center;
   justify-content: center;
-  height: 88rpx;
-  padding: 0 30rpx;
-  margin-right: 16rpx;
-  border-radius: $radius-pill;
-  border: 2rpx solid $c-border;
-  background: $c-surface;
-  font-size: $font-small;
-  color: $c-text-secondary;
+  width: 140rpx;
+  height: 72rpx;
+  font-size: $font-subhead;
+  color: var(--c-text-2);
   flex-shrink: 0;
-  box-sizing: border-box;
-  transition: background-color $dur-fast $ease-out, border-color $dur-fast $ease-out,
-    color $dur-fast $ease-out;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
 }
 
 .cat-tab--active {
-  background: $c-text;
-  border-color: $c-text;
-  color: $c-on-primary;
+  color: var(--c-text);
   font-weight: 600;
 }
 
 .notice {
-  margin: 8rpx 32rpx 0;
-  padding: 20rpx 24rpx;
-  border-radius: $radius-sm;
-  background: $c-amber-soft;
-  color: $c-amber-text;
-  font-size: $font-tiny;
-  line-height: 1.6;
+  margin: $space-3 $page-margin 0;
+  padding: $space-2 $space-3;
+  border-radius: $radius-card;
+  background: var(--c-surface-2);
+  font-size: $font-caption;
+  color: var(--c-text-2);
+  line-height: $lh-body;
 }
 
 .ing-grid {
-  display: flex;
-  flex-wrap: wrap;
-  padding: 8rpx 32rpx 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: $space-2;
+  padding: $space-3 $page-margin 0;
 }
 
 .ing-item {
-  position: relative;
-  width: calc(33.333% - 14rpx);
-  height: 96rpx;
-  margin: 0 18rpx 18rpx 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  background: $c-surface;
-  border: 2rpx solid $c-border;
-  border-radius: $radius-sm;
-  box-sizing: border-box;
-  transition: background-color $dur-fast $ease-out, border-color $dur-fast $ease-out;
-}
-
-.ing-item:nth-child(3n) {
-  margin-right: 0;
-}
-
-.ing-item__name {
-  font-size: $font-small;
-  color: $c-text;
-  line-height: 1.3;
-}
-
-.ing-item__cat {
-  margin-top: 2rpx;
-  font-size: $font-tiny;
-  color: $c-text-muted;
+  justify-content: space-between;
+  gap: $space-1;
+  min-height: 88rpx;
+  padding: 0 $space-3;
+  border-radius: $radius-card;
+  background: var(--c-surface);
+  box-shadow: $shadow-card;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth,
+    background-color $duration-fast $ease-smooth, color $duration-fast $ease-smooth;
 }
 
 .ing-item--active {
-  background: $c-primary-soft;
-  border-color: $c-primary;
+  background: var(--c-accent-soft);
+}
+
+.ing-item__main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2rpx;
+}
+
+.ing-item__name {
+  font-size: $font-callout;
+  font-weight: 500;
+  color: var(--c-text);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .ing-item--active .ing-item__name {
-  color: $c-primary-on-soft;
+  color: var(--c-accent-text);
   font-weight: 600;
 }
 
-.ing-item__check {
-  position: absolute;
-  top: 6rpx;
-  right: 6rpx;
-  width: 26rpx;
-  height: 26rpx;
-  border-radius: 50%;
-  background: $c-primary;
+.ing-item__cat {
+  font-size: $font-caption;
+  color: var(--c-text-2);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-.ing-item__check-mark {
-  position: absolute;
-  left: 9rpx;
-  top: 5rpx;
-  width: 8rpx;
-  height: 14rpx;
-  border-right: 3rpx solid $c-on-primary;
-  border-bottom: 3rpx solid $c-on-primary;
-  transform: rotate(45deg);
-  box-sizing: border-box;
+// SF 风格对勾（base64），替代 CSS 手绘
+.ing-item__check {
+  width: 32rpx;
+  height: 32rpx;
+  background: $icon-check-accent center / contain no-repeat;
+  flex-shrink: 0;
 }
 
 .suggest-grid {
   display: flex;
   flex-wrap: wrap;
-  padding: 0 32rpx;
+  gap: $space-2;
+  padding: $space-3 $page-margin 0;
 }
 
 .suggest-chip {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: calc(33.333% - 12rpx);
-  min-height: 104rpx;
-  margin: 0 18rpx 18rpx 0;
-  padding: 8rpx 12rpx;
-  background: $c-surface;
-  border: 2rpx solid $c-border;
-  border-radius: $radius-sm;
-  box-sizing: border-box;
-  transition: background-color $dur-fast $ease-out, border-color $dur-fast $ease-out;
-}
-
-.suggest-chip:nth-child(3n) {
-  margin-right: 0;
+  gap: 2rpx;
+  padding: $space-2 $space-3;
+  border-radius: $radius-card;
+  background: var(--c-surface);
+  box-shadow: $shadow-card;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth,
+    background-color $duration-fast $ease-smooth;
 }
 
 .suggest-chip--active {
-  background: $c-primary-soft;
-  border-color: $c-primary;
+  background: var(--c-accent-soft);
 }
 
 .suggest-chip__name {
-  font-size: $font-small;
-  color: $c-text;
+  font-size: $font-callout;
+  font-weight: 500;
+  color: var(--c-text);
+}
+
+.suggest-chip--active .suggest-chip__name {
+  color: var(--c-accent-text);
+  font-weight: 600;
 }
 
 .suggest-chip__alias {
-  margin-top: 2rpx;
-  font-size: $font-tiny;
-  color: $c-text-muted;
+  font-size: $font-caption;
+  color: var(--c-text-2);
 }
 
+// 冰箱日期编辑底部浮层
+.fridge-editor {
+  position: fixed;
+  inset: 0;
+  z-index: $z-fixed-bar;
+  display: flex;
+  align-items: flex-end;
+}
+
+.fridge-editor__mask {
+  position: absolute;
+  inset: 0;
+  background: var(--c-scrim);
+}
+
+.fridge-editor__panel {
+  position: relative;
+  width: 100%;
+  padding: $space-3 $page-margin calc(#{$space-3} + env(safe-area-inset-bottom));
+  border-radius: $radius-sheet $radius-sheet 0 0;
+  background: var(--c-surface);
+  animation: fridge-sheet-in $duration-base $ease-smooth;
+}
+
+.fridge-editor__head {
+  min-height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: $font-title-3;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.fridge-editor__cancel {
+  color: var(--c-accent-text);
+  font-size: $font-callout;
+  font-weight: 400;
+}
+
+.fridge-editor__field {
+  min-height: 96rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1rpx solid var(--c-separator);
+  font-size: $font-body;
+  color: var(--c-text);
+}
+
+.fridge-editor__value {
+  color: var(--c-accent-text);
+}
+
+.fridge-editor__clear {
+  min-height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-text-2);
+  font-size: $font-callout;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.fridge-editor__save {
+  height: 96rpx;
+  border-radius: $radius-pill;
+  background: var(--c-accent-solid);
+  color: var(--c-on-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-body;
+  font-weight: 600;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+@keyframes fridge-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+// Liquid Glass 悬浮 CTA（浮于 Dock 之上）
 .cta-bar {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: $sp-4 $sp-8 calc(#{$sp-4} + env(safe-area-inset-bottom));
-  background: rgba(255, 250, 244, 0.96);
-  box-shadow: 0 -8rpx 24rpx rgba(120, 72, 40, 0.08);
+  left: $page-margin;
+  right: $page-margin;
+  bottom: calc(156rpx + env(safe-area-inset-bottom));
   z-index: $z-fixed-bar;
 }
 
 .cta-bar__inner {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+  padding: $space-2 $space-2 $space-2 $space-4;
+  border-radius: $radius-pill;
+
+  // fallback: rgba 底已保证可读性
+  @include glass;
+
+  box-shadow: $shadow-float;
 }
 
 .cta-bar__summary {
-  flex: 1;
   display: flex;
   align-items: baseline;
+  gap: 8rpx;
 }
 
 .cta-bar__count {
-  font-size: 44rpx;
+  font-size: $font-title-1;
   font-weight: 700;
-  color: $c-primary;
-  margin-right: 8rpx;
+  color: var(--c-text);
+
+  @include tnum;
 }
 
 .cta-bar__unit {
-  font-size: $font-tiny;
-  color: $c-text-muted;
+  font-size: $font-caption;
+  color: var(--c-text-2);
 }
 
 .cta-button {
-  min-width: 320rpx;
-  height: 92rpx;
-  padding: 0 40rpx;
-  border-radius: 46rpx;
-  background: $c-primary;
-  color: $c-on-primary;
+  height: 96rpx;
+  padding: 0 $space-5;
+  border-radius: $radius-pill;
+  background: var(--c-accent-solid);
+  color: var(--c-on-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: $font-body;
   font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 10rpx 24rpx rgba(228, 87, 46, 0.28);
-  box-sizing: border-box;
-  transition: background-color $dur-fast $ease-out;
+  flex-shrink: 0;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
 }
 
-.cta-bar__hint {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 92rpx;
-  font-size: $font-small;
-  color: $c-text-secondary;
-  text-align: center;
+.cta-button--disabled {
+  opacity: 0.4;
+  pointer-events: none;
 }

@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView } from '@tarojs/components';
-import Taro, { useDidShow, useReachBottom } from '@tarojs/taro';
+import { View, Text, Input, ScrollView } from '@tarojs/components';
+import Taro, { useDidShow, useReachBottom, useRouter } from '@tarojs/taro';
 import type { Cuisine } from '../../data/types';
-import { cuisineOptions } from '../../data/recipes';
+import { cuisineOptions, recipes } from '../../data/recipes';
 import DishCard from '../../components/DishCard';
 import EmptyState from '../../components/EmptyState';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
 import {
+  getAvoidedIngredients,
+  matchRecipe,
   recommend,
   MatchStatus,
   TimeFilter,
@@ -17,6 +19,9 @@ import {
   filterByConditions,
   filterByStatus,
 } from '../../utils/recipeFilters';
+import { discoverMatches } from '../../utils/discovery';
+import { searchRecipes, tasteTagOptions } from '../../utils/recipeSearch';
+import { readProfile } from '../../utils/profile';
 import { readSelected, sameIdList } from '../../utils/storage';
 import { allowTap, releaseTap } from '../../utils/tap';
 import { goBackSafely } from '../../utils/navigation';
@@ -38,44 +43,70 @@ const statusTabs: { key: 'all' | MatchStatus; label: string }[] = [
 ];
 
 function Result() {
+  const router = useRouter();
   const [selected, setSelected] = useState<string[]>(readSelected);
+  const [profile, setProfile] = useState(readProfile);
   const [status, setStatus] = useState<'all' | MatchStatus>('all');
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('all');
   const [difficulty, setDifficulty] = useState<'all' | 1 | 2 | 3>('all');
   const [cuisine, setCuisine] = useState<'all' | Cuisine>('all');
+  const [query, setQuery] = useState('');
+  const [tag, setTag] = useState('all');
+  const [discoverySeed, setDiscoverySeed] = useState(1);
   const [visibleCount, setVisibleCount] = useState(RECIPE_PAGE_SIZE);
+  const [searchAutofocus] = useState(router.params.focus === 'dish');
+
+  const isDiscover = router.params.mode === 'discover' || selected.length === 0;
+  const priorityIds = useMemo(
+    () => (router.params.priority ?? '').split(',').filter(Boolean),
+    [router.params.priority],
+  );
+  const trimmedQuery = query.trim();
 
   useDidShow(() => {
     const next = readSelected();
     setSelected((prev) => (sameIdList(prev, next) ? prev : next));
+    setProfile(readProfile());
   });
 
-  const matches = useMemo(() => recommend(selected), [selected]);
+  const baseMatches = useMemo(() => {
+    if (!isDiscover) return recommend(selected, profile, priorityIds);
+    const discovered = trimmedQuery
+      ? searchRecipes(recipes, trimmedQuery).map((recipe) => matchRecipe(recipe, selected))
+      : discoverMatches(selected, discoverySeed);
+    return discovered.map((item) => ({
+      ...item,
+      avoided: getAvoidedIngredients(item.recipe, profile).length > 0,
+    }));
+  }, [isDiscover, selected, profile, priorityIds, discoverySeed, trimmedQuery]);
 
   const readyTotal = useMemo(
-    () => matches.filter((item) => item.status === 'ready').length,
-    [matches],
+    () => baseMatches.filter((item) => item.status === 'ready').length,
+    [baseMatches],
   );
 
-  // 状态 tab 的计数只受耗时 / 难度 / 菜系影响，保证数字与点开后的结果一致
+  // 计数与列表使用同一组筛选条件，保证数字与点开后的结果一致
   const scoped = useMemo(
-    () => filterByConditions(matches, { time: timeFilter, difficulty, cuisine }),
-    [matches, timeFilter, difficulty, cuisine],
+    () => filterByConditions(baseMatches, { time: timeFilter, difficulty, cuisine, query: trimmedQuery, tag }),
+    [baseMatches, timeFilter, difficulty, cuisine, trimmedQuery, tag],
   );
 
   const counts = useMemo(() => countByStatus(scoped), [scoped]);
 
-  const filtered = useMemo(() => filterByStatus(scoped, status), [scoped, status]);
+  const filtered = useMemo(
+    () => (isDiscover ? scoped : filterByStatus(scoped, status)),
+    [scoped, status, isDiscover],
+  );
 
   const visibleMatches = useMemo(
     () => paginate(filtered, visibleCount),
     [filtered, visibleCount],
   );
 
-  // 任一筛选条件或已选食材变化后，列表必须回到第一页
+  // 任一筛选条件或数据源变化后，列表必须回到第一页
   useEffect(() => {
     setVisibleCount(RECIPE_PAGE_SIZE);
-  }, [status, timeFilter, difficulty, cuisine, selected]);
+  }, [status, timeFilter, difficulty, cuisine, tag, trimmedQuery, selected, discoverySeed, isDiscover]);
 
   useReachBottom(() => {
     if (visibleCount < filtered.length) {
@@ -84,16 +115,20 @@ function Result() {
   });
 
   const hasFilter =
-    status !== 'all' ||
+    (!isDiscover && status !== 'all') ||
     timeFilter !== 'all' ||
     difficulty !== 'all' ||
-    cuisine !== 'all';
+    cuisine !== 'all' ||
+    tag !== 'all' ||
+    Boolean(trimmedQuery);
 
   const resetFilters = () => {
     setStatus('all');
     setTimeFilter('all');
     setDifficulty('all');
     setCuisine('all');
+    setTag('all');
+    setQuery('');
   };
 
   const goDetail = (recipeId: string) => {
@@ -112,18 +147,15 @@ function Result() {
     });
   };
 
-  if (selected.length === 0) {
-    return (
-      <View className='page-shell result-page'>
-        <EmptyState
-          title='还没有选择食材'
-          description='回到首页勾选手头食材，就能看到能做的家常菜'
-          actionText='去选食材'
-          onAction={goBack}
-        />
-      </View>
-    );
-  }
+  const goShopping = () => {
+    if (!allowTap('result-go-shopping')) return;
+    Taro.navigateTo({ url: '/pages/shopping/index' }).catch(() => {
+      releaseTap('result-go-shopping');
+      Taro.showToast({ title: '打开清单失败，请重试', icon: 'none' });
+    });
+  };
+
+  const activeIndex = statusTabs.findIndex((tab) => tab.key === status);
 
   return (
     <View className='page-shell result-page'>
@@ -133,29 +165,57 @@ function Result() {
             <View className='back-arrow' />
             <Text className='result-hero__back-text'>返回选食材</Text>
           </View>
+          <View className='result-hero__shopping' hoverClass='press-text' onClick={goShopping}>
+            <Text>购物清单</Text>
+          </View>
         </View>
-        <Text className='result-hero__title'>能做这些菜</Text>
+        <Text className='result-hero__title'>{isDiscover ? '发现好吃的' : '能做这些菜'}</Text>
         <Text className='result-hero__summary'>
-          已选 {selected.length} 种食材 · 匹配到 {matches.length} 道菜 · {readyTotal} 道可以直接做
+          {isDiscover
+            ? trimmedQuery
+              ? `找到 ${baseMatches.length} 道相关菜谱`
+              : '按菜系和难度均衡推荐，换一批看看新口味'
+            : `已选 ${selected.length} 种食材 · 匹配到 ${baseMatches.length} 道菜 · ${readyTotal} 道可以直接做`}
         </Text>
       </View>
 
       <View className='filter-sticky'>
-        <ScrollView scrollX className='status-scroll' showScrollbar={false}>
-          <View className='status-list'>
+        <View className='result-search'>
+          <Input
+            className='result-search__input'
+            value={query}
+            focus={searchAutofocus}
+            placeholder='按菜名、口味或菜系搜索'
+            placeholderClass='result-search__placeholder'
+            confirmType='search'
+            onInput={(event) => setQuery(event.detail.value)}
+          />
+          {query ? (
+            <View className='result-search__clear' hoverClass='press-text' onClick={() => setQuery('')}>
+              <Text>清除</Text>
+            </View>
+          ) : null}
+        </View>
+
+        {!isDiscover ? (
+          <View className='segmented'>
+            <View
+              className='segmented__thumb'
+              style={{ transform: `translateX(${activeIndex * 100}%)` }}
+            />
             {statusTabs.map((tab) => (
               <View
                 key={tab.key}
-                className={`status-tab ${status === tab.key ? 'status-tab--active' : ''}`}
-                hoverClass={status === tab.key ? 'press-chip-active' : 'press-chip'}
+                className={`segmented__item ${status === tab.key ? 'segmented__item--active' : ''}`}
+                hoverClass='press-text'
                 onClick={() => setStatus(tab.key)}
               >
-                <Text>{tab.label}</Text>
-                <Text className='status-tab__count'>{counts[tab.key]}</Text>
+                <Text className='segmented__label'>{tab.label}</Text>
+                <Text className='segmented__count'>{counts[tab.key]}</Text>
               </View>
             ))}
           </View>
-        </ScrollView>
+        ) : null}
 
         <View className='filter-row'>
           <ScrollView scrollX className='filter-scroll' showScrollbar={false}>
@@ -210,22 +270,57 @@ function Result() {
             </View>
           ) : null}
         </View>
+
+        <ScrollView scrollX className='taste-scroll' showScrollbar={false}>
+          <View className='taste-list'>
+            <Text className='filter-group'>口味</Text>
+            <View
+              className={`filter-option ${tag === 'all' ? 'filter-option--active' : ''}`}
+              hoverClass={tag === 'all' ? 'press-chip-active' : 'press-chip'}
+              onClick={() => setTag('all')}
+            >
+              <Text>全部</Text>
+            </View>
+            {tasteTagOptions.map((item) => (
+              <View
+                key={`tag-${item}`}
+                className={`filter-option ${tag === item ? 'filter-option--active' : ''}`}
+                hoverClass={tag === item ? 'press-chip-active' : 'press-chip'}
+                onClick={() => setTag(item)}
+              >
+                <Text>{item}</Text>
+              </View>
+            ))}
+          </View>
+        </ScrollView>
       </View>
 
+      {isDiscover && !trimmedQuery ? (
+        <View className='discovery-refresh' hoverClass='press-text' onClick={() => setDiscoverySeed((seed) => seed + 1)}>
+          <Text>换一批</Text>
+        </View>
+      ) : null}
+
       <View className='result-list'>
-        {matches.length === 0 ? (
+        {baseMatches.length === 0 ? (
           <EmptyState
-            title='暂时没有匹配的菜谱'
-            description='试试再添一两样常见主料，能做的菜会更多'
-            actionText='返回调整食材'
-            onAction={goBack}
+            icon='search'
+            title={trimmedQuery ? '没有找到相关菜谱' : '暂时没有匹配的菜谱'}
+            description={
+              trimmedQuery
+                ? '换个菜名、口味或菜系试试'
+                : '试试再添一两样常见主料，能做的菜会更多'
+            }
+            actionText={trimmedQuery ? '清空搜索' : '返回调整食材'}
+            onAction={trimmedQuery ? () => setQuery('') : goBack}
           />
         ) : filtered.length > 0 ? (
           <>
-            {visibleMatches.map((item) => (
+            {visibleMatches.map((item, index) => (
               <DishCard
                 key={item.recipe.id}
                 match={item}
+                index={index}
                 onTap={() => goDetail(item.recipe.id)}
               />
             ))}
@@ -241,8 +336,9 @@ function Result() {
           </>
         ) : (
           <EmptyState
+            icon='search'
             title='没有符合筛选条件的菜'
-            description='试试放宽耗时、难度或菜系，或者回去再添一两样食材'
+            description='试试放宽耗时、难度、菜系或口味，或者清空搜索'
             actionText='重置筛选'
             onAction={resetFilters}
           />
