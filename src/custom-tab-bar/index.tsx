@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { View, Text } from '@tarojs/components';
 import Taro from '@tarojs/taro';
+import { DATA_CHANGED_EVENT } from '../utils/syncState';
+import { readSelected } from '../utils/storage';
+import { allowTap, releaseTap } from '../utils/tap';
 import './index.scss';
 
 const TABS = [
@@ -17,16 +20,28 @@ function currentTabIndex() {
   return index < 0 ? 0 : index;
 }
 
-/** iOS 26 悬浮玻璃胶囊 Dock（weapp custom-tab-bar；H5 走配置式 tabBar 兜底） */
+/** iOS 26 悬浮玻璃胶囊 Dock（weapp custom-tab-bar；H5 走配置式 tabBar 兜底）。
+ * 首页（selected === 0）在两个 tab 之间承载主操作「开始摇滚吧！」，
+ * 替代原先悬浮在 Dock 之上的独立 CTA 条，底部只保留一层悬浮元素。 */
 export default function CustomTabBar() {
   const [selected, setSelected] = useState(currentTabIndex);
+  const [count, setCount] = useState(() => readSelected().length);
 
-  // tab 页 onShow 同步选中态（跨端兜底通道，见 pages 的 useDidShow）
+  const refreshCount = () => {
+    setCount(readSelected().length);
+  };
+
+  // tab 页 onShow 同步选中态与已选数量；本地保存/云同步落盘都会刷新计数
   useEffect(() => {
-    const handler = (index: number) => setSelected(index);
-    Taro.eventCenter.on(TAB_SYNC_EVENT, handler);
+    const selectHandler = (index: number) => {
+      setSelected(index);
+      refreshCount();
+    };
+    Taro.eventCenter.on(TAB_SYNC_EVENT, selectHandler);
+    Taro.eventCenter.on(DATA_CHANGED_EVENT, refreshCount);
     return () => {
-      Taro.eventCenter.off(TAB_SYNC_EVENT, handler);
+      Taro.eventCenter.off(TAB_SYNC_EVENT, selectHandler);
+      Taro.eventCenter.off(DATA_CHANGED_EVENT, refreshCount);
     };
   }, []);
 
@@ -37,21 +52,44 @@ export default function CustomTabBar() {
     Taro.switchTab({ url: TABS[index].pagePath }).catch(() => setSelected(currentTabIndex()));
   };
 
+  const goResult = () => {
+    if (count === 0) return;
+    if (!allowTap('dock-go-result')) return;
+    Taro.navigateTo({ url: '/pages/result/index' }).catch(() => {
+      releaseTap('dock-go-result');
+      Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
+    });
+  };
+
+  const renderTab = (index: number) => {
+    const tab = TABS[index];
+    const active = index === selected;
+    return (
+      <View
+        key={tab.pagePath}
+        className={`tabbar-dock__item ${active ? 'tabbar-dock__item--active' : ''}`}
+        onClick={() => onTap(index)}
+      >
+        <View className={`tabbar-dock__icon dock-icon--${tab.icon}`} />
+        <Text className='tabbar-dock__text'>{tab.text}</Text>
+      </View>
+    );
+  };
+
   return (
     <View className='tabbar-dock'>
-      {TABS.map((tab, index) => {
-        const active = index === selected;
-        return (
-          <View
-            key={tab.pagePath}
-            className={`tabbar-dock__item ${active ? 'tabbar-dock__item--active' : ''}`}
-            onClick={() => onTap(index)}
-          >
-            <View className={`tabbar-dock__icon dock-icon--${tab.icon}`} />
-            <Text className='tabbar-dock__text'>{tab.text}</Text>
-          </View>
-        );
-      })}
+      {renderTab(0)}
+      {selected === 0 ? (
+        <View
+          className={`dock-cta ${count === 0 ? 'dock-cta--disabled' : ''}`}
+          hoverClass={count === 0 ? '' : 'press-button'}
+          onClick={goResult}
+        >
+          <Text className='dock-cta__count'>{count}</Text>
+          <Text className='dock-cta__label'>开始摇滚吧！</Text>
+        </View>
+      ) : null}
+      {renderTab(1)}
     </View>
   );
 }

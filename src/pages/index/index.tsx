@@ -336,25 +336,20 @@ function Index() {
         </View>
       )}
 
+      {process.env.TARO_ENV === 'h5' ? (
+        /* H5 无自定义 Dock，用文档流内主按钮兜底（weapp 端主操作在悬浮 Dock 中） */
+        <View
+          className={`cta-inline ${selected.length === 0 ? 'cta-inline--disabled' : ''}`}
+          hoverClass={selected.length === 0 ? '' : 'press-button'}
+          onClick={goResult}
+        >
+          <Text className='cta-inline__count'>{selected.length}</Text>
+          <Text className='cta-inline__label'>开始摇滚吧！</Text>
+        </View>
+      ) : null}
+
       <View className='disclaimer'>
         菜谱仅供参考，请确保食材新鲜并彻底加热
-      </View>
-
-      {/* Liquid Glass 悬浮 CTA：已选 0 时按钮降饱和禁点 */}
-      <View className='cta-bar'>
-        <View className='cta-bar__inner'>
-          <View className='cta-bar__summary'>
-            <Text className='cta-bar__count'>{selected.length}</Text>
-            <Text className='cta-bar__unit'>种食材已选</Text>
-          </View>
-          <View
-            className={`cta-button ${selected.length === 0 ? 'cta-button--disabled' : ''}`}
-            hoverClass={selected.length === 0 ? '' : 'press-button'}
-            onClick={goResult}
-          >
-            <Text>看看能做什么</Text>
-          </View>
-        </View>
       </View>
 
       <LightToast message={toast} visible={!!toast} />

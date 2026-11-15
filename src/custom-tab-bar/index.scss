@@ -80,6 +80,45 @@
   font-weight: 600;
 }
 
+// 主操作胶囊（仅首页出现，居中承载「开始摇滚吧！」）
+.dock-cta {
+  height: 72rpx;
+  padding: 0 $space-4;
+  border-radius: $radius-pill;
+  background: var(--c-accent-solid);
+  color: var(--c-on-accent);
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  flex-shrink: 0;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.dock-cta--disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.dock-cta__count {
+  min-width: 36rpx;
+  height: 36rpx;
+  padding: 0 8rpx;
+  border-radius: $radius-pill;
+  background: rgba(255, 255, 255, 0.24);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-caption;
+  font-weight: 700;
+
+  @include tnum;
+}
+
+.dock-cta__label {
+  font-size: $font-callout;
+  font-weight: 600;
+}
+
 @keyframes dock-pop {
   0% {
     transform: scale(0.86);

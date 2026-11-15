@@ -2,7 +2,7 @@
 @use '../../styles/icons.scss' as *;
 
 .index-page {
-  padding-bottom: calc(300rpx + env(safe-area-inset-bottom));
+  padding-bottom: $page-bottom-tab;
 }
 
 // 毛玻璃吸顶栏：大标题收缩后出现
@@ -425,64 +425,38 @@
   color: var(--c-text-2);
 }
 
-// Liquid Glass 悬浮 CTA（浮于 Dock 之上）
-.cta-bar {
-  position: fixed;
-  left: $page-margin;
-  right: $page-margin;
-  bottom: calc(156rpx + env(safe-area-inset-bottom));
-  z-index: $z-fixed-bar;
-}
-
-.cta-bar__inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: $space-3;
-  padding: $space-2 $space-2 $space-2 $space-4;
-  border-radius: $radius-pill;
-
-  // fallback: rgba 底已保证可读性
-  @include glass;
-
-  box-shadow: $shadow-float;
-}
-
-.cta-bar__summary {
-  display: flex;
-  align-items: baseline;
-  gap: 8rpx;
-}
-
-.cta-bar__count {
-  font-size: $font-title-1;
-  font-weight: 700;
-  color: var(--c-text);
-
-  @include tnum;
-}
-
-.cta-bar__unit {
-  font-size: $font-caption;
-  color: var(--c-text-2);
-}
-
-.cta-button {
+// H5 文档流内主按钮（weapp 端主操作在悬浮 Dock 中，不渲染本元素）
+.cta-inline {
+  margin: $space-4 $page-margin 0;
   height: 96rpx;
-  padding: 0 $space-5;
   border-radius: $radius-pill;
   background: var(--c-accent-solid);
   color: var(--c-on-accent);
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: $space-2;
   font-size: $font-body;
   font-weight: 600;
-  flex-shrink: 0;
   transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
 }
 
-.cta-button--disabled {
+.cta-inline--disabled {
   opacity: 0.4;
   pointer-events: none;
+}
+
+.cta-inline__count {
+  min-width: 40rpx;
+  height: 40rpx;
+  padding: 0 10rpx;
+  border-radius: $radius-pill;
+  background: rgba(255, 255, 255, 0.24);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-footnote;
+  font-weight: 700;
+
+  @include tnum;
 }
