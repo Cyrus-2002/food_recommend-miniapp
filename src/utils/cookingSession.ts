@@ -17,13 +17,25 @@ export function readCookingSession(now = Date.now()): CookingSession | null {
     if (!value || typeof value !== 'object') return null;
     const recipe = typeof value.recipeId === 'string' ? recipeMap[value.recipeId] : undefined;
     if (!recipe) return null;
+    const rawStepIndex = value.stepIndex;
     const stepIndex = Math.min(
       recipe.steps.length - 1,
-      Math.max(0, typeof value.stepIndex === 'number' ? Math.floor(value.stepIndex) : 0),
+      Math.max(
+        0,
+        typeof rawStepIndex === 'number' && Number.isFinite(rawStepIndex)
+          ? Math.floor(rawStepIndex)
+          : 0,
+      ),
     );
-    const updatedAt = typeof value.updatedAt === 'number' ? value.updatedAt : now;
+    const updatedAt =
+      typeof value.updatedAt === 'number' && Number.isFinite(value.updatedAt)
+        ? value.updatedAt
+        : now;
     const elapsed = value.status === 'running' ? Math.max(0, Math.floor((now - updatedAt) / 1000)) : 0;
-    const remaining = typeof value.remainingSeconds === 'number' ? value.remainingSeconds : 0;
+    const remaining =
+      typeof value.remainingSeconds === 'number' && Number.isFinite(value.remainingSeconds)
+        ? value.remainingSeconds
+        : 0;
     return {
       recipeId: recipe.id,
       stepIndex,

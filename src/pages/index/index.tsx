@@ -44,18 +44,23 @@ function Index() {
     setCollapsed((prev) => (prev === next ? prev : next));
   });
 
-  const shareMatch = useMemo(() => (selected.length > 0 ? recommend(selected)[0] : undefined), [selected]);
+  // 分享图只在真正触发分享时计算，避免每次勾选食材都跑一遍全量推荐
+  const buildSharePayload = () => {
+    const first = selected.length > 0 ? recommend(selected)[0] : undefined;
+    return {
+      title: buildIndexShareTitle(selected),
+      imageUrl: first ? dishImageFor(first.recipe) : undefined,
+    };
+  };
 
   useShareAppMessage(() => ({
-    title: buildIndexShareTitle(selected),
+    ...buildSharePayload(),
     path: '/pages/index/index',
-    imageUrl: shareMatch ? dishImageFor(shareMatch.recipe) : undefined,
   }));
 
   useShareTimeline(() => ({
-    title: buildIndexShareTitle(selected),
+    ...buildSharePayload(),
     query: '',
-    imageUrl: shareMatch ? dishImageFor(shareMatch.recipe) : undefined,
   }));
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);

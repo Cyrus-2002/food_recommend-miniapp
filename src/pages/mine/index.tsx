@@ -102,7 +102,10 @@ function Mine() {
     const dy = touch.clientY - start.y;
     if (Math.abs(dy) > Math.abs(dx)) return;
     const offset = Math.max(SWIPE_OPEN_OFFSET, Math.min(0, dx));
-    setSwipe({ id, offset });
+    // 4px 内不触发重渲染，降低长列表滑动时的 setState 频率
+    setSwipe((prev) =>
+      prev.id === id && Math.abs(prev.offset - offset) < 4 ? prev : { id, offset },
+    );
   };
 
   const onTouchEnd = (id: string) => {

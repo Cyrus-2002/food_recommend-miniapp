@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Image, Button } from '@tarojs/components';
 import Taro, { useRouter, useDidShow, usePageScroll, useShareAppMessage, useShareTimeline } from '@tarojs/taro';
 import { recipeMap } from '../../data/recipes';
@@ -104,6 +104,7 @@ function Detail() {
   );
   const [heroState, setHeroState] = useState<'loading' | 'loaded' | 'error'>('loading');
   const [heroShift, setHeroShift] = useState(0);
+  const heroShiftRef = useRef(0);
   const [shareImage, setShareImage] = useState<string | undefined>(undefined);
   const { toast, show } = useLightToast();
 
@@ -113,9 +114,12 @@ function Detail() {
     setFavorited(recipeId ? isFavorite(recipeId) : false);
   });
 
-  // 头图视差：仅 transform
+  // 头图视差：仅 transform；2px 内不更新状态，减少长页面滚动重渲染
   usePageScroll(({ scrollTop }) => {
-    setHeroShift(Math.min(scrollTop * 0.5, HERO_SHIFT_CAP));
+    const next = Math.min(scrollTop * 0.5, HERO_SHIFT_CAP);
+    if (Math.abs(next - heroShiftRef.current) < 2) return;
+    heroShiftRef.current = next;
+    setHeroShift(next);
   });
 
   useEffect(() => {
@@ -128,6 +132,8 @@ function Detail() {
 
   useEffect(() => {
     setHeroState('loading');
+    heroShiftRef.current = 0;
+    setHeroShift(0);
   }, [recipeId]);
 
   const analysis = useMemo(
