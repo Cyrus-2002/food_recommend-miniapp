@@ -18,6 +18,7 @@ import {
   applySnapshot,
   collectLocalSnapshot,
   mergeSnapshots,
+  reconcileSnapshots,
   sanitizeCloudSnapshot,
   type CloudSnapshot,
 } from '../../src/utils/sync'
@@ -132,6 +133,65 @@ describe('云同步快照合并', () => {
       stamps: { fridge: 100, favorites: 0, shopping: 0, profile: 0 },
     }
     expect(mergeSnapshots(localStamped, cloud).fridge).toEqual(['v_tomato', 'v_potato'])
+  })
+
+  it('自动同步决策：云端较新时先落盘、不反向推回旧数据', () => {
+    const base: CloudSnapshot = {
+      fridge: ['v_tomato'],
+      favorites: ['r001'],
+      shopping: [],
+      profile: { ...DEFAULT_PROFILE },
+      stamps: { fridge: 300, favorites: 300, shopping: 300, profile: 300 },
+      dataUpdatedAt: 1,
+    }
+    const newerCloud: CloudSnapshot = {
+      ...base,
+      fridge: ['v_tomato', 'v_potato'],
+      stamps: { ...base.stamps, fridge: 400 },
+      dataUpdatedAt: 2,
+    }
+    const result = reconcileSnapshots(base, newerCloud)
+    expect(result.merged.fridge).toEqual(['v_tomato', 'v_potato'])
+    expect(result.shouldApplyLocal).toBe(true)
+    expect(result.shouldPushCloud).toBe(false)
+  })
+
+  it('自动同步决策：本地较新时只推回，不覆盖本地', () => {
+    const olderCloud: CloudSnapshot = {
+      fridge: ['v_tomato', 'v_potato'],
+      favorites: ['r001'],
+      shopping: [],
+      profile: { ...DEFAULT_PROFILE },
+      stamps: { fridge: 400, favorites: 300, shopping: 300, profile: 300 },
+      dataUpdatedAt: 1,
+    }
+    const newerLocal: CloudSnapshot = {
+      ...olderCloud,
+      fridge: ['v_tomato'],
+      stamps: { ...olderCloud.stamps, fridge: 500 },
+      dataUpdatedAt: 2,
+    }
+    const result = reconcileSnapshots(newerLocal, olderCloud)
+    expect(result.merged.fridge).toEqual(['v_tomato'])
+    expect(result.shouldApplyLocal).toBe(false)
+    expect(result.shouldPushCloud).toBe(true)
+  })
+
+  it('自动同步决策：内容一致时双向都跳过', () => {
+    const same = JSON.parse(JSON.stringify(local)) as CloudSnapshot
+    const result = reconcileSnapshots(local, same)
+    expect(result.shouldApplyLocal).toBe(false)
+    expect(result.shouldPushCloud).toBe(false)
+  })
+
+  it('自动同步决策：云端为空时推送本地；并集回退时先落盘再推回', () => {
+    expect(reconcileSnapshots(local, null)).toMatchObject({
+      shouldApplyLocal: false,
+      shouldPushCloud: true,
+    })
+    const union = reconcileSnapshots(local, cloud)
+    expect(union.shouldApplyLocal).toBe(true)
+    expect(union.shouldPushCloud).toBe(true)
   })
 
   it('云端快照结构非法时整体拒绝', () => {

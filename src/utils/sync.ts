@@ -326,6 +326,30 @@ function snapshotContentEquals(a: CloudSnapshot, b: CloudSnapshot): boolean {
   );
 }
 
+export interface ReconcileResult {
+  merged: CloudSnapshot;
+  /** 合并结果与本地不同：需要先落盘，否则后续 push 会把云端较新数据覆盖回旧值 */
+  shouldApplyLocal: boolean;
+  /** 合并结果与云端不同（或云端为空）：需要推回云端 */
+  shouldPushCloud: boolean;
+}
+
+/**
+ * 自动同步的决策核心：先算合并结果，再分别判断「是否落盘」「是否推回」。
+ * 抽成纯函数便于测试，避免 syncSilently 拿到 merged 却未落地。
+ */
+export function reconcileSnapshots(
+  local: CloudSnapshot,
+  cloud: CloudSnapshot | null,
+): ReconcileResult {
+  const merged = mergeSnapshots(local, cloud);
+  return {
+    merged,
+    shouldApplyLocal: !snapshotContentEquals(merged, local),
+    shouldPushCloud: !cloud || !snapshotContentEquals(merged, cloud),
+  };
+}
+
 let syncInFlight = false;
 
 export const isSyncBusy = (): boolean => syncInFlight;
@@ -350,10 +374,13 @@ export async function syncSilently(): Promise<boolean> {
   syncInFlight = true;
   try {
     const cloud = await pullSnapshot();
-    const merged = mergeSnapshots(collectLocalSnapshot(), cloud);
-    if (!cloud || !snapshotContentEquals(merged, cloud)) {
-      await pushSnapshot();
-    }
+    const { merged, shouldApplyLocal, shouldPushCloud } = reconcileSnapshots(
+      collectLocalSnapshot(),
+      cloud,
+    );
+    // 关键顺序：先落盘合并结果，再 push；否则 pushSnapshot 会重新采集旧本地数据覆盖云端
+    if (shouldApplyLocal) applySnapshot(merged);
+    if (shouldPushCloud) await pushSnapshot();
     await flushLocalEvents();
     lastAutoSyncAt = Date.now();
     return true;

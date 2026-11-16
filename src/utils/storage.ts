@@ -76,9 +76,10 @@ export const saveSelected = (ids: string[]): void => {
   saveFridge(ids);
 };
 
-/** 读取时过滤已下架或结构异常的历史收藏 */
-export const readFavorites = (): string[] =>
-  readStringArray(FAVORITE_KEY).filter((id) => Boolean(recipeMap[id]));
+/** 读取时过滤已下架或结构异常的历史收藏，并去除重复 id */
+export const readFavorites = (): string[] => [
+  ...new Set(readStringArray(FAVORITE_KEY).filter((id) => Boolean(recipeMap[id]))),
+];
 
 export const isFavorite = (recipeId: string): boolean => readFavorites().includes(recipeId);
 

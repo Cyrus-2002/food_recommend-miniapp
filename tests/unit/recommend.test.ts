@@ -12,6 +12,7 @@ import {
   timeFilterMeta,
 } from '../../src/utils/recommend'
 import { ingredients, isPantrySeasoning, normalizeIngredientIds } from '../../src/data/ingredients'
+import { DEFAULT_PROFILE } from '../../src/data/profile'
 import type { Recipe } from '../../src/data/types'
 
 const createFixture = (id: string, extraIngredients: Recipe['ingredients'] = []): Recipe => ({
@@ -156,6 +157,29 @@ describe('recommend', () => {
     const matches = recommend(['p_egg', 'v_tomato', 'v_potato'])
     expect(matches).toHaveLength(38)
     expect(matches.filter((item) => item.status === 'ready')).toHaveLength(7)
+  })
+
+  it('口味偏好只做同层级重排，不会把可直接做的菜压到后面', () => {
+    const profile = {
+      ...DEFAULT_PROFILE,
+      spice: 0 as const,
+      avoidIngredientIds: ['v_tomato'],
+      goal: 'lowFat' as const,
+    }
+    const matches = recommend(['p_egg', 'v_tomato', 'v_potato'], profile)
+    const firstNonReady = matches.findIndex((item) => item.status !== 'ready')
+    const lastReady = matches.map((item) => item.status).lastIndexOf('ready')
+    expect(lastReady).toBeGreaterThanOrEqual(0)
+    if (firstNonReady >= 0) {
+      expect(lastReady).toBeLessThan(firstNonReady)
+    }
+  })
+
+  it('带口味档案时仍保持同输入同输出的确定性', () => {
+    const profile = { ...DEFAULT_PROFILE, spice: 0 as const }
+    expect(recommend(['p_egg', 'v_tomato', 'v_potato'], profile)).toEqual(
+      recommend(['p_egg', 'v_tomato', 'v_potato'], profile),
+    )
   })
 })
 

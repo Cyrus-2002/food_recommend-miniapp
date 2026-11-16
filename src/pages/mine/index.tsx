@@ -207,12 +207,21 @@ function Mine() {
                   <View
                     className='fav-item__front'
                     style={{ transform: `translateX(${open}px)` }}
-                    onClick={() => (open === 0 ? goDetail(id) : setSwipe({ id: '', offset: 0 }))}
                     onTouchStart={(event) => onTouchStart(id, event as unknown as TouchEventLike)}
                     onTouchMove={(event) => onTouchMove(id, event as unknown as TouchEventLike)}
                     onTouchEnd={() => onTouchEnd(id)}
                   >
-                    <DishCard match={match} onTap={() => goDetail(id)} />
+                    <DishCard
+                      match={match}
+                      onTap={() => {
+                        // 滑动已展开时，点卡片先收起，避免直接跳走
+                        if (open !== 0) {
+                          setSwipe({ id: '', offset: 0 });
+                          return;
+                        }
+                        goDetail(id);
+                      }}
+                    />
                   </View>
                 </View>
                 <View

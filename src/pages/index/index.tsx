@@ -99,7 +99,7 @@ function Index() {
     // H5 降级：仅小程序端触觉反馈
     if (process.env.TARO_ENV !== 'weapp') return;
     try {
-      Taro.vibrateShort({ type: 'light' });
+      Taro.vibrateShort({ type: 'light' }).catch(() => undefined);
     } catch {
       // 部分环境不支持，忽略
     }

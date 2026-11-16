@@ -35,8 +35,8 @@ describe('storage', () => {
     expect(store.get('zhecai_selected_ingredients')).toEqual(['v_potato', 'v_tomato'])
   })
 
-  it('读取收藏时过滤已下架/未知菜谱 id', () => {
-    store.set('zhecai_favorite_recipes', ['r001', 'not-exist'])
+  it('读取收藏时过滤已下架/未知菜谱 id，并去除重复项', () => {
+    store.set('zhecai_favorite_recipes', ['r001', 'r001', 'not-exist'])
     expect(readFavorites()).toEqual(['r001'])
   })
 

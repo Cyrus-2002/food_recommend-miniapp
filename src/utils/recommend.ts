@@ -169,9 +169,13 @@ export function getAvoidedIngredients(recipe: Recipe, profile: TasteProfile): Re
 }
 
 /** 分数越高越符合档案；只影响同匹配层级内的排序，不隐藏菜谱 */
-export function scoreRecipePreference(recipe: Recipe, profile: TasteProfile): number {
+export function scoreRecipePreference(
+  recipe: Recipe,
+  profile: TasteProfile,
+  avoided: RecipeIngredient[] = getAvoidedIngredients(recipe, profile),
+): number {
   let score = 0;
-  if (getAvoidedIngredients(recipe, profile).length > 0) score -= 100;
+  if (avoided.length > 0) score -= 100;
   const spiceLevel = getRecipeSpiceLevel(recipe);
   if (profile.spice === 0 && spiceLevel > 0) score -= spiceLevel * 20;
   else if (spiceLevel > 0) score -= Math.abs(spiceLevel - profile.spice) * 8;
@@ -192,7 +196,8 @@ export function scoreRecipePreference(recipe: Recipe, profile: TasteProfile): nu
 
 /**
  * 纯本地同步计算，同输入必定同输出：
- * 口味适配 → 主料覆盖率 → 缺失数 → 耗时 → id。
+ * 主料覆盖率 → 缺失数 → 口味适配 → 耗时 → id。
+ * 口味只在前两级相同时生效，避免「不匹配的清淡菜」压过「可以直接做的菜」；
  * 不传 profile 时与旧版结果完全一致。
  */
 export function recommend(selectedIds: string[], profile?: TasteProfile): RecipeMatch[] {
@@ -201,29 +206,34 @@ export function recommend(selectedIds: string[], profile?: TasteProfile): Recipe
     return [];
   }
   return recipes
-    .map((recipe) => matchRecipe(recipe, normalized))
-    .filter((item) => item.matchedMain > 0)
-    .map((item) => ({
-      ...item,
-      avoided: profile ? getAvoidedIngredients(item.recipe, profile).length > 0 : false,
-    }))
+    .map((recipe) => {
+      const match = matchRecipe(recipe, normalized);
+      const avoided = profile ? getAvoidedIngredients(recipe, profile) : [];
+      return {
+        match: { ...match, avoided: avoided.length > 0 },
+        // 每道菜只算一次偏好分，避免排序比较器内重复扫描食材
+        preference: profile ? scoreRecipePreference(recipe, profile, avoided) : 0,
+      };
+    })
+    .filter((entry) => entry.match.matchedMain > 0)
     .sort((a, b) => {
+      const coverageDiff =
+        b.match.matchedMain * a.match.mainCount - a.match.matchedMain * b.match.mainCount;
+      if (coverageDiff !== 0) return coverageDiff;
+      if (a.match.missing.length !== b.match.missing.length) {
+        return a.match.missing.length - b.match.missing.length;
+      }
       if (profile) {
-        const preferenceDiff =
-          scoreRecipePreference(b.recipe, profile) - scoreRecipePreference(a.recipe, profile);
+        const preferenceDiff = b.preference - a.preference;
         if (preferenceDiff !== 0) return preferenceDiff;
       }
-      const coverageDiff = b.matchedMain * a.mainCount - a.matchedMain * b.mainCount;
-      if (coverageDiff !== 0) return coverageDiff;
-      if (a.missing.length !== b.missing.length) {
-        return a.missing.length - b.missing.length;
+      if (a.match.recipe.totalMinutes !== b.match.recipe.totalMinutes) {
+        return a.match.recipe.totalMinutes - b.match.recipe.totalMinutes;
       }
-      if (a.recipe.totalMinutes !== b.recipe.totalMinutes) {
-        return a.recipe.totalMinutes - b.recipe.totalMinutes;
-      }
-      if (a.recipe.id === b.recipe.id) return 0;
-      return a.recipe.id < b.recipe.id ? -1 : 1;
-    });
+      if (a.match.recipe.id === b.match.recipe.id) return 0;
+      return a.match.recipe.id < b.match.recipe.id ? -1 : 1;
+    })
+    .map((entry) => entry.match);
 }
 
 export function formatMissing(missing: RecipeIngredient[]): string {
