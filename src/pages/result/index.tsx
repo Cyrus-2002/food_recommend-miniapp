@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Input, ScrollView } from '@tarojs/components';
 import Taro, { useDidShow, useReachBottom, useRouter } from '@tarojs/taro';
 import type { Cuisine } from '../../data/types';
@@ -56,7 +56,9 @@ function Result() {
   const [tag, setTag] = useState('all');
   const [discoverySeed, setDiscoverySeed] = useState(1);
   const [visibleCount, setVisibleCount] = useState(RECIPE_PAGE_SIZE);
-  const [searchAutofocus] = useState(router.params.focus === 'dish');
+  const [searchOpen, setSearchOpen] = useState(router.params.focus === 'dish');
+  const filterKeyRef = useRef('');
+  const filterMountedRef = useRef(false);
 
   const isDiscover = router.params.mode === 'discover' || selected.length === 0;
   const trimmedQuery = query.trim();
@@ -106,6 +108,21 @@ function Result() {
     setVisibleCount(RECIPE_PAGE_SIZE);
   }, [status, timeFilter, difficulty, cuisine, tag, trimmedQuery, selected, discoverySeed, isDiscover]);
 
+  // 仅筛选条件变化时回到顶部；从详情返回（selected 变化）保持原滚动位置
+  useEffect(() => {
+    const key = [status, timeFilter, difficulty, cuisine, tag, trimmedQuery, discoverySeed, isDiscover].join(
+      '|',
+    );
+    if (!filterMountedRef.current) {
+      filterMountedRef.current = true;
+      filterKeyRef.current = key;
+      return;
+    }
+    if (filterKeyRef.current === key) return;
+    filterKeyRef.current = key;
+    Taro.pageScrollTo({ scrollTop: 0, duration: 200 }).catch(() => undefined);
+  }, [status, timeFilter, difficulty, cuisine, tag, trimmedQuery, discoverySeed, isDiscover]);
+
   useReachBottom(() => {
     if (visibleCount < filtered.length) {
       setVisibleCount(nextVisibleCount(visibleCount, filtered.length));
@@ -127,6 +144,12 @@ function Result() {
     setCuisine('all');
     setTag('all');
     setQuery('');
+    setSearchOpen(false);
+  };
+
+  const clearSearch = () => {
+    setQuery('');
+    setSearchOpen(false);
   };
 
   const goDetail = (recipeId: string) => {
@@ -163,8 +186,17 @@ function Result() {
             <View className='back-arrow' />
             <Text className='result-hero__back-text'>返回选食材</Text>
           </View>
-          <View className='result-hero__shopping' hoverClass='press-text' onClick={goShopping}>
-            <Text>购物清单</Text>
+          <View className='result-hero__actions'>
+            <View
+              className='result-hero__icon-btn'
+              hoverClass='press-icon'
+              onClick={() => setSearchOpen((open) => !open)}
+            >
+              <View className='result-hero__search-icon' />
+            </View>
+            <View className='result-hero__shopping' hoverClass='press-text' onClick={goShopping}>
+              <Text>购物清单</Text>
+            </View>
           </View>
         </View>
         <Text className='result-hero__title'>{isDiscover ? '发现好吃的' : '能做这些菜'}</Text>
@@ -175,26 +207,34 @@ function Result() {
               : '按菜系和难度均衡推荐，换一批看看新口味'
             : `已选 ${selected.length} 种食材 · 匹配到 ${baseMatches.length} 道菜 · ${readyTotal} 道可以直接做`}
         </Text>
+        {searchOpen || query ? (
+          <View className='result-search'>
+            <View className='result-search__icon' />
+            <Input
+              className='result-search__input'
+              value={query}
+              focus={searchOpen}
+              placeholder='按菜名、口味或菜系搜索'
+              placeholderClass='result-search__placeholder'
+              confirmType='search'
+              onInput={(event) => setQuery(event.detail.value)}
+              onBlur={() => {
+                if (!query.trim()) setSearchOpen(false);
+              }}
+            />
+            {query ? (
+              <View className='result-search__clear' hoverClass='press-text' onClick={() => setQuery('')}>
+                <Text>清除</Text>
+              </View>
+            ) : null}
+            <View className='result-search__cancel' hoverClass='press-text' onClick={clearSearch}>
+              <Text>取消</Text>
+            </View>
+          </View>
+        ) : null}
       </View>
 
       <View className='filter-sticky'>
-        <View className='result-search'>
-          <Input
-            className='result-search__input'
-            value={query}
-            focus={searchAutofocus}
-            placeholder='按菜名、口味或菜系搜索'
-            placeholderClass='result-search__placeholder'
-            confirmType='search'
-            onInput={(event) => setQuery(event.detail.value)}
-          />
-          {query ? (
-            <View className='result-search__clear' hoverClass='press-text' onClick={() => setQuery('')}>
-              <Text>清除</Text>
-            </View>
-          ) : null}
-        </View>
-
         {!isDiscover ? (
           <View className='segmented'>
             <View
@@ -260,6 +300,25 @@ function Result() {
                   <Text>{item}</Text>
                 </View>
               ))}
+              <View className='filter-gap' />
+              <Text className='filter-group'>口味</Text>
+              <View
+                className={`filter-option ${tag === 'all' ? 'filter-option--active' : ''}`}
+                hoverClass={tag === 'all' ? 'press-chip-active' : 'press-chip'}
+                onClick={() => setTag('all')}
+              >
+                <Text>全部</Text>
+              </View>
+              {tasteTagOptions.map((item) => (
+                <View
+                  key={`tag-${item}`}
+                  className={`filter-option ${tag === item ? 'filter-option--active' : ''}`}
+                  hoverClass={tag === item ? 'press-chip-active' : 'press-chip'}
+                  onClick={() => setTag(item)}
+                >
+                  <Text>{item}</Text>
+                </View>
+              ))}
             </View>
           </ScrollView>
           {hasFilter ? (
@@ -268,29 +327,6 @@ function Result() {
             </View>
           ) : null}
         </View>
-
-        <ScrollView scrollX className='taste-scroll' showScrollbar={false}>
-          <View className='taste-list'>
-            <Text className='filter-group'>口味</Text>
-            <View
-              className={`filter-option ${tag === 'all' ? 'filter-option--active' : ''}`}
-              hoverClass={tag === 'all' ? 'press-chip-active' : 'press-chip'}
-              onClick={() => setTag('all')}
-            >
-              <Text>全部</Text>
-            </View>
-            {tasteTagOptions.map((item) => (
-              <View
-                key={`tag-${item}`}
-                className={`filter-option ${tag === item ? 'filter-option--active' : ''}`}
-                hoverClass={tag === item ? 'press-chip-active' : 'press-chip'}
-                onClick={() => setTag(item)}
-              >
-                <Text>{item}</Text>
-              </View>
-            ))}
-          </View>
-        </ScrollView>
       </View>
 
       {isDiscover && !trimmedQuery ? (
@@ -310,7 +346,7 @@ function Result() {
                 : '试试再添一两样常见主料，能做的菜会更多'
             }
             actionText={trimmedQuery ? '清空搜索' : '返回调整食材'}
-            onAction={trimmedQuery ? () => setQuery('') : goBack}
+            onAction={trimmedQuery ? clearSearch : goBack}
           />
         ) : filtered.length > 0 ? (
           <>

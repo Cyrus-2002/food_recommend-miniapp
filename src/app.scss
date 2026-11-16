@@ -90,12 +90,18 @@ page,
   flex-shrink: 0;
 }
 
-// 返回箭头（SF chevron-left）
+// 返回箭头（SF chevron-left）；暗色下切白色，避免黑底不可见
 .back-arrow {
   width: 36rpx;
   height: 36rpx;
   background: $icon-chevron-left-ink center / contain no-repeat;
   flex-shrink: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .back-arrow {
+    background-image: $icon-chevron-left-light;
+  }
 }
 
 .back-arrow--light {

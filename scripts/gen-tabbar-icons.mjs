@@ -14,8 +14,8 @@ const SIZE = 81;
 const SAMPLES = 3;
 
 const COLORS = {
-  normal: [154, 139, 128],
-  selected: [228, 87, 46],
+  normal: [142, 142, 147],
+  selected: [255, 107, 53],
 };
 
 function crcTable() {
@@ -73,12 +73,6 @@ function encodePng(width, height, rgba) {
   ]);
 }
 
-function insideRoundedRect(x, y, x0, y0, x1, y1, radius) {
-  const cx = Math.min(Math.max(x, x0 + radius), x1 - radius);
-  const cy = Math.min(Math.max(y, y0 + radius), y1 - radius);
-  return (x - cx) ** 2 + (y - cy) ** 2 <= radius * radius;
-}
-
 function distanceToSegment(px, py, ax, ay, bx, by) {
   const dx = bx - ax;
   const dy = by - ay;
@@ -102,28 +96,44 @@ function coverage(px, py, inside) {
   return hits / (SAMPLES * SAMPLES);
 }
 
-function heartInside(sampleX, sampleY, scale, centerX, centerY) {
-  const x = (sampleX - centerX) / scale;
-  const y = -(sampleY - centerY) / scale;
-  return (x * x + y * y - 1) ** 3 - x * x * y ** 3 <= 0;
-}
-
+/** 「选食材」：与 weapp 悬浮 Dock 一致的 SF list 线性图标 */
 function selectIcon(px, py) {
-  const outer = coverage(px, py, (x, y) => insideRoundedRect(x, y, 12, 12, 69, 69, 15));
-  const inner = coverage(px, py, (x, y) => insideRoundedRect(x, y, 18, 18, 63, 63, 10));
-  const boxRing = Math.max(0, outer - inner);
-  const check = coverage(px, py, (x, y) => {
-    const d1 = distanceToSegment(x, y, 24, 40, 36, 53);
-    const d2 = distanceToSegment(x, y, 36, 53, 57, 27);
-    return Math.min(d1, d2) <= 3.6;
-  });
-  return Math.max(boxRing, check);
+  const dot = (cx, cy) =>
+    coverage(px, py, (x, y) => Math.hypot(x - cx, y - cy) <= 4.2);
+  const line = (x1, x2, lineY) =>
+    coverage(
+      px,
+      py,
+      (x, y) => Math.abs(y - lineY) <= 3 && x >= x1 - 3 && x <= x2 + 3,
+    );
+  return Math.max(
+    dot(14, 22),
+    dot(14, 40.5),
+    dot(14, 59),
+    line(26, 68, 22),
+    line(26, 68, 40.5),
+    line(26, 68, 59),
+  );
 }
 
+/** 「我的」：与 weapp 悬浮 Dock 一致的书签线性图标 */
 function mineIcon(px, py) {
-  const outer = coverage(px, py, (x, y) => heartInside(x, y, 30.5, 40.5, 43));
-  const inner = coverage(px, py, (x, y) => heartInside(x, y, 20.5, 40.5, 43));
-  return Math.max(0, outer - inner);
+  const points = [
+    [20, 13],
+    [61, 13],
+    [61, 67],
+    [40.5, 53],
+    [20, 67],
+    [20, 13],
+  ];
+  return coverage(px, py, (x, y) => {
+    for (let index = 1; index < points.length; index += 1) {
+      const [ax, ay] = points[index - 1];
+      const [bx, by] = points[index];
+      if (distanceToSegment(x, y, ax, ay, bx, by) <= 3.4) return true;
+    }
+    return false;
+  });
 }
 
 function renderCoverage(draw) {

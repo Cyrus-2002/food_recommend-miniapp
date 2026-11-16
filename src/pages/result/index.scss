@@ -1,4 +1,5 @@
 @use '../../styles/tokens.scss' as *;
+@use '../../styles/icons.scss' as *;
 
 .result-page {
   padding-bottom: $page-bottom-plain;
@@ -27,6 +28,31 @@
 
 .result-hero__back-text {
   margin-left: $space-1;
+}
+
+.result-hero__actions {
+  display: flex;
+  align-items: center;
+  gap: $space-1;
+}
+
+.result-hero__icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88rpx;
+  height: 88rpx;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.result-hero__search-icon {
+  width: 32rpx;
+  height: 32rpx;
+  background-color: var(--c-text-2);
+
+  // stylelint-disable-next-line property-no-vendor-prefix -- 低版本 webview 兼容必需
+  -webkit-mask: $icon-search-ink center / contain no-repeat;
+  mask: $icon-search-ink center / contain no-repeat;
 }
 
 .result-hero__shopping {
@@ -70,16 +96,40 @@
   padding: $space-2 0;
 }
 
-// 菜名搜索
+// 菜名搜索：默认收起，点击标题栏放大镜展开
 .result-search {
   display: flex;
   align-items: center;
   gap: $space-2;
   height: 88rpx;
-  margin: 0 $page-margin $space-2;
+  margin-top: $space-3;
   padding: 0 $space-3;
   border-radius: 16rpx;
   background: var(--c-field);
+  animation: result-search-in $duration-base $ease-smooth;
+}
+
+@keyframes result-search-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8rpx) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.result-search__icon {
+  width: 32rpx;
+  height: 32rpx;
+  flex-shrink: 0;
+  background-color: var(--c-text-3);
+
+  // stylelint-disable-next-line property-no-vendor-prefix -- 低版本 webview 兼容必需
+  -webkit-mask: $icon-search-ink center / contain no-repeat;
+  mask: $icon-search-ink center / contain no-repeat;
 }
 
 .result-search__input {
@@ -104,16 +154,14 @@
   transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
 }
 
-.taste-scroll {
-  width: 100%;
-  padding: $space-2 $page-margin 0;
-  box-sizing: border-box;
-  white-space: nowrap;
-}
-
-.taste-list {
-  display: inline-flex;
+.result-search__cancel {
+  min-height: 88rpx;
+  display: flex;
   align-items: center;
+  padding-left: $space-1;
+  font-size: $font-footnote;
+  color: var(--c-text-2);
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
 }
 
 .discovery-refresh {
