@@ -9,8 +9,15 @@
   left: 50%;
   bottom: calc(24rpx + env(safe-area-inset-bottom));
   transform: translateX(-50%);
+
+  // 关键：fixed + left:50% 的 width:auto 是收缩适配，可用宽度被钳制在
+  // 半屏（左偏移到容器右缘），内容超半屏时子项会溢出胶囊。显式声明
+  // max-content 让胶囊按内容取宽，再由 transform 居中。
+  width: max-content;
+  max-width: calc(100vw - 2 * #{$page-margin});
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: $space-2;
   padding: $space-2 $space-3;
   border-radius: $radius-pill;
@@ -96,7 +103,10 @@
   display: flex;
   align-items: center;
   gap: 10rpx;
-  flex-shrink: 0;
+
+  // 超窄屏触发 max-width 兜底时允许收缩，标签截断不换行
+  flex-shrink: 1;
+  min-width: 0;
   transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
 }
 
@@ -123,6 +133,7 @@
 .dock-cta__label {
   font-size: $font-callout;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 @keyframes dock-pop {
