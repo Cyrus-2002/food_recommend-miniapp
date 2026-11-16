@@ -22,6 +22,7 @@ Module._extensions['.ts'] = function loadTs(module, filename) {
 }
 
 const { recipes, recipeMap } = require(path.join(dataDir, 'recipes.ts'))
+const { dishImageUrl } = require(path.join(dataDir, 'dishImages.ts'))
 const {
   ingredients,
   ingredientMap,
@@ -92,6 +93,24 @@ const invalidCuisine = recipes.filter((recipe) => !validCuisine.has(recipe.cuisi
 const invalidDifficulty = recipes.filter((recipe) => !validDifficulty.has(recipe.difficulty))
 const invalidImage = recipes.filter((recipe) => !validImage.has(recipe.image))
 
+// 每菜专属配图（dishImages.ts 由 scripts/dish-images/upload.mjs 生成）
+// 空映射 = 管线未运行，仅提示不阻断；非空则要求恰好覆盖全部菜谱且 URL 合法
+const imageIdList = Object.keys(dishImageUrl)
+const imageUrlPattern = /^https:\/\/.+\.(jpg|jpeg|webp)$/
+const invalidImageUrls = Object.entries(dishImageUrl).filter(([, url]) => !imageUrlPattern.test(url))
+const duplicateImageEntries = imageIdList.filter((id, index) => imageIdList.indexOf(id) !== index)
+const missingImageIds = recipes.filter((recipe) => !dishImageUrl[recipe.id]).map((recipe) => recipe.id)
+const extraImageIds = imageIdList.filter((id) => !recipeMap[id])
+const dishImageErrors =
+  imageIdList.length === 0
+    ? []
+    : [
+        ...invalidImageUrls.map(([id]) => ({ id, url: dishImageUrl[id] })),
+        ...duplicateImageEntries.map((id) => ({ id })),
+        ...missingImageIds.map((id) => ({ id })),
+        ...extraImageIds.map((id) => ({ id })),
+      ]
+
 const missingTips = recipes.filter(
   (recipe) => !recipe.tips?.heat || !recipe.tips?.substitute || !recipe.tips?.failure
 )
@@ -144,6 +163,7 @@ const structuralErrors = [
   invalidCuisine.length,
   invalidDifficulty.length,
   invalidImage.length,
+  dishImageErrors.length,
   missingTips.length,
   missingTags.length,
   unusedIngredients.length,
@@ -175,6 +195,21 @@ console.log('全豁免调味料菜谱:', allPantryRecipes.length, allPantryRecip
 console.log('非法 cuisine:', invalidCuisine.length, invalidCuisine.map((recipe) => recipe.id))
 console.log('非法 difficulty:', invalidDifficulty.length, invalidDifficulty.map((recipe) => recipe.id))
 console.log('非法 image:', invalidImage.length, invalidImage.map((recipe) => recipe.id))
+console.log(
+  '专属配图:',
+  imageIdList.length === 0
+    ? '未生成（管线未运行，使用分类占位图）'
+    : `已覆盖 ${imageIdList.length}/${recipes.length}`,
+)
+if (imageIdList.length > 0 && dishImageErrors.length > 0) {
+  console.log('专属配图错误:', dishImageErrors.length)
+  invalidImageUrls.forEach(([id, url]) => console.log(`  非法 URL ${id}: ${url}`))
+  if (duplicateImageEntries.length > 0) console.log('  重复 id:', duplicateImageEntries.join(','))
+  if (missingImageIds.length > 0) {
+    console.log('  缺失 id:', missingImageIds.length, missingImageIds.slice(0, 30).join(','), missingImageIds.length > 30 ? '…' : '')
+  }
+  if (extraImageIds.length > 0) console.log('  多余 id:', extraImageIds.join(','))
+}
 console.log('tips 三项缺失:', missingTips.length, missingTips.map((recipe) => recipe.id))
 console.log('缺 tags:', missingTags.length, missingTags.map((recipe) => recipe.id))
 console.log('未被引用食材:', unusedIngredients.length, unusedIngredients.map((item) => item.id))

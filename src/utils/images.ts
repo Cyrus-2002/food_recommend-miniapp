@@ -1,4 +1,5 @@
-import { DishImage } from '../data/types';
+import { DishImage, type Recipe } from '../data/types';
+import { dishImageUrl } from '../data/dishImages';
 import stirfry from '../assets/images/stirfry.jpg';
 import braised from '../assets/images/braised.jpg';
 import stew from '../assets/images/stew.jpg';
@@ -26,3 +27,8 @@ export const dishImageMap: Record<DishImage, string> = {
   mushroom,
   breakfast,
 };
+
+/** 菜品图统一入口：专属图（云存储）优先，未生成/缺失时回退烹饪方式分类图 */
+export function dishImageFor(recipe: Pick<Recipe, 'id' | 'image'>): string {
+  return dishImageUrl[recipe.id] || dishImageMap[recipe.image];
+}

@@ -228,7 +228,7 @@ function Mine() {
         </View>
       )}
 
-      <View className='disclaimer'>菜谱仅供参考，请确保食材新鲜并彻底加热</View>
+      <View className='disclaimer'>菜谱仅供参考，请确保食材新鲜并彻底加热；部分配图由 AI 生成</View>
 
       <LightToast message={toast} visible={!!toast} />
     </View>

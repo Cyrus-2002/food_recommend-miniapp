@@ -11,7 +11,7 @@ import { goBackSafely } from '../../utils/navigation';
 import { buildMissingListText } from '../../utils/clipboard';
 import { buildRecipeShareTitle } from '../../utils/share';
 import { createRecipeShareImage } from '../../utils/shareImage';
-import { dishImageMap } from '../../utils/images';
+import { dishImageFor } from '../../utils/images';
 import { addIngredientToShopping, addMissingToShopping } from '../../utils/shopping';
 import EmptyState from '../../components/EmptyState';
 import LightToast, { useLightToast } from '../../components/LightToast';
@@ -161,7 +161,7 @@ function Detail() {
     return {
       title: buildRecipeShareTitle(recipe.name, match.status, match.missing.length),
       path: `/pages/detail/index?id=${recipe.id}`,
-      imageUrl: shareImage ?? dishImageMap[recipe.image],
+      imageUrl: shareImage ?? dishImageFor(recipe),
     };
   });
 
@@ -172,7 +172,7 @@ function Detail() {
     return {
       title: buildRecipeShareTitle(recipe.name, match.status, match.missing.length),
       query: `id=${recipe.id}`,
-      imageUrl: shareImage ?? dishImageMap[recipe.image],
+      imageUrl: shareImage ?? dishImageFor(recipe),
     };
   });
 
@@ -267,7 +267,7 @@ function Detail() {
               <View className='detail-hero-skeleton' />
               <Image
                 className='detail-hero'
-                src={dishImageMap[recipe.image]}
+                src={dishImageFor(recipe)}
                 mode='aspectFill'
                 onLoad={() => setHeroState('loaded')}
                 onError={() => setHeroState('error')}
@@ -404,7 +404,7 @@ function Detail() {
         </View>
       </View>
 
-      <View className='disclaimer'>菜谱仅供参考，请确保食材新鲜并彻底加热</View>
+      <View className='disclaimer'>菜谱仅供参考，请确保食材新鲜并彻底加热；部分配图由 AI 生成</View>
 
       {/* Liquid Glass 悬浮操作栏：做饭 / 购物清单为预留交互 */}
       <View className='detail-action'>

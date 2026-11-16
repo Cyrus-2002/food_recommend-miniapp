@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View, Text, Image } from '@tarojs/components';
 import { RecipeMatch, statusMeta, difficultyLabel, formatMissing } from '../../utils/recommend';
-import { dishImageMap } from '../../utils/images';
+import { dishImageFor } from '../../utils/images';
 import './index.scss';
 
 interface DishCardProps {
@@ -40,7 +40,8 @@ export default function DishCard({ match, onTap, index }: DishCardProps) {
             <View className='dish-card__skeleton' />
             <Image
               className='dish-card__image'
-              src={dishImageMap[recipe.image]}
+              lazyLoad
+              src={dishImageFor(recipe)}
               mode='aspectFill'
               onLoad={() => setImageState('loaded')}
               onError={() => setImageState('error')}

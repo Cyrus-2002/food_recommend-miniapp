@@ -8,7 +8,7 @@ import { allowTap, releaseTap } from '../../utils/tap';
 import { searchIngredients, suggestIngredients } from '../../utils/search';
 import { recommend } from '../../utils/recommend';
 import { buildIndexShareTitle } from '../../utils/share';
-import { dishImageMap } from '../../utils/images';
+import { dishImageFor } from '../../utils/images';
 import EmptyState from '../../components/EmptyState';
 import LightToast, { useLightToast } from '../../components/LightToast';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
@@ -49,13 +49,13 @@ function Index() {
   useShareAppMessage(() => ({
     title: buildIndexShareTitle(selected),
     path: '/pages/index/index',
-    imageUrl: shareMatch ? dishImageMap[shareMatch.recipe.image] : undefined,
+    imageUrl: shareMatch ? dishImageFor(shareMatch.recipe) : undefined,
   }));
 
   useShareTimeline(() => ({
     title: buildIndexShareTitle(selected),
     query: '',
-    imageUrl: shareMatch ? dishImageMap[shareMatch.recipe.image] : undefined,
+    imageUrl: shareMatch ? dishImageFor(shareMatch.recipe) : undefined,
   }));
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
@@ -351,7 +351,7 @@ function Index() {
       ) : null}
 
       <View className='disclaimer'>
-        菜谱仅供参考，请确保食材新鲜并彻底加热
+        菜谱仅供参考，请确保食材新鲜并彻底加热；部分配图由 AI 生成
       </View>
 
       <LightToast message={toast} visible={!!toast} />
