@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { loadPromptMap, buildDishPrompt } from './prompts.mjs';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const outDir = join(scriptDir, '..', '..', 'dish-images');
@@ -23,6 +24,8 @@ const getArg = (flag) => {
 
 const providerName = getArg('--provider') ?? process.env.IMAGE_PROVIDER ?? 'zhipu';
 const model = getArg('--model');
+const promptsPath =
+  getArg('--prompts') ?? join(scriptDir, '..', '..', '..', 'zai', '04-菜名库与图片提示词.csv');
 const candidates = Math.max(1, Number(getArg('-n') ?? 1));
 const limit = Number(getArg('--limit') ?? Number.POSITIVE_INFINITY);
 const onlyArg = getArg('--only');
@@ -119,11 +122,8 @@ if (!generate) {
 }
 
 // ---------- 单张生成 + 压缩（含重试） ----------
-async function generateOne(recipe, promptTemplate, outFile) {
+async function generateOne(recipe, prompt, outFile) {
   if (existsSync(outFile) && !force) return { id: recipe.id, status: 'skipped' };
-  const prompt = promptTemplate
-    .replace('{name}', recipe.name)
-    .replace('{ingredients}', recipe.ingredients.join('、') || '常见家常食材');
 
   let lastError;
   for (let attempt = 1; attempt <= 3; attempt += 1) {
@@ -132,7 +132,17 @@ async function generateOne(recipe, promptTemplate, outFile) {
       const imageResponse = await fetchWithTimeout(url, {}, 120_000);
       if (!imageResponse.ok) throw new Error(`下载图片失败 ${imageResponse.status}`);
       const buffer = Buffer.from(await imageResponse.arrayBuffer());
-      await sharp(buffer)
+      // 裁掉底部水印条（CogView 默认在右下角加「AI生成」角标；如已在
+      // 智谱平台签署免责声明并启用 watermark=false，此裁切仅轻微收窄构图）
+      const meta = await sharp(buffer).metadata();
+      const stripHeight = Math.round((meta.height ?? 0) * 0.09);
+      const body =
+        stripHeight > 0 && (meta.width ?? 0) > 0
+          ? await sharp(buffer)
+              .extract({ left: 0, top: 0, width: meta.width, height: (meta.height ?? 0) - stripHeight })
+              .toBuffer()
+          : buffer;
+      await sharp(body)
         .resize(OUT_WIDTH, OUT_HEIGHT, { fit: 'cover', position: 'centre' })
         .jpeg({ quality: 75, mozjpeg: true })
         .toFile(outFile);
@@ -169,22 +179,35 @@ async function main() {
   if (onlySet) recipes = recipes.filter((recipe) => onlySet.has(recipe.id));
   recipes = recipes.slice(0, limit);
 
-  console.log(`provider=${providerName} model=${model ?? '(默认)'} 目标 ${recipes.length} 张 × ${candidates} 候选，并发 4`);
+  const promptMap = loadPromptMap(promptsPath);
+  const csvHits = recipes.filter((recipe) => promptMap.byName.has(recipe.name));
+  const fallbackRecipes = recipes.filter((recipe) => !promptMap.byName.has(recipe.name));
+  console.log(
+    `provider=${providerName} model=${model ?? '(默认)'} 目标 ${recipes.length} 张 × ${candidates} 候选，并发 4`,
+  );
+  console.log(
+    `prompt 库：CSV 命中 ${csvHits.length}/${recipes.length}（共 ${promptMap.byName.size} 条），回退内置模板 ${fallbackRecipes.length}`,
+  );
+  if (fallbackRecipes.length > 0) {
+    console.log('  未命中:', fallbackRecipes.map((recipe) => `${recipe.id}${recipe.name}`).join('、'));
+  }
 
-  const tasks = recipes.flatMap((recipe) =>
-    Array.from({ length: candidates }, (_unused, index) => ({
+  const tasks = recipes.flatMap((recipe) => {
+    const { prompt } = buildDishPrompt(recipe, promptMap, manifest.promptTemplate);
+    return Array.from({ length: candidates }, (_unused, index) => ({
       recipe,
+      prompt,
       outFile:
         candidates > 1
           ? join(choicesDir, `${recipe.id}-${index + 1}.jpg`)
           : join(outDir, `${recipe.id}.jpg`),
-    })),
-  );
+    }));
+  });
 
   const startedAt = Date.now();
   let done = 0;
   const results = await runPool(tasks, async (task) => {
-    const result = await generateOne(task.recipe, manifest.promptTemplate, task.outFile);
+    const result = await generateOne(task.recipe, task.prompt, task.outFile);
     done += 1;
     const tail = result.status === 'ok' ? `${result.kb}KB` : result.status;
     console.log(`[${done}/${tasks.length}] ${result.id} ${tail}`);
