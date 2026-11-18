@@ -17,12 +17,15 @@ import './index.scss';
 
 // 大标题收缩阈值（px）
 const COLLAPSE_THRESHOLD = 80;
+// 常用食材每批展示数量
+const QUICK_PAGE_SIZE = 12;
 
 function Index() {
   const themeVars = useThemeVars();
   const [selected, setSelected] = useState<string[]>(readSelected);
   const [keyword, setKeyword] = useState('');
   const [activeCategory, setActiveCategory] = useState<IngredientCategory>('vegetable');
+  const [quickBatch, setQuickBatch] = useState(0);
   const [collapsed, setCollapsed] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const { toast } = useLightToast();
@@ -65,14 +68,21 @@ function Index() {
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
 
-  const quickIngredients = useMemo(
+  const quickPool = useMemo(
     () =>
       ingredients
         .filter((item) => item.category !== 'seasoning')
-        .sort((a, b) => b.popularity - a.popularity)
-        .slice(0, 12),
+        .sort((a, b) => b.popularity - a.popularity),
     [],
   );
+
+  // 「换一批」按人气顺序循环取下一批，保证每批 12 个且批内不重复
+  const quickIngredients = useMemo(() => {
+    if (quickPool.length === 0) return [];
+    const size = Math.min(QUICK_PAGE_SIZE, quickPool.length);
+    const start = (quickBatch * QUICK_PAGE_SIZE) % quickPool.length;
+    return Array.from({ length: size }, (_, index) => quickPool[(start + index) % quickPool.length]);
+  }, [quickPool, quickBatch]);
 
   const trimmedKeyword = keyword.trim();
 
@@ -130,6 +140,10 @@ function Index() {
       releaseTap('index-go-result');
       Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
     });
+  };
+
+  const refreshQuick = () => {
+    setQuickBatch((prev) => prev + 1);
   };
 
   const goDishSearch = () => {
@@ -241,7 +255,9 @@ function Index() {
         <View className='block'>
           <View className='section-head'>
             <Text className='section-head__title'>常用食材</Text>
-            <Text className='section-head__extra'>点一下就能选</Text>
+            <View className='section-head__action' hoverClass='press-text' onClick={refreshQuick}>
+              <Text>换一批</Text>
+            </View>
           </View>
           <View className='quick-grid'>
             {quickIngredients.map((item) => {

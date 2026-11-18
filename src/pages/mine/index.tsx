@@ -188,7 +188,6 @@ function Mine() {
         <EmptyState
           icon='bookmark'
           title='还没有收藏菜谱'
-          description='看到喜欢的菜，在详情页点一下收藏就会出现在这里'
           actionText='去选食材'
           onAction={goIndex}
         />

@@ -50,6 +50,19 @@ page,
   color: var(--c-text-2);
 }
 
+// 常用食材「换一批」：视觉高度与标题一致，命中区扩展到 88rpx
+.section-head__action {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 88rpx;
+  margin: -23rpx 0;
+  padding-left: $space-2;
+  font-size: $font-footnote;
+  color: var(--c-accent-text);
+  transition: opacity $duration-fast $ease-smooth;
+}
+
 // 统一按压态：hoverClass 触发，scale+opacity，150ms $ease-smooth 松开回弹
 .press-card,
 .press-chip,
