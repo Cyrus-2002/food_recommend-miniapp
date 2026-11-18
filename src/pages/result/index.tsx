@@ -30,7 +30,6 @@ import { useThemeVars } from '../../utils/theme';
 import './index.scss';
 
 const difficultyOptions = [
-  { key: 'all', label: '不限' },
   { key: 1, label: '简单' },
   { key: 2, label: '中等' },
   { key: 3, label: '较难' },
@@ -43,20 +42,37 @@ const statusTabs: { key: 'all' | MatchStatus; label: string }[] = [
   { key: 'far', label: '差 3 样以上' },
 ];
 
+type PanelKey = 'time' | 'difficulty' | 'cuisine' | 'tag';
+
+// 面板选项区最多展示 6 行（含「不限」），超出内部滚动
+const PANEL_MAX_ROWS = 6;
+const PANEL_ROW_HEIGHT = 88;
+
+function toggleValue<T>(list: T[], value: T): T[] {
+  return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
+}
+
+/** 多选数组规范化为稳定 key：排序后拼接，空数组用哨兵，避免勾选顺序不同误触发回顶 */
+function normalizeFilterKey(list: string[]): string {
+  return list.length > 0 ? [...list].sort().join('+') : '-';
+}
+
 function Result() {
   const router = useRouter();
   const themeVars = useThemeVars();
   const [selected, setSelected] = useState<string[]>(readSelected);
   const [profile, setProfile] = useState(readProfile);
   const [status, setStatus] = useState<'all' | MatchStatus>('all');
-  const [timeFilter, setTimeFilter] = useState<TimeFilter>('all');
-  const [difficulty, setDifficulty] = useState<'all' | 1 | 2 | 3>('all');
-  const [cuisine, setCuisine] = useState<'all' | Cuisine>('all');
+  const [timeFilter, setTimeFilter] = useState<TimeFilter[]>([]);
+  const [difficulty, setDifficulty] = useState<(1 | 2 | 3)[]>([]);
+  const [cuisine, setCuisine] = useState<Cuisine[]>([]);
   const [query, setQuery] = useState('');
-  const [tag, setTag] = useState('all');
+  const [tag, setTag] = useState<string[]>([]);
   const [discoverySeed, setDiscoverySeed] = useState(1);
   const [visibleCount, setVisibleCount] = useState(RECIPE_PAGE_SIZE);
   const [searchOpen, setSearchOpen] = useState(router.params.focus === 'dish');
+  const [panel, setPanel] = useState<PanelKey | null>(null);
+  const [panelTop, setPanelTop] = useState(0);
   const filterKeyRef = useRef('');
   const filterMountedRef = useRef(false);
 
@@ -103,16 +119,25 @@ function Result() {
     [filtered, visibleCount],
   );
 
-  // 任一筛选条件或数据源变化后，列表必须回到第一页
+  // 任一筛选条件或数据源变化后，列表必须回到第一页。
+  // deps 使用 useState 原始数组引用：仅 setState 才换引用，天然稳定，禁止内联数组字面量。
   useEffect(() => {
     setVisibleCount(RECIPE_PAGE_SIZE);
   }, [status, timeFilter, difficulty, cuisine, tag, trimmedQuery, selected, discoverySeed, isDiscover]);
 
-  // 仅筛选条件变化时回到顶部；从详情返回（selected 变化）保持原滚动位置
+  // 仅筛选条件变化时回到顶部；从详情返回（selected 变化）保持原滚动位置。
+  // 回顶 key 在 effect 内部规范化构造，多选勾选顺序不同不会误触发。
   useEffect(() => {
-    const key = [status, timeFilter, difficulty, cuisine, tag, trimmedQuery, discoverySeed, isDiscover].join(
-      '|',
-    );
+    const key = [
+      status,
+      normalizeFilterKey(timeFilter),
+      normalizeFilterKey(difficulty.map(String)),
+      normalizeFilterKey(cuisine),
+      normalizeFilterKey(tag),
+      trimmedQuery,
+      discoverySeed,
+      isDiscover,
+    ].join('|');
     if (!filterMountedRef.current) {
       filterMountedRef.current = true;
       filterKeyRef.current = key;
@@ -131,26 +156,88 @@ function Result() {
 
   const hasFilter =
     (!isDiscover && status !== 'all') ||
-    timeFilter !== 'all' ||
-    difficulty !== 'all' ||
-    cuisine !== 'all' ||
-    tag !== 'all' ||
+    timeFilter.length > 0 ||
+    difficulty.length > 0 ||
+    cuisine.length > 0 ||
+    tag.length > 0 ||
     Boolean(trimmedQuery);
 
   const resetFilters = () => {
     setStatus('all');
-    setTimeFilter('all');
-    setDifficulty('all');
-    setCuisine('all');
-    setTag('all');
+    setTimeFilter([]);
+    setDifficulty([]);
+    setCuisine([]);
+    setTag([]);
     setQuery('');
     setSearchOpen(false);
+    setPanel(null);
   };
 
   const clearSearch = () => {
     setQuery('');
     setSearchOpen(false);
   };
+
+  // 打开面板前测量吸顶栏底边，面板与遮罩紧随其下；
+  // 遮罩 catchMove 锁定页面滚动，保证测量值在面板开启期间始终有效。
+  const togglePanel = (key: PanelKey) => {
+    if (panel === key) {
+      setPanel(null);
+      return;
+    }
+    Taro.createSelectorQuery()
+      .select('.filter-sticky')
+      .boundingClientRect((rect) => {
+        const single = Array.isArray(rect) ? rect[0] : rect;
+        setPanelTop(single && typeof single.bottom === 'number' ? Math.max(0, single.bottom) : 0);
+        setPanel(key);
+      })
+      .exec();
+  };
+
+  const panelConfig = useMemo(() => {
+    switch (panel) {
+      case 'time':
+        return {
+          options: timeFilterMeta
+            .filter((item) => item.key !== 'all')
+            .map((item) => ({ key: item.key as string, label: item.label })),
+          selected: timeFilter as string[],
+          toggle: (key: string) => setTimeFilter((prev) => toggleValue(prev, key as TimeFilter)),
+          clear: () => setTimeFilter([]),
+        };
+      case 'difficulty':
+        return {
+          options: difficultyOptions.map((item) => ({ key: String(item.key), label: item.label })),
+          selected: difficulty.map(String),
+          toggle: (key: string) => setDifficulty((prev) => toggleValue(prev, Number(key) as 1 | 2 | 3)),
+          clear: () => setDifficulty([]),
+        };
+      case 'cuisine':
+        return {
+          options: cuisineOptions.map((item) => ({ key: item, label: item })),
+          selected: cuisine as string[],
+          toggle: (key: string) => setCuisine((prev) => toggleValue(prev, key as Cuisine)),
+          clear: () => setCuisine([]),
+        };
+      case 'tag':
+        return {
+          options: tasteTagOptions.map((item) => ({ key: item, label: item })),
+          selected: tag,
+          toggle: (key: string) => setTag((prev) => toggleValue(prev, key)),
+          clear: () => setTag([]),
+        };
+      default:
+        return null;
+    }
+  }, [panel, timeFilter, difficulty, cuisine, tag]);
+
+  const filterEntries: { key: PanelKey; label: string; count: number }[] = [
+    { key: 'time', label: '耗时', count: timeFilter.length },
+    { key: 'difficulty', label: '难度', count: difficulty.length },
+    { key: 'cuisine', label: '菜系', count: cuisine.length },
+    { key: 'tag', label: '口味', count: tag.length },
+  ];
 
   const goDetail = (recipeId: string) => {
     if (!allowTap('result-go-detail')) return;
@@ -256,71 +343,23 @@ function Result() {
         ) : null}
 
         <View className='filter-row'>
-          <ScrollView scrollX className='filter-scroll' showScrollbar={false}>
-            <View className='filter-list'>
-              <Text className='filter-group'>耗时</Text>
-              {timeFilterMeta.map((item) => (
-                <View
-                  key={`time-${item.key}`}
-                  className={`filter-option ${timeFilter === item.key ? 'filter-option--active' : ''}`}
-                  hoverClass={timeFilter === item.key ? 'press-chip-active' : 'press-chip'}
-                  onClick={() => setTimeFilter(item.key)}
-                >
-                  <Text>{item.label}</Text>
-                </View>
-              ))}
-              <View className='filter-gap' />
-              <Text className='filter-group'>难度</Text>
-              {difficultyOptions.map((item) => (
-                <View
-                  key={`difficulty-${item.key}`}
-                  className={`filter-option ${difficulty === item.key ? 'filter-option--active' : ''}`}
-                  hoverClass={difficulty === item.key ? 'press-chip-active' : 'press-chip'}
-                  onClick={() => setDifficulty(item.key)}
-                >
-                  <Text>{item.label}</Text>
-                </View>
-              ))}
-              <View className='filter-gap' />
-              <Text className='filter-group'>菜系</Text>
+          <View className='filter-entries'>
+            {filterEntries.map((entry) => (
               <View
-                className={`filter-option ${cuisine === 'all' ? 'filter-option--active' : ''}`}
-                hoverClass={cuisine === 'all' ? 'press-chip-active' : 'press-chip'}
-                onClick={() => setCuisine('all')}
+                key={entry.key}
+                className={`filter-entry ${entry.count > 0 ? 'filter-entry--active' : ''} ${panel === entry.key ? 'filter-entry--open' : ''}`}
+                hoverClass='press-chip'
+                onClick={() => togglePanel(entry.key)}
               >
-                <Text>全部</Text>
+                <Text className='filter-entry__label'>
+                  {entry.count > 0 ? `${entry.label} · ${entry.count}` : entry.label}
+                </Text>
+                <Text className={`filter-entry__caret ${panel === entry.key ? 'filter-entry__caret--open' : ''}`}>
+                  ▾
+                </Text>
               </View>
-              {cuisineOptions.map((item) => (
-                <View
-                  key={`cuisine-${item}`}
-                  className={`filter-option ${cuisine === item ? 'filter-option--active' : ''}`}
-                  hoverClass={cuisine === item ? 'press-chip-active' : 'press-chip'}
-                  onClick={() => setCuisine(item)}
-                >
-                  <Text>{item}</Text>
-                </View>
-              ))}
-              <View className='filter-gap' />
-              <Text className='filter-group'>口味</Text>
-              <View
-                className={`filter-option ${tag === 'all' ? 'filter-option--active' : ''}`}
-                hoverClass={tag === 'all' ? 'press-chip-active' : 'press-chip'}
-                onClick={() => setTag('all')}
-              >
-                <Text>全部</Text>
-              </View>
-              {tasteTagOptions.map((item) => (
-                <View
-                  key={`tag-${item}`}
-                  className={`filter-option ${tag === item ? 'filter-option--active' : ''}`}
-                  hoverClass={tag === item ? 'press-chip-active' : 'press-chip'}
-                  onClick={() => setTag(item)}
-                >
-                  <Text>{item}</Text>
-                </View>
-              ))}
-            </View>
-          </ScrollView>
+            ))}
+          </View>
           {hasFilter ? (
             <View className='filter-reset' hoverClass='press-text' onClick={resetFilters}>
               <Text>重置</Text>
@@ -328,6 +367,56 @@ function Result() {
           ) : null}
         </View>
       </View>
+
+      {/* 面板与遮罩必须是 filter-sticky 的页面级兄弟节点：
+          吸顶栏的 backdrop-filter 会为 fixed 后代创建 containing block，子元素定位会失效 */}
+      {panelConfig ? (
+        <>
+          <View
+            className='filter-scrim'
+            style={{ top: `${panelTop}px` }}
+            catchMove
+            onClick={() => setPanel(null)}
+          />
+          <View className='filter-panel' style={{ top: `${panelTop}px` }}>
+            <View className='filter-panel__head'>
+              <Text className='filter-panel__summary'>已选 {panelConfig.selected.length} 项</Text>
+              <View className='filter-panel__clear' hoverClass='press-text' onClick={panelConfig.clear}>
+                <Text>清空</Text>
+              </View>
+            </View>
+            <ScrollView
+              scrollY
+              className='filter-panel__scroll'
+              style={{ height: `${Math.min(panelConfig.options.length + 1, PANEL_MAX_ROWS) * PANEL_ROW_HEIGHT}rpx` }}
+              showScrollbar={false}
+            >
+              <View
+                className={`filter-panel__option ${panelConfig.selected.length === 0 ? 'filter-panel__option--active' : ''}`}
+                hoverClass='press-text'
+                onClick={panelConfig.clear}
+              >
+                <View className={`filter-panel__check ${panelConfig.selected.length === 0 ? 'filter-panel__check--on' : ''}`} />
+                <Text className='filter-panel__option-label'>不限</Text>
+              </View>
+              {panelConfig.options.map((option) => {
+                const active = panelConfig.selected.includes(option.key);
+                return (
+                  <View
+                    key={option.key}
+                    className={`filter-panel__option ${active ? 'filter-panel__option--active' : ''}`}
+                    hoverClass='press-text'
+                    onClick={() => panelConfig.toggle(option.key)}
+                  >
+                    <View className={`filter-panel__check ${active ? 'filter-panel__check--on' : ''}`} />
+                    <Text className='filter-panel__option-label'>{option.label}</Text>
+                  </View>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </>
+      ) : null}
 
       {isDiscover && !trimmedQuery ? (
         <View className='discovery-refresh' hoverClass='press-text' onClick={() => setDiscoverySeed((seed) => seed + 1)}>

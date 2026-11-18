@@ -13,20 +13,34 @@ const matches = recommend(['p_egg', 'v_tomato', 'v_potato'])
 
 const baseFilters: RecipeFilterState = {
   status: 'all',
-  time: 'all',
-  difficulty: 'all',
-  cuisine: 'all',
+  time: [],
+  difficulty: [],
+  cuisine: [],
+  query: '',
+  tag: [],
 }
 
 const cases: { name: string; filters: RecipeFilterState }[] = [
   { name: '全部默认', filters: baseFilters },
   { name: '仅状态 ready', filters: { ...baseFilters, status: 'ready' } },
-  { name: '状态 near + 15 分钟内', filters: { ...baseFilters, status: 'near', time: 'quick' } },
-  { name: '仅难度简单', filters: { ...baseFilters, difficulty: 1 } },
-  { name: '仅菜系川菜', filters: { ...baseFilters, cuisine: '川菜' as Cuisine } },
+  { name: '状态 near + 15 分钟内', filters: { ...baseFilters, status: 'near', time: ['quick'] } },
+  { name: '仅难度简单', filters: { ...baseFilters, difficulty: [1] } },
+  { name: '仅菜系川菜', filters: { ...baseFilters, cuisine: ['川菜' as Cuisine] } },
   {
     name: '耗时 30-60 + 难度中等 + 家常',
-    filters: { ...baseFilters, time: 'slow' as TimeFilter, difficulty: 2, cuisine: '家常' as Cuisine },
+    filters: { ...baseFilters, time: ['slow' as TimeFilter], difficulty: [2], cuisine: ['家常' as Cuisine] },
+  },
+  {
+    name: '维度内多选 OR：15 分钟内 + 30-60 分钟',
+    filters: { ...baseFilters, time: ['quick' as TimeFilter, 'slow' as TimeFilter] },
+  },
+  {
+    name: '维度内多选 OR：简单 + 较难',
+    filters: { ...baseFilters, difficulty: [1, 3] },
+  },
+  {
+    name: '维度间叠加 AND：快手口味 + 家常菜系',
+    filters: { ...baseFilters, tag: ['快手'], cuisine: ['家常' as Cuisine] },
   },
 ]
 
@@ -57,8 +71,37 @@ describe('结果页筛选组合', () => {
     })
   }
 
+  it('空数组等价于不限，与显式全选结果一致', () => {
+    const allTime: TimeFilter[] = ['quick', 'normal', 'slow', 'long']
+    expect(filterByConditions(matches, { ...baseFilters, time: [] })).toEqual(
+      filterByConditions(matches, { ...baseFilters, time: allTime }),
+    )
+  })
+
+  it('维度内多选为 OR：两区间并集等于各自结果之和（无重叠区间）', () => {
+    const quick = filterByConditions(matches, { ...baseFilters, time: ['quick'] })
+    const slow = filterByConditions(matches, { ...baseFilters, time: ['slow'] })
+    const both = filterByConditions(matches, { ...baseFilters, time: ['quick', 'slow'] })
+    expect(both.length).toBe(quick.length + slow.length)
+  })
+
+  it('维度间叠加为 AND：交集不大于任一单维度结果', () => {
+    const quick = filterByConditions(matches, { ...baseFilters, time: ['quick'] })
+    const home = filterByConditions(matches, { ...baseFilters, cuisine: ['家常' as Cuisine] })
+    const intersect = filterByConditions(matches, {
+      ...baseFilters,
+      time: ['quick'],
+      cuisine: ['家常' as Cuisine],
+    })
+    expect(intersect.length).toBeLessThanOrEqual(Math.min(quick.length, home.length))
+    intersect.forEach((item) => {
+      expect(item.recipe.cuisine).toBe('家常')
+      expect(item.recipe.totalMinutes).toBeLessThanOrEqual(15)
+    })
+  })
+
   it('筛选只做过滤，不改变原有排序', () => {
-    const scoped = filterByConditions(matches, { ...baseFilters, difficulty: 1 })
+    const scoped = filterByConditions(matches, { ...baseFilters, difficulty: [1] })
     const originalOrder = matches.map((item) => item.recipe.id)
     const scopedOrder = scoped.map((item) => item.recipe.id)
     expect(scopedOrder).toEqual(originalOrder.filter((id) => scopedOrder.includes(id)))
