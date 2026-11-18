@@ -226,9 +226,6 @@ function Cooking() {
           >
             <Text>晒作品</Text>
           </View>
-          <View className='cook-complete__secondary' hoverClass='press-text' onClick={() => startStep(0)}>
-            <Text>再做一次</Text>
-          </View>
           <View className='cook-complete__secondary' hoverClass='press-text' onClick={requestExit}>
             <Text>返回菜谱</Text>
           </View>

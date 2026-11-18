@@ -62,6 +62,17 @@
   margin-top: $space-1;
 }
 
+// 未登录：删除昵称行后登录提示成为首行，提字号并补偿行高，保持卡片整洁高级
+.profile-card--guest .profile-card__login {
+  margin-top: 0;
+  font-size: $font-footnote;
+  color: var(--c-text);
+}
+
+.profile-card--guest .profile-card__stats {
+  margin-top: $space-2;
+}
+
 .profile-stat {
   display: flex;
   align-items: baseline;

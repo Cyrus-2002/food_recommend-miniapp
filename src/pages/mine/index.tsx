@@ -13,6 +13,7 @@ import EmptyState from '../../components/EmptyState';
 import LightToast, { useLightToast } from '../../components/LightToast';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
 import { useThemeVars } from '../../utils/theme';
+import logo from '../../assets/logo.jpg';
 import './index.scss';
 
 const SWIPE_OPEN_OFFSET = -88;
@@ -122,16 +123,18 @@ function Mine() {
 
   return (
     <View style={themeVars} className='page-shell mine-page'>
-      <View className='profile-card'>
+      <View className={`profile-card ${auth ? '' : 'profile-card--guest'}`}>
         <View className='profile-card__avatar'>
           {auth?.avatarUrl ? (
             <Image className='profile-card__avatar-image' src={auth.avatarUrl} mode='aspectFill' />
+          ) : auth ? (
+            <Text>{auth.nickname.slice(0, 1) || '这'}</Text>
           ) : (
-            <Text>{auth ? auth.nickname.slice(0, 1) || '这' : '这'}</Text>
+            <Image className='profile-card__avatar-image' src={logo} mode='aspectFill' />
           )}
         </View>
         <View className='profile-card__info'>
-          <Text className='profile-card__name'>{auth ? auth.nickname : '我的菜谱收藏'}</Text>
+          {auth ? <Text className='profile-card__name'>{auth.nickname}</Text> : null}
           <Text className='profile-card__login'>{syncLabel}</Text>
           <View className='profile-card__stats'>
             <View className='profile-stat'>

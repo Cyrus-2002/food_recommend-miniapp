@@ -12,7 +12,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: calc(env(safe-area-inset-top) + $space-2) $page-margin $space-2;
+
+  // 顶部内边距加大，让退出/步骤整体下移，避开状态栏并提升可点性
+  padding: calc(env(safe-area-inset-top) + $space-4) $page-margin $space-2;
 }
 
 .cook-nav__exit,
@@ -21,7 +23,7 @@
   height: 88rpx;
   display: flex;
   align-items: center;
-  font-size: $font-callout;
+  font-size: $font-body;
   color: var(--c-text-2);
   transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
 }
