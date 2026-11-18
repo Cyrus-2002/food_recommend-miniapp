@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { View, Text } from '@tarojs/components';
 import Taro from '@tarojs/taro';
 import { DATA_CHANGED_EVENT } from '../utils/syncState';
-import { readSelected } from '../utils/storage';
+import { readFridgeList, readSelected } from '../utils/storage';
+import { normalizeIngredientIds } from '../data/ingredients';
 import { allowTap, releaseTap } from '../utils/tap';
 import { readTheme, themeToVars } from '../utils/theme';
 import './index.scss';
@@ -13,6 +14,11 @@ const TABS = [
 ] as const;
 
 const TAB_SYNC_EVENT = 'tabbar:select';
+
+/** 计数徽标 = 备菜区 ∪ 冰箱 归一后的食材总数，与「开始摇滚」实际用的池一致 */
+function readCombinedCount(): number {
+  return normalizeIngredientIds([...readSelected(), ...readFridgeList()]).length;
+}
 
 function currentTabIndex() {
   const pages = Taro.getCurrentPages();
@@ -26,11 +32,11 @@ function currentTabIndex() {
  * 替代原先悬浮在 Dock 之上的独立 CTA 条，底部只保留一层悬浮元素。 */
 export default function CustomTabBar() {
   const [selected, setSelected] = useState(currentTabIndex);
-  const [count, setCount] = useState(() => readSelected().length);
+  const [count, setCount] = useState(readCombinedCount);
   const [themeVars, setThemeVars] = useState(() => themeToVars(readTheme()));
 
   const refreshCount = () => {
-    setCount(readSelected().length);
+    setCount(readCombinedCount());
   };
 
   // tab 页 onShow 同步选中态与已选数量；本地保存/云同步落盘都会刷新计数

@@ -4,7 +4,7 @@ import Taro, { useDidShow } from '@tarojs/taro';
 import { recipeMap } from '../../data/recipes';
 import type { Recipe } from '../../data/types';
 import { matchRecipe } from '../../utils/recommend';
-import { readFavorites, readSelected, sameIdList, toggleFavorite } from '../../utils/storage';
+import { readFavorites, readFridgeList, readSelected, sameIdList, toggleFavorite } from '../../utils/storage';
 import { readAuth, type AuthUser } from '../../utils/auth';
 import { readLastSyncAt } from '../../utils/sync';
 import { allowTap, releaseTap } from '../../utils/tap';
@@ -25,6 +25,7 @@ function Mine() {
   const themeVars = useThemeVars();
   const [favorites, setFavorites] = useState<string[]>(readFavorites);
   const [selected, setSelected] = useState<string[]>(readSelected);
+  const [fridgeList, setFridgeList] = useState<string[]>(readFridgeList);
   const [swipe, setSwipe] = useState<{ id: string; offset: number }>({ id: '', offset: 0 });
   const [auth, setAuth] = useState<AuthUser | null>(readAuth);
   const [lastSyncAt, setLastSyncAt] = useState(readLastSyncAt);
@@ -36,19 +37,22 @@ function Mine() {
     Taro.eventCenter.trigger('tabbar:select', 1);
     const nextFavorites = readFavorites();
     const nextSelected = readSelected();
+    const nextFridge = readFridgeList();
     setFavorites((prev) => (sameIdList(prev, nextFavorites) ? prev : nextFavorites));
     setSelected((prev) => (sameIdList(prev, nextSelected) ? prev : nextSelected));
+    setFridgeList((prev) => (sameIdList(prev, nextFridge) ? prev : nextFridge));
     setAuth(readAuth());
     setLastSyncAt(readLastSyncAt());
   });
 
+  const sources = useMemo(() => ({ fridge: fridgeList }), [fridgeList]);
   const matches = useMemo(
     () =>
       favorites
         .map((id) => recipeMap[id])
         .filter((recipe): recipe is Recipe => Boolean(recipe))
-        .map((recipe) => matchRecipe(recipe, selected)),
-    [favorites, selected],
+        .map((recipe) => matchRecipe(recipe, selected, sources)),
+    [favorites, selected, sources],
   );
 
   const goDetail = (recipeId: string) => {
@@ -135,8 +139,8 @@ function Mine() {
               <Text className='profile-stat__label'>收藏</Text>
             </View>
             <View className='profile-stat'>
-              <Text className='profile-stat__num'>{selected.length}</Text>
-              <Text className='profile-stat__label'>已选食材</Text>
+              <Text className='profile-stat__num'>{fridgeList.length}</Text>
+              <Text className='profile-stat__label'>我的冰箱</Text>
             </View>
           </View>
         </View>
@@ -146,6 +150,30 @@ function Mine() {
       </View>
 
       <View className='mine-links'>
+        <View
+          className='mine-links__item'
+          hoverClass='press-text'
+          onClick={() => {
+            Taro.navigateTo({ url: '/pages/fridge/index' }).catch(() => {
+              Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
+            });
+          }}
+        >
+          <Text>我的冰箱</Text>
+          <Text className='mine-links__arrow'>›</Text>
+        </View>
+        <View
+          className='mine-links__item'
+          hoverClass='press-text'
+          onClick={() => {
+            Taro.navigateTo({ url: '/pages/shopping/index' }).catch(() => {
+              Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
+            });
+          }}
+        >
+          <Text>购物清单</Text>
+          <Text className='mine-links__arrow'>›</Text>
+        </View>
         <View
           className='mine-links__item'
           hoverClass='press-text'
@@ -168,18 +196,6 @@ function Mine() {
           }}
         >
           <Text>外观主题</Text>
-          <Text className='mine-links__arrow'>›</Text>
-        </View>
-        <View
-          className='mine-links__item'
-          hoverClass='press-text'
-          onClick={() => {
-            Taro.navigateTo({ url: '/pages/shopping/index' }).catch(() => {
-              Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
-            });
-          }}
-        >
-          <Text>购物清单</Text>
           <Text className='mine-links__arrow'>›</Text>
         </View>
       </View>

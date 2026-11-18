@@ -6,6 +6,7 @@ import { emitDataChanged, writeDomainStamp } from './syncState';
 const SELECTED_KEY = 'zhecai_selected_ingredients';
 const FAVORITE_KEY = 'zhecai_favorite_recipes';
 const FRIDGE_KEY = 'zhecai_fridge';
+const FRIDGE_LIST_KEY = 'zhecai_fridge_list';
 
 function readValue(key: string): unknown {
   try {
@@ -75,6 +76,22 @@ export const readSelected = (): string[] => readFridge();
 export const saveSelected = (ids: string[]): void => {
   saveFridge(ids);
 };
+
+/**
+ * 「我的冰箱」：用户在冰箱页自主维护的食材 id 列表，独立于首页备菜区（fridge 域）。
+ * 条目复用 sanitizeFridgeIds 归一管道（别名归一 + 去重 + 丢弃无效 id）；
+ * 冰箱页从食材库点选、无自由文本，正常形态为纯字符串数组。
+ */
+export function readFridgeList(): string[] {
+  return sanitizeFridgeIds(readValue(FRIDGE_LIST_KEY));
+}
+
+export function saveFridgeList(ids: string[]): void {
+  const sanitized = normalizeIngredientIds(ids);
+  writeValue(FRIDGE_LIST_KEY, sanitized);
+  writeDomainStamp('fridgeList', Date.now());
+  emitDataChanged(FRIDGE_LIST_KEY);
+}
 
 /** 读取时过滤已下架或结构异常的历史收藏，并去除重复 id */
 export const readFavorites = (): string[] => [

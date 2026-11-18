@@ -183,6 +183,98 @@ describe('recommend', () => {
   })
 })
 
+describe('来源标注（sources）', () => {
+  const fixture = createFixture('r-test')
+  const rank = { both: 0, fridge: 1, prep: 2 } as const
+
+  it('未传 sources 时 source 恒为 prep，空冰箱 sources 与缺省输出逐字节一致', () => {
+    expect(matchRecipe(fixture, ['p_egg']).source).toBe('prep')
+    const selected = ['p_egg', 'v_tomato', 'v_potato']
+    expect(recommend(selected, undefined, { fridge: [] })).toEqual(recommend(selected))
+  })
+
+  it('仅冰箱命中主料 → fridge，覆盖率用并集计算', () => {
+    const result = matchRecipe(fixture, [], { fridge: ['p_egg'] })
+    expect(result.source).toBe('fridge')
+    expect(result.coverage).toBe(100)
+    expect(result.matchedMain).toBe(1)
+  })
+
+  it('备菜区与冰箱重叠命中 → both（重叠优先）', () => {
+    expect(matchRecipe(fixture, ['p_egg'], { fridge: ['p_egg'] }).source).toBe('both')
+  })
+
+  it('仅备菜区命中 → prep', () => {
+    expect(matchRecipe(fixture, ['p_egg'], { fridge: ['v_potato'] }).source).toBe('prep')
+  })
+
+  it('调味料豁免不算来源', () => {
+    expect(matchRecipe(fixture, ['p_egg'], { fridge: ['c_salt'] }).source).toBe('prep')
+  })
+
+  it('勾选的可选食材计入来源，未勾选的不计入', () => {
+    // v_tomato 为可选辅料：经冰箱选中后计入来源 → fridge
+    expect(matchRecipe(fixture, ['p_egg'], { fridge: ['v_tomato'] }).source).toBe('fridge')
+    // 未勾选时 v_tomato 留在 optional 分组，不影响来源
+    expect(matchRecipe(fixture, ['p_egg'], { fridge: [] }).source).toBe('prep')
+  })
+
+  it('matchedMain 为 0 时兜底 prep', () => {
+    expect(matchRecipe(fixture, [], { fridge: ['c_curry'] }).source).toBe('prep')
+  })
+
+  it('sources 跨表别名归一去重后才判 both', () => {
+    const potatoFixture: Recipe = {
+      ...createFixture('r-potato'),
+      ingredients: [{ ingredientId: 'v_potato', amount: '1 个', isMain: true }],
+    }
+    const result = matchRecipe(potatoFixture, ['土豆'], { fridge: ['马铃薯', 'v_potato'] })
+    expect(result.source).toBe('both')
+    expect(result.coverage).toBe(100)
+  })
+
+  it('备菜空 + 冰箱有菜仍能出推荐，早退守卫按并集长度', () => {
+    expect(recommend([], undefined, { fridge: ['p_egg'] }).length).toBeGreaterThan(0)
+    expect(recommend([], undefined, { fridge: [] })).toEqual([])
+  })
+
+  it('显式传 sources 时排序保持覆盖率→缺失→来源→耗时→id', () => {
+    const matches = recommend(['p_egg', 'v_tomato'], undefined, { fridge: ['v_potato'] })
+    expect(matches.length).toBeGreaterThan(0)
+    for (let index = 1; index < matches.length; index += 1) {
+      const previous = matches[index - 1]
+      const current = matches[index]
+      const coverageDiff =
+        current.matchedMain * previous.mainCount - previous.matchedMain * current.mainCount
+      if (coverageDiff !== 0) {
+        expect(coverageDiff).toBeLessThan(0)
+        continue
+      }
+      if (previous.missing.length !== current.missing.length) {
+        expect(previous.missing.length).toBeLessThan(current.missing.length)
+        continue
+      }
+      if (rank[previous.source] !== rank[current.source]) {
+        expect(rank[previous.source]).toBeLessThan(rank[current.source])
+        continue
+      }
+      if (previous.recipe.totalMinutes !== current.recipe.totalMinutes) {
+        expect(previous.recipe.totalMinutes).toBeLessThan(current.recipe.totalMinutes)
+        continue
+      }
+      expect(previous.recipe.id.localeCompare(current.recipe.id)).toBeLessThanOrEqual(0)
+    }
+  })
+
+  it('sources + profile 同传仍保持同输入同输出的确定性', () => {
+    const profile = { ...DEFAULT_PROFILE, spice: 0 as const }
+    const sources = { fridge: ['v_potato'] }
+    expect(recommend(['p_egg', 'v_tomato'], profile, sources)).toEqual(
+      recommend(['p_egg', 'v_tomato'], profile, sources),
+    )
+  })
+})
+
 describe('状态与展示辅助', () => {
   const fixture = createFixture('r-test')
 

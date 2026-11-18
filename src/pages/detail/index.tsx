@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Image, Button } from '@tarojs/components';
 import Taro, { useRouter, useDidShow, usePageScroll, useShareAppMessage, useShareTimeline } from '@tarojs/taro';
 import { recipeMap } from '../../data/recipes';
-import { ingredientMap } from '../../data/ingredients';
+import { ingredientMap, normalizeIngredientIds } from '../../data/ingredients';
 import { analyzeRecipe, statusMeta, difficultyLabel } from '../../utils/recommend';
 import type { IngredientGroups } from '../../utils/recommend';
-import { readSelected, sameIdList, isFavorite, toggleFavorite } from '../../utils/storage';
+import { readFridgeList, readSelected, sameIdList, isFavorite, toggleFavorite } from '../../utils/storage';
 import { allowTap, releaseTap } from '../../utils/tap';
 import { goBackSafely } from '../../utils/navigation';
 import { buildMissingListText } from '../../utils/clipboard';
@@ -99,6 +99,7 @@ function Detail() {
   const recipeId = router.params.id ?? '';
   const recipe = recipeMap[recipeId];
   const [selected, setSelected] = useState<string[]>(readSelected);
+  const [fridgeList, setFridgeList] = useState<string[]>(readFridgeList);
   const [favorited, setFavorited] = useState<boolean>(() =>
     recipeId ? isFavorite(recipeId) : false,
   );
@@ -111,6 +112,8 @@ function Detail() {
   useDidShow(() => {
     const next = readSelected();
     setSelected((prev) => (sameIdList(prev, next) ? prev : next));
+    const nextFridge = readFridgeList();
+    setFridgeList((prev) => (sameIdList(prev, nextFridge) ? prev : nextFridge));
     setFavorited(recipeId ? isFavorite(recipeId) : false);
   });
 
@@ -136,9 +139,15 @@ function Detail() {
     setHeroShift(0);
   }, [recipeId]);
 
+  // 详情页用「备菜区 ∪ 冰箱」合并池，与结果页「可直接做」口径一致，
+  // 否则结果页显示可直接做、详情页却显示还差 N 样
+  const combined = useMemo(
+    () => normalizeIngredientIds([...selected, ...fridgeList]),
+    [selected, fridgeList],
+  );
   const analysis = useMemo(
-    () => (recipe ? analyzeRecipe(recipe, selected) : null),
-    [recipe, selected],
+    () => (recipe ? analyzeRecipe(recipe, combined) : null),
+    [recipe, combined],
   );
   const match = analysis?.match ?? null;
   const groups = analysis?.groups ?? null;
@@ -244,7 +253,7 @@ function Detail() {
       show('食材已齐全，无需补菜');
       return;
     }
-    addMissingToShopping(recipe.id, selected);
+    addMissingToShopping(recipe.id, combined);
     Taro.navigateTo({ url: '/pages/shopping/index' }).catch(() => {
       Taro.showToast({ title: '打开清单失败，请重试', icon: 'none' });
     });

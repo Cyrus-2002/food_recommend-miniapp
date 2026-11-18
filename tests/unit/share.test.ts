@@ -20,4 +20,12 @@ describe('分享标题口径', () => {
   it('首页分享标题体现产品定位', () => {
     expect(buildIndexShareTitle()).toContain('食材')
   })
+
+  it('首页分享标题用合并池计数：备菜空 + 冰箱有菜仍能出推荐', () => {
+    expect(buildIndexShareTitle([], { fridge: ['p_egg', 'v_tomato'] })).toContain('我家冰箱有 2 样菜')
+  })
+
+  it('合并池跨表别名去重后计数', () => {
+    expect(buildIndexShareTitle(['土豆'], { fridge: ['马铃薯'] })).toContain('我家冰箱有 1 样菜')
+  })
 })

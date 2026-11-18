@@ -9,6 +9,7 @@ export default defineAppConfig({
     'pages/result/index',
     'pages/detail/index',
     'pages/mine/index',
+    'pages/fridge/index',
     'pages/cooking/index',
     'pages/shopping/index',
     'pages/profile/index',

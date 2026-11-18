@@ -1,6 +1,6 @@
 import { recipes } from '../data/recipes';
 import type { Recipe } from '../data/types';
-import type { RecipeMatch } from './recommend';
+import type { MatchSources, RecipeMatch } from './recommend';
 import { matchRecipe } from './recommend';
 
 function hashString(value: string): number {
@@ -16,9 +16,9 @@ function hashString(value: string): number {
  * 无食材时的发现流：按菜系 × 难度分组后轮换抽样。
  * Recipe 没有 popularity 字段，因此用确定性种子轮换，不虚构热度。
  */
-export function discoverRecipes(seed: number, limit = 12, source: Recipe[] = recipes): Recipe[] {
+export function discoverRecipes(seed: number, limit = 12, pool: Recipe[] = recipes): Recipe[] {
   const groups = new Map<string, Recipe[]>();
-  source.forEach((recipe) => {
+  pool.forEach((recipe) => {
     const key = `${recipe.cuisine}-${recipe.difficulty}`;
     const group = groups.get(key) ?? [];
     group.push(recipe);
@@ -33,7 +33,7 @@ export function discoverRecipes(seed: number, limit = 12, source: Recipe[] = rec
     );
   const result: Recipe[] = [];
   let index = 0;
-  while (result.length < Math.min(limit, source.length)) {
+  while (result.length < Math.min(limit, pool.length)) {
     let added = false;
     orderedGroups.forEach((group) => {
       const recipe = group[index];
@@ -48,6 +48,12 @@ export function discoverRecipes(seed: number, limit = 12, source: Recipe[] = rec
   return result;
 }
 
-export function discoverMatches(selectedIds: string[], seed: number, limit = 12): RecipeMatch[] {
-  return discoverRecipes(seed, limit).map((recipe) => matchRecipe(recipe, selectedIds));
+/** 第一参为备菜区 id；透传 sources 后冰箱食材也计入覆盖率与来源标注 */
+export function discoverMatches(
+  selectedIds: string[],
+  seed: number,
+  limit = 12,
+  sources?: MatchSources,
+): RecipeMatch[] {
+  return discoverRecipes(seed, limit).map((recipe) => matchRecipe(recipe, selectedIds, sources));
 }

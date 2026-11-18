@@ -10,6 +10,17 @@ import {
 
 export type MatchStatus = 'ready' | 'near' | 'far';
 
+/** 食材来源：冰箱现成 / 备菜区 / 两者都有（重叠优先） */
+export type MatchSource = 'fridge' | 'prep' | 'both';
+
+/** 显式传入冰箱列表时才启用来源标注与排序权重；缺省行为与旧版逐字节一致 */
+export interface MatchSources {
+  fridge: string[];
+}
+
+/** 排序权重：重叠优先，其次冰箱现成，最后备菜区 */
+const SOURCE_RANK: Record<MatchSource, number> = { both: 0, fridge: 1, prep: 2 };
+
 export interface RecipeMatch {
   recipe: Recipe;
   coverage: number;
@@ -19,6 +30,8 @@ export interface RecipeMatch {
   missingMain: number;
   missingAux: number;
   status: MatchStatus;
+  /** 命中食材的来源标注；未传 sources 时恒为 'prep' */
+  source: MatchSource;
   /** 个性化推荐时标记忌口命中，只降权不隐藏 */
   avoided?: boolean;
 }
@@ -98,7 +111,7 @@ function classifyRecipe(recipe: Recipe, selectedIds: string[]): ClassifiedRecipe
   return classified;
 }
 
-function toMatch(recipe: Recipe, classified: ClassifiedRecipe): RecipeMatch {
+function toMatch(recipe: Recipe, classified: ClassifiedRecipe, source: MatchSource = 'prep'): RecipeMatch {
   const mainCount = classified.mains.length;
   const { missing } = classified;
   return {
@@ -110,11 +123,46 @@ function toMatch(recipe: Recipe, classified: ClassifiedRecipe): RecipeMatch {
     missingMain: missing.filter((item) => item.isMain).length,
     missingAux: missing.filter((item) => !item.isMain).length,
     status: missing.length === 0 ? 'ready' : missing.length <= 2 ? 'near' : 'far',
+    source,
   };
 }
 
-export function matchRecipe(recipe: Recipe, selectedIds: string[]): RecipeMatch {
-  return toMatch(recipe, classifyRecipe(recipe, selectedIds));
+/**
+ * 来源判定基于命中食材（owned）：调味料已在 classifyRecipe 分流到 pantry 不算来源，
+ * 未勾选的 optional 不在 owned 内不算、勾选的 optional 算。
+ * 任一命中食材同时存在于备菜区与冰箱 → 'both'（重叠优先，提前返回）；
+ * 否则有仅冰箱命中 → 'fridge'；matchedMain === 0 或其余情况兜底 'prep'。
+ */
+function resolveSource(
+  classified: ClassifiedRecipe,
+  prepSet: Set<string>,
+  fridgeSet: Set<string>,
+): MatchSource {
+  if (classified.matchedMain === 0) return 'prep';
+  let hasFridge = false;
+  for (const item of classified.owned) {
+    const id = resolveIngredientId(item.ingredientId) ?? item.ingredientId;
+    const inPrep = prepSet.has(id);
+    const inFridge = fridgeSet.has(id);
+    if (inPrep && inFridge) return 'both';
+    if (inFridge) hasFridge = true;
+  }
+  return hasFridge ? 'fridge' : 'prep';
+}
+
+/**
+ * 第一参为备菜区 id；显式传 sources 时内部取「备菜区 ∪ 冰箱」归一池计算覆盖率，
+ * 再用两个独立集合判来源（若把并集当第一参传入，prepSet ⊇ fridge 会把冰箱项全误判 both）。
+ */
+export function matchRecipe(recipe: Recipe, selectedIds: string[], sources?: MatchSources): RecipeMatch {
+  if (!sources) {
+    return toMatch(recipe, classifyRecipe(recipe, selectedIds));
+  }
+  const prepSet = new Set(normalizeIngredientIds(selectedIds));
+  const fridgeSet = new Set(normalizeIngredientIds(sources.fridge));
+  const combined = normalizeIngredientIds([...prepSet, ...fridgeSet]);
+  const classified = classifyRecipe(recipe, combined);
+  return toMatch(recipe, classified, resolveSource(classified, prepSet, fridgeSet));
 }
 
 export interface RecipeAnalysis {
@@ -196,18 +244,26 @@ export function scoreRecipePreference(
 
 /**
  * 纯本地同步计算，同输入必定同输出：
- * 主料覆盖率 → 缺失数 → 口味适配 → 耗时 → id。
- * 口味只在前两级相同时生效，避免「不匹配的清淡菜」压过「可以直接做的菜」；
- * 不传 profile 时与旧版结果完全一致。
+ * 主料覆盖率 → 缺失数 →（显式传 sources 时）来源 → 口味适配 → 耗时 → id。
+ * 口味只在前几级相同时生效，避免「不匹配的清淡菜」压过「可以直接做的菜」；
+ * 不传 profile / sources 时与旧版结果逐字节一致。
+ * 第一参为备菜区 id；匹配池 = 备菜区 ∪ 冰箱，早退守卫按并集长度（备菜空 + 冰箱有菜仍能出推荐）。
  */
-export function recommend(selectedIds: string[], profile?: TasteProfile): RecipeMatch[] {
+export function recommend(
+  selectedIds: string[],
+  profile?: TasteProfile,
+  sources?: MatchSources,
+): RecipeMatch[] {
   const normalized = normalizeIngredientIds(selectedIds);
-  if (normalized.length === 0) {
+  const combined = sources
+    ? normalizeIngredientIds([...normalized, ...normalizeIngredientIds(sources.fridge)])
+    : normalized;
+  if (combined.length === 0) {
     return [];
   }
   return recipes
     .map((recipe) => {
-      const match = matchRecipe(recipe, normalized);
+      const match = matchRecipe(recipe, normalized, sources);
       const avoided = profile ? getAvoidedIngredients(recipe, profile) : [];
       return {
         match: { ...match, avoided: avoided.length > 0 },
@@ -222,6 +278,10 @@ export function recommend(selectedIds: string[], profile?: TasteProfile): Recipe
       if (coverageDiff !== 0) return coverageDiff;
       if (a.match.missing.length !== b.match.missing.length) {
         return a.match.missing.length - b.match.missing.length;
+      }
+      if (sources) {
+        const sourceDiff = SOURCE_RANK[a.match.source] - SOURCE_RANK[b.match.source];
+        if (sourceDiff !== 0) return sourceDiff;
       }
       if (profile) {
         const preferenceDiff = b.preference - a.preference;

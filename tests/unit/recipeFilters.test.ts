@@ -106,4 +106,12 @@ describe('结果页筛选组合', () => {
     const scopedOrder = scoped.map((item) => item.recipe.id)
     expect(scopedOrder).toEqual(originalOrder.filter((id) => scopedOrder.includes(id)))
   })
+
+  it('带 sources 的推荐结果经筛选后仍保持原有排序', () => {
+    const sourced = recommend(['p_egg', 'v_tomato'], undefined, { fridge: ['v_potato'] })
+    const scoped = filterByConditions(sourced, { ...baseFilters, difficulty: [1] })
+    const originalOrder = sourced.map((item) => item.recipe.id)
+    const scopedOrder = scoped.map((item) => item.recipe.id)
+    expect(scopedOrder).toEqual(originalOrder.filter((id) => scopedOrder.includes(id)))
+  })
 })

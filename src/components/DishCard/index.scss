@@ -166,6 +166,25 @@
   margin-top: 6rpx;
 }
 
+// 来源角标：重叠用主题强调色、冰箱现成用绿色，随亮暗主题切换
+.dish-card__source {
+  flex-shrink: 0;
+  padding: 2rpx 12rpx;
+  border-radius: $radius-pill;
+  font-size: $font-caption;
+  font-weight: 600;
+}
+
+.dish-card__source--both {
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
+}
+
+.dish-card__source--fridge {
+  background: var(--c-green-soft);
+  color: var(--c-green-text);
+}
+
 .dish-card__meta-item {
   font-size: $font-footnote;
   color: var(--c-text-2);

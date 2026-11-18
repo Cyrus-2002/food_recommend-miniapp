@@ -12,6 +12,7 @@ export const DATA_CHANGED_EVENT = 'zhecai:data-changed';
 export const SYNCED_KEYS = new Set([
   'zhecai_fridge',
   'zhecai_selected_ingredients',
+  'zhecai_fridge_list',
   'zhecai_favorite_recipes',
   'zhecai_shopping_list',
   'zhecai_profile',
@@ -20,6 +21,7 @@ export const SYNCED_KEYS = new Set([
 /** 各数据域的写入时间戳 key：写入时打点，供云同步按域「最近修改者获胜」合并 */
 export const STAMP_KEYS = {
   fridge: 'zhecai_fridge_stamp',
+  fridgeList: 'zhecai_fridge_list_stamp',
   favorites: 'zhecai_favorite_recipes_stamp',
   shopping: 'zhecai_shopping_list_stamp',
   profile: 'zhecai_profile_stamp',

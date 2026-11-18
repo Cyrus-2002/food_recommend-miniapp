@@ -25,6 +25,16 @@ function isValidFridge(value) {
   )
 }
 
+// 「我的冰箱」纯 id 列表：字符串数组、条数与单条长度均设上限，
+// 无单条上限会被超长字符串顶爆 512KB 文档上限，导致该用户同步永久卡死
+function isValidFridgeList(value) {
+  return (
+    Array.isArray(value) &&
+    value.length <= MAX_LIST &&
+    value.every((item) => typeof item === 'string' && item.length <= MAX_TEXT)
+  )
+}
+
 function isValidShopping(value) {
   return (
     Array.isArray(value) &&
@@ -58,21 +68,33 @@ function isValidProfile(value) {
 function isValidStamps(value) {
   if (value === undefined || value === null) return true
   if (!value || typeof value !== 'object') return false
-  return ['fridge', 'favorites', 'shopping', 'profile'].every(
+  return ['fridge', 'fridgeList', 'favorites', 'shopping', 'profile'].every(
     (key) => value[key] === undefined || typeof value[key] === 'number',
   )
 }
 
 function sanitizeSnapshot(snapshot) {
   if (!snapshot || typeof snapshot !== 'object') return null
-  const { fridge, favorites, shopping, profile, stamps, dataUpdatedAt } = snapshot
+  const { fridge, favorites, shopping, profile, stamps, dataUpdatedAt, fridgeList } = snapshot
   if (!isValidFridge(fridge)) return null
-  if (!isStringArray(favorites)) return null
+  // 顺手补 favorites 单条长度上限（存量隐患）：菜谱 id 为短 slug，200 足够
+  if (!isStringArray(favorites) || favorites.some((id) => id.length > MAX_TEXT)) return null
   if (!isValidShopping(shopping)) return null
   if (!isValidProfile(profile)) return null
   if (!isValidStamps(stamps)) return null
   if (typeof dataUpdatedAt !== 'number') return null
-  return { fridge, favorites, shopping, profile, stamps: stamps || undefined, dataUpdatedAt }
+  // 旧版客户端不携带 fridgeList，宽松透传为空数组，避免拒掉存量快照
+  const normalizedFridgeList = fridgeList ?? []
+  if (!isValidFridgeList(normalizedFridgeList)) return null
+  return {
+    fridge,
+    favorites,
+    shopping,
+    profile,
+    fridgeList: normalizedFridgeList,
+    stamps: stamps || undefined,
+    dataUpdatedAt,
+  }
 }
 
 const MAX_EVENTS = 50

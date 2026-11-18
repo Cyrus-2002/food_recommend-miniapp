@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
 import { View, Text, Input, ScrollView } from '@tarojs/components';
 import Taro, { useDidShow, usePageScroll, useShareAppMessage, useShareTimeline } from '@tarojs/taro';
-import { ingredients, ingredientMap, categoryMeta } from '../../data/ingredients';
+import { ingredients, ingredientMap, categoryMeta, normalizeIngredientIds } from '../../data/ingredients';
 import type { IngredientCategory } from '../../data/types';
-import { readSelected, sameIdList, saveSelected } from '../../utils/storage';
+import { readFridgeList, readSelected, sameIdList, saveSelected } from '../../utils/storage';
 import { allowTap, releaseTap } from '../../utils/tap';
 import { searchIngredients, suggestIngredients } from '../../utils/search';
 import { recommend } from '../../utils/recommend';
@@ -23,6 +23,7 @@ const QUICK_PAGE_SIZE = 12;
 function Index() {
   const themeVars = useThemeVars();
   const [selected, setSelected] = useState<string[]>(readSelected);
+  const [fridgeList, setFridgeList] = useState<string[]>(readFridgeList);
   const [keyword, setKeyword] = useState('');
   const [activeCategory, setActiveCategory] = useState<IngredientCategory>('vegetable');
   const [quickBatch, setQuickBatch] = useState(0);
@@ -36,9 +37,12 @@ function Index() {
     // 同步悬浮玻璃 Dock 选中态
     Taro.eventCenter.trigger('tabbar:select', 0);
     const next = readSelected();
-    if (sameIdList(selectedRef.current, next)) return;
-    selectedRef.current = next;
-    setSelected(next);
+    if (!sameIdList(selectedRef.current, next)) {
+      selectedRef.current = next;
+      setSelected(next);
+    }
+    const nextFridge = readFridgeList();
+    setFridgeList((prev) => (sameIdList(prev, nextFridge) ? prev : nextFridge));
   });
 
   // iOS Large Title 收缩：仅状态切换，样式只动 transform/opacity
@@ -47,11 +51,13 @@ function Index() {
     setCollapsed((prev) => (prev === next ? prev : next));
   });
 
-  // 分享图只在真正触发分享时计算，避免每次勾选食材都跑一遍全量推荐
+  // 分享图只在真正触发分享时计算，避免每次勾选食材都跑一遍全量推荐。
+  // 标题与分享图必须同池（备菜区 ∪ 冰箱），否则指向不同菜
   const buildSharePayload = () => {
-    const first = selected.length > 0 ? recommend(selected)[0] : undefined;
+    const sources = { fridge: fridgeList };
+    const first = recommend(selected, undefined, sources)[0];
     return {
-      title: buildIndexShareTitle(selected),
+      title: buildIndexShareTitle(selected, sources),
       imageUrl: first ? dishImageFor(first.recipe) : undefined,
     };
   };
@@ -67,6 +73,12 @@ function Index() {
   }));
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
+
+  // 「开始摇滚」实际用的池 = 备菜区 ∪ 冰箱；H5 内联按钮与 Dock 同判据
+  const combined = useMemo(
+    () => normalizeIngredientIds([...selected, ...fridgeList]),
+    [selected, fridgeList],
+  );
 
   const quickPool = useMemo(
     () =>
@@ -134,7 +146,7 @@ function Index() {
   };
 
   const goResult = () => {
-    if (selectedRef.current.length === 0) return;
+    if (combined.length === 0) return;
     if (!allowTap('index-go-result')) return;
     Taro.navigateTo({ url: '/pages/result/index' }).catch(() => {
       releaseTap('index-go-result');
@@ -187,7 +199,7 @@ function Index() {
       {/* 毛玻璃吸顶栏：大标题收缩后出现 */}
       <View className={`nav-glass ${collapsed ? 'nav-glass--show' : ''}`}>
         <Text className='nav-glass__title'>这菜能做吗</Text>
-        <Text className='nav-glass__count'>已选 {selected.length} 种</Text>
+        <Text className='nav-glass__count'>备菜 {selected.length} 种</Text>
       </View>
 
       <View className='hero'>
@@ -223,7 +235,7 @@ function Index() {
       {selected.length > 0 ? (
         <View className='selected-bar'>
           <View className='selected-bar__head'>
-            <Text className='selected-bar__title'>我的冰箱 · {selected.length} 种</Text>
+            <Text className='selected-bar__title'>备菜区 · {selected.length} 种</Text>
             <View className='selected-bar__clear' hoverClass='press-text' onClick={clearAll}>
               <Text>一键清空</Text>
             </View>
@@ -247,7 +259,7 @@ function Index() {
         </View>
       ) : (
         <View className='selected-empty'>
-          <Text>冰箱还是空的，从下面勾几样吧</Text>
+          <Text>备菜区还是空的，勾几样今天想做的吧</Text>
         </View>
       )}
 
@@ -362,11 +374,11 @@ function Index() {
       {process.env.TARO_ENV === 'h5' ? (
         /* H5 无自定义 Dock，用文档流内主按钮兜底（weapp 端主操作在悬浮 Dock 中） */
         <View
-          className={`cta-inline ${selected.length === 0 ? 'cta-inline--disabled' : ''}`}
-          hoverClass={selected.length === 0 ? '' : 'press-button'}
+          className={`cta-inline ${combined.length === 0 ? 'cta-inline--disabled' : ''}`}
+          hoverClass={combined.length === 0 ? '' : 'press-button'}
           onClick={goResult}
         >
-          <Text className='cta-inline__count'>{selected.length}</Text>
+          <Text className='cta-inline__count'>{combined.length}</Text>
           <Text className='cta-inline__label'>开始摇滚吧！</Text>
         </View>
       ) : null}

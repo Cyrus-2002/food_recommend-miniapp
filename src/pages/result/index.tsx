@@ -22,7 +22,8 @@ import {
 import { discoverMatches } from '../../utils/discovery';
 import { searchRecipes, tasteTagOptions } from '../../utils/recipeSearch';
 import { readProfile } from '../../utils/profile';
-import { readSelected, sameIdList } from '../../utils/storage';
+import { readFridgeList, readSelected, sameIdList } from '../../utils/storage';
+import { normalizeIngredientIds } from '../../data/ingredients';
 import { allowTap, releaseTap } from '../../utils/tap';
 import { goBackSafely } from '../../utils/navigation';
 import { RECIPE_PAGE_SIZE, nextVisibleCount, paginate } from '../../utils/pagination';
@@ -61,6 +62,7 @@ function Result() {
   const router = useRouter();
   const themeVars = useThemeVars();
   const [selected, setSelected] = useState<string[]>(readSelected);
+  const [fridgeList, setFridgeList] = useState<string[]>(readFridgeList);
   const [profile, setProfile] = useState(readProfile);
   const [status, setStatus] = useState<'all' | MatchStatus>('all');
   const [timeFilter, setTimeFilter] = useState<TimeFilter[]>([]);
@@ -76,25 +78,33 @@ function Result() {
   const filterKeyRef = useRef('');
   const filterMountedRef = useRef(false);
 
-  const isDiscover = router.params.mode === 'discover' || selected.length === 0;
+  const sources = useMemo(() => ({ fridge: fridgeList }), [fridgeList]);
+  const combined = useMemo(
+    () => normalizeIngredientIds([...selected, ...fridgeList]),
+    [selected, fridgeList],
+  );
+  // mode 显式参数必须保留：否则「按菜名搜菜谱」的搜索语义会从全库退化为匹配池过滤
+  const isDiscover = router.params.mode === 'discover' || combined.length === 0;
   const trimmedQuery = query.trim();
 
   useDidShow(() => {
     const next = readSelected();
     setSelected((prev) => (sameIdList(prev, next) ? prev : next));
+    const nextFridge = readFridgeList();
+    setFridgeList((prev) => (sameIdList(prev, nextFridge) ? prev : nextFridge));
     setProfile(readProfile());
   });
 
   const baseMatches = useMemo(() => {
-    if (!isDiscover) return recommend(selected, profile);
+    if (!isDiscover) return recommend(selected, profile, sources);
     const discovered = trimmedQuery
-      ? searchRecipes(recipes, trimmedQuery).map((recipe) => matchRecipe(recipe, selected))
-      : discoverMatches(selected, discoverySeed);
+      ? searchRecipes(recipes, trimmedQuery).map((recipe) => matchRecipe(recipe, selected, sources))
+      : discoverMatches(selected, discoverySeed, 12, sources);
     return discovered.map((item) => ({
       ...item,
       avoided: getAvoidedIngredients(item.recipe, profile).length > 0,
     }));
-  }, [isDiscover, selected, profile, discoverySeed, trimmedQuery]);
+  }, [isDiscover, selected, profile, discoverySeed, trimmedQuery, sources]);
 
   const readyTotal = useMemo(
     () => baseMatches.filter((item) => item.status === 'ready').length,
@@ -123,7 +133,7 @@ function Result() {
   // deps 使用 useState 原始数组引用：仅 setState 才换引用，天然稳定，禁止内联数组字面量。
   useEffect(() => {
     setVisibleCount(RECIPE_PAGE_SIZE);
-  }, [status, timeFilter, difficulty, cuisine, tag, trimmedQuery, selected, discoverySeed, isDiscover]);
+  }, [status, timeFilter, difficulty, cuisine, tag, trimmedQuery, selected, fridgeList, discoverySeed, isDiscover]);
 
   // 仅筛选条件变化时回到顶部；从详情返回（selected 变化）保持原滚动位置。
   // 回顶 key 在 effect 内部规范化构造，多选勾选顺序不同不会误触发。
@@ -134,6 +144,7 @@ function Result() {
       normalizeFilterKey(difficulty.map(String)),
       normalizeFilterKey(cuisine),
       normalizeFilterKey(tag),
+      normalizeFilterKey(fridgeList),
       trimmedQuery,
       discoverySeed,
       isDiscover,
@@ -146,7 +157,7 @@ function Result() {
     if (filterKeyRef.current === key) return;
     filterKeyRef.current = key;
     Taro.pageScrollTo({ scrollTop: 0, duration: 200 }).catch(() => undefined);
-  }, [status, timeFilter, difficulty, cuisine, tag, trimmedQuery, discoverySeed, isDiscover]);
+  }, [status, timeFilter, difficulty, cuisine, tag, fridgeList, trimmedQuery, discoverySeed, isDiscover]);
 
   useReachBottom(() => {
     if (visibleCount < filtered.length) {
@@ -292,7 +303,7 @@ function Result() {
             ? trimmedQuery
               ? `找到 ${baseMatches.length} 道相关菜谱`
               : '按菜系和难度均衡推荐，换一批看看新口味'
-            : `已选 ${selected.length} 种食材 · 匹配到 ${baseMatches.length} 道菜 · ${readyTotal} 道可以直接做`}
+            : `冰箱 ${fridgeList.length} · 备菜 ${selected.length} · 匹配 ${baseMatches.length} 道菜 · ${readyTotal} 道可直接做`}
         </Text>
         {searchOpen || query ? (
           <View className='result-search'>

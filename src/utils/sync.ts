@@ -3,9 +3,11 @@ import type { TasteProfile } from '../data/profile';
 import {
   readFavorites,
   readFridge,
+  readFridgeList,
   sameIdList,
   saveFavorites,
   saveFridge,
+  saveFridgeList,
 } from './storage';
 import { readProfile, sanitizeProfile, saveProfile } from './profile';
 import {
@@ -35,6 +37,7 @@ const FOREGROUND_SYNC_THROTTLE_MS = 60000;
 
 export interface CloudStamps {
   fridge: number;
+  fridgeList: number;
   favorites: number;
   shopping: number;
   profile: number;
@@ -42,6 +45,7 @@ export interface CloudStamps {
 
 export interface CloudSnapshot {
   fridge: string[];
+  fridgeList: string[];
   favorites: string[];
   shopping: ShoppingItem[];
   profile: TasteProfile;
@@ -62,11 +66,13 @@ interface CloudResult {
 export function collectLocalSnapshot(now = Date.now()): CloudSnapshot {
   return {
     fridge: readFridge(),
+    fridgeList: readFridgeList(),
     favorites: readFavorites(),
     shopping: readShopping(),
     profile: readProfile(),
     stamps: {
       fridge: readDomainStamp('fridge'),
+      fridgeList: readDomainStamp('fridgeList'),
       favorites: readDomainStamp('favorites'),
       shopping: readDomainStamp('shopping'),
       profile: readDomainStamp('profile'),
@@ -149,10 +155,26 @@ function sanitizeStamps(value: unknown): CloudStamps {
     typeof raw === 'number' && Number.isFinite(raw) ? raw : 0;
   return {
     fridge: num(candidate.fridge),
+    fridgeList: num(candidate.fridgeList),
     favorites: num(candidate.favorites),
     shopping: num(candidate.shopping),
     profile: num(candidate.profile),
   };
+}
+
+/** 单条食材 id 长度上限，与云函数 MAX_TEXT 对齐，防超长字符串顶爆文档上限 */
+const MAX_FRIDGE_ID_LENGTH = 200;
+
+/**
+ * 「我的冰箱」为纯 id 列表。旧版快照缺失该字段时宽松回退空数组（对齐 stamps 缺省 0 语义），
+ * 必填会让存量用户 pull 得 null → 本地覆盖云端 → 跨设备数据丢失；
+ * 存在时逐条字符串校验 + 单条长度上限，非法条目丢弃而非拒掉整个快照。
+ */
+function sanitizeFridgeList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (entry): entry is string => typeof entry === 'string' && entry.length <= MAX_FRIDGE_ID_LENGTH,
+  );
 }
 
 /** 云端数据可能被篡改或来自旧版本，非法时整体丢弃并回退本地 */
@@ -168,6 +190,7 @@ export function sanitizeCloudSnapshot(value: unknown): CloudSnapshot | null {
   if (!fridge || !favorites || !shopping) return null;
   return {
     fridge,
+    fridgeList: sanitizeFridgeList(snapshot.fridgeList),
     favorites,
     shopping,
     profile: sanitizeProfile(snapshot.profile),
@@ -215,6 +238,7 @@ export function mergeSnapshots(local: CloudSnapshot, cloud: CloudSnapshot | null
 
   const mergedStamps: CloudStamps = {
     fridge: Math.max(local.stamps.fridge, cloud.stamps.fridge),
+    fridgeList: Math.max(local.stamps.fridgeList, cloud.stamps.fridgeList),
     favorites: Math.max(local.stamps.favorites, cloud.stamps.favorites),
     shopping: Math.max(local.stamps.shopping, cloud.stamps.shopping),
     profile: Math.max(local.stamps.profile, cloud.stamps.profile),
@@ -223,6 +247,13 @@ export function mergeSnapshots(local: CloudSnapshot, cloud: CloudSnapshot | null
   const fridgeWin = lww('fridge');
   const fridge =
     fridgeWin === 'cloud' ? cloud.fridge : fridgeWin === 'local' ? local.fridge : mergeFridge(local.fridge, cloud.fridge);
+  const fridgeListWin = lww('fridgeList');
+  const fridgeList =
+    fridgeListWin === 'cloud'
+      ? cloud.fridgeList
+      : fridgeListWin === 'local'
+        ? local.fridgeList
+        : mergeFridge(local.fridgeList, cloud.fridgeList);
   const favoritesWin = lww('favorites');
   const favorites =
     favoritesWin === 'cloud'
@@ -242,6 +273,7 @@ export function mergeSnapshots(local: CloudSnapshot, cloud: CloudSnapshot | null
 
   return {
     fridge,
+    fridgeList,
     favorites,
     shopping,
     profile,
@@ -259,10 +291,12 @@ export function applySnapshot(snapshot: CloudSnapshot): void {
   beginRemoteApply();
   try {
     saveFridge(snapshot.fridge);
+    saveFridgeList(snapshot.fridgeList);
     saveFavorites(snapshot.favorites);
     saveShopping(snapshot.shopping);
     saveProfile(snapshot.profile);
     writeDomainStamp('fridge', snapshot.stamps.fridge);
+    writeDomainStamp('fridgeList', snapshot.stamps.fridgeList);
     writeDomainStamp('favorites', snapshot.stamps.favorites);
     writeDomainStamp('shopping', snapshot.stamps.shopping);
     writeDomainStamp('profile', snapshot.stamps.profile);
@@ -316,10 +350,12 @@ export async function syncAfterLogin(): Promise<void> {
 function snapshotContentEquals(a: CloudSnapshot, b: CloudSnapshot): boolean {
   return (
     sameIdList(a.fridge, b.fridge) &&
+    sameIdList(a.fridgeList, b.fridgeList) &&
     sameIdList(a.favorites, b.favorites) &&
     JSON.stringify(a.shopping) === JSON.stringify(b.shopping) &&
     JSON.stringify(a.profile) === JSON.stringify(b.profile) &&
     a.stamps.fridge === b.stamps.fridge &&
+    a.stamps.fridgeList === b.stamps.fridgeList &&
     a.stamps.favorites === b.stamps.favorites &&
     a.stamps.shopping === b.stamps.shopping &&
     a.stamps.profile === b.stamps.profile

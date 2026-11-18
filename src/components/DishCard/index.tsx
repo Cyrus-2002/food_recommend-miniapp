@@ -20,6 +20,8 @@ export default function DishCard({ match, onTap, index }: DishCardProps) {
   const { recipe, coverage, missing, status } = match;
   const meta = statusMeta[status];
   const missingText = missing.length > 0 ? `还差：${formatMissing(missing)}` : '所需食材已齐全';
+  // 仅冰箱/重叠来源显示角标；备菜区为默认态，无冰箱食材时不渲染，保持卡片干净
+  const sourceLabel = match.source === 'both' ? '冰箱+备菜' : match.source === 'fridge' ? '冰箱现成' : '';
   const [imageState, setImageState] = useState<ImageState>('loading');
   const staggered = index !== undefined && index < STAGGER_LIMIT;
 
@@ -56,6 +58,12 @@ export default function DishCard({ match, onTap, index }: DishCardProps) {
           <Text className={`dish-card__badge badge--${meta.tone}`}>{meta.label}</Text>
         </View>
         <View className='dish-card__meta'>
+          {sourceLabel ? (
+            <>
+              <Text className={`dish-card__source dish-card__source--${match.source}`}>{sourceLabel}</Text>
+              <Text className='dish-card__dot'>·</Text>
+            </>
+          ) : null}
           <Text className='dish-card__meta-item'>{recipe.cuisine}</Text>
           <Text className='dish-card__dot'>·</Text>
           <Text className='dish-card__meta-item'>{difficultyLabel[recipe.difficulty]}</Text>
