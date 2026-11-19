@@ -185,7 +185,7 @@ describe('recommend', () => {
 
 describe('来源标注（sources）', () => {
   const fixture = createFixture('r-test')
-  const rank = { both: 0, fridge: 1, prep: 2 } as const
+  const rank = { both: 0, prep: 1, fridge: 2 } as const
 
   it('未传 sources 时 source 恒为 prep，空冰箱 sources 与缺省输出逐字节一致', () => {
     expect(matchRecipe(fixture, ['p_egg']).source).toBe('prep')
@@ -238,12 +238,17 @@ describe('来源标注（sources）', () => {
     expect(recommend([], undefined, { fridge: [] })).toEqual([])
   })
 
-  it('显式传 sources 时排序保持覆盖率→缺失→来源→耗时→id', () => {
+  it('显式传 sources 时排序保持来源→覆盖率→缺失→耗时→id', () => {
     const matches = recommend(['p_egg', 'v_tomato'], undefined, { fridge: ['v_potato'] })
     expect(matches.length).toBeGreaterThan(0)
     for (let index = 1; index < matches.length; index += 1) {
       const previous = matches[index - 1]
       const current = matches[index]
+      // 想吃相关（both/prep）整体排在仅冰箱现成之前
+      if (rank[previous.source] !== rank[current.source]) {
+        expect(rank[previous.source]).toBeLessThan(rank[current.source])
+        continue
+      }
       const coverageDiff =
         current.matchedMain * previous.mainCount - previous.matchedMain * current.mainCount
       if (coverageDiff !== 0) {
@@ -254,15 +259,24 @@ describe('来源标注（sources）', () => {
         expect(previous.missing.length).toBeLessThan(current.missing.length)
         continue
       }
-      if (rank[previous.source] !== rank[current.source]) {
-        expect(rank[previous.source]).toBeLessThan(rank[current.source])
-        continue
-      }
       if (previous.recipe.totalMinutes !== current.recipe.totalMinutes) {
         expect(previous.recipe.totalMinutes).toBeLessThan(current.recipe.totalMinutes)
         continue
       }
       expect(previous.recipe.id.localeCompare(current.recipe.id)).toBeLessThanOrEqual(0)
+    }
+  })
+
+  it('来源分组：想吃相关整体排在仅冰箱现成之前', () => {
+    const matches = recommend(['p_egg', 'v_tomato'], undefined, { fridge: ['v_potato'] })
+    const fridgeIndexes = matches
+      .map((item, index) => (item.source === 'fridge' ? index : -1))
+      .filter((index) => index >= 0)
+    const wantedIndexes = matches
+      .map((item, index) => (item.source === 'fridge' ? -1 : index))
+      .filter((index) => index >= 0)
+    if (fridgeIndexes.length > 0 && wantedIndexes.length > 0) {
+      expect(Math.max(...wantedIndexes)).toBeLessThan(Math.min(...fridgeIndexes))
     }
   })
 

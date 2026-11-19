@@ -55,4 +55,12 @@ describe('我的冰箱存储（fridgeList）', () => {
     expect(store.get('zhecai_fridge')).toBeUndefined()
     expect(store.get('zhecai_selected_ingredients')).toBeUndefined()
   })
+
+  it('调味料不进冰箱：写入时过滤，历史数据读取时也过滤', () => {
+    saveFridgeList(['p_egg', 'c_salt', 'v_tomato'])
+    expect(readFridgeList()).toEqual(['p_egg', 'v_tomato'])
+    // 旧数据里可能残留调味料，读取时同样剔除
+    store.set('zhecai_fridge_list', ['c_salt', 'v_potato'])
+    expect(readFridgeList()).toEqual(['v_potato'])
+  })
 })

@@ -20,8 +20,15 @@ export default function DishCard({ match, onTap, index }: DishCardProps) {
   const { recipe, coverage, missing, status } = match;
   const meta = statusMeta[status];
   const missingText = missing.length > 0 ? `还差：${formatMissing(missing)}` : '所需食材已齐全';
-  // 仅冰箱/重叠来源显示角标；备菜区为默认态，无冰箱食材时不渲染，保持卡片干净
-  const sourceLabel = match.source === 'both' ? '冰箱+备菜' : match.source === 'fridge' ? '冰箱现成' : '';
+  // 三种来源都标注；matchedMain 为 0 的兜底来源不显示，避免空推荐也挂「今天想吃」
+  const sourceLabel =
+    match.matchedMain === 0
+      ? ''
+      : match.source === 'both'
+        ? '冰箱+想吃'
+        : match.source === 'fridge'
+          ? '冰箱现成'
+          : '今天想吃';
   const [imageState, setImageState] = useState<ImageState>('loading');
   const staggered = index !== undefined && index < STAGGER_LIMIT;
 

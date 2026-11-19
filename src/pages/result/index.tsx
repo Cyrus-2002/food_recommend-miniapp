@@ -326,7 +326,7 @@ function Result() {
             ? trimmedQuery
               ? `找到 ${baseMatches.length} 道相关菜谱`
               : '按菜系和难度均衡推荐，换一批看看新口味'
-            : `冰箱 ${fridgeList.length} · 备菜 ${selected.length} · 匹配 ${baseMatches.length} 道菜 · ${readyTotal} 道可直接做`}
+            : `冰箱 ${fridgeList.length} · 想吃 ${selected.length} · 匹配 ${baseMatches.length} 道菜 · ${readyTotal} 道可直接做`}
         </Text>
         {searchOpen || query ? (
           <View className='result-search'>

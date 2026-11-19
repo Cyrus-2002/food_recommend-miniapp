@@ -1,5 +1,5 @@
 import Taro from '@tarojs/taro';
-import { normalizeIngredientIds } from '../data/ingredients';
+import { ingredientMap, normalizeIngredientIds } from '../data/ingredients';
 import { recipeMap } from '../data/recipes';
 import { emitDataChanged, writeDomainStamp } from './syncState';
 
@@ -78,16 +78,20 @@ export const saveSelected = (ids: string[]): void => {
 };
 
 /**
- * 「我的冰箱」：用户在冰箱页自主维护的食材 id 列表，独立于首页备菜区（fridge 域）。
+ * 「我的冰箱」：用户在冰箱页自主维护的食材 id 列表，独立于首页「今天想吃什么」（fridge 域）。
  * 条目复用 sanitizeFridgeIds 归一管道（别名归一 + 去重 + 丢弃无效 id）；
- * 冰箱页从食材库点选、无自由文本，正常形态为纯字符串数组。
+ * 盐油等基础调味料默认常备、不作为库存维护，读写两侧都过滤掉调味料。
  */
+function keepFridgeIngredients(ids: string[]): string[] {
+  return ids.filter((id) => ingredientMap[id]?.category !== 'seasoning');
+}
+
 export function readFridgeList(): string[] {
-  return sanitizeFridgeIds(readValue(FRIDGE_LIST_KEY));
+  return keepFridgeIngredients(sanitizeFridgeIds(readValue(FRIDGE_LIST_KEY)));
 }
 
 export function saveFridgeList(ids: string[]): void {
-  const sanitized = normalizeIngredientIds(ids);
+  const sanitized = keepFridgeIngredients(normalizeIngredientIds(ids));
   writeValue(FRIDGE_LIST_KEY, sanitized);
   writeDomainStamp('fridgeList', Date.now());
   emitDataChanged(FRIDGE_LIST_KEY);

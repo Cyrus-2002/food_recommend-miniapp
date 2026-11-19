@@ -207,7 +207,7 @@ function Index() {
       {/* 毛玻璃吸顶栏：大标题收缩后出现 */}
       <View className={`nav-glass ${collapsed ? 'nav-glass--show' : ''}`}>
         <Text className='nav-glass__title'>做菜啦</Text>
-        <Text className='nav-glass__count'>备菜 {selected.length} 种</Text>
+        <Text className='nav-glass__count'>想吃 {selected.length} 种</Text>
       </View>
 
       <View className='hero'>
@@ -243,7 +243,7 @@ function Index() {
       {selected.length > 0 ? (
         <View className='selected-bar'>
           <View className='selected-bar__head'>
-            <Text className='selected-bar__title'>备菜区 · {selected.length} 种</Text>
+            <Text className='selected-bar__title'>今天想吃什么 · {selected.length} 种</Text>
             <View className='selected-bar__clear' hoverClass='press-text' onClick={clearAll}>
               <Text>一键清空</Text>
             </View>
@@ -267,7 +267,7 @@ function Index() {
         </View>
       ) : (
         <View className='selected-empty'>
-          <Text>备菜区还是空的，勾几样今天想做的吧</Text>
+          <Text>还没想好今天吃什么？从下面选择看看吧~</Text>
         </View>
       )}
 
@@ -308,7 +308,10 @@ function Index() {
             <View className='cat-list'>
               <View
                 className='cat-thumb'
-                style={{ transform: `translateX(${categoryMeta.findIndex((m) => m.key === activeCategory) * 100}%)` }}
+                style={{
+                  width: `${100 / categoryMeta.length}%`,
+                  transform: `translateX(${categoryMeta.findIndex((m) => m.key === activeCategory) * 100}%)`,
+                }}
               />
               {categoryMeta.map((meta) => (
                 <View

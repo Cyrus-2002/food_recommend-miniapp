@@ -78,7 +78,6 @@
   top: 6rpx;
   bottom: 6rpx;
   left: 0;
-  width: 12.5%;
   background: var(--c-surface);
   border-radius: $radius-pill;
   box-shadow: $shadow-card;
@@ -102,16 +101,6 @@
 .cat-tab--active {
   color: var(--c-text);
   font-weight: 600;
-}
-
-.notice {
-  margin: $space-3 $page-margin 0;
-  padding: $space-2 $space-3;
-  border-radius: var(--radius-card, 32rpx);
-  background: var(--c-surface-2);
-  font-size: $font-caption;
-  color: var(--c-text-2);
-  line-height: $lh-body;
 }
 
 .ing-grid {

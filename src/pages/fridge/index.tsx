@@ -34,12 +34,25 @@ function Fridge() {
   const fridgeSet = useMemo(() => new Set(fridgeList), [fridgeList]);
   const trimmedKeyword = keyword.trim();
 
-  const searchResults = useMemo(() => searchIngredients(trimmedKeyword), [trimmedKeyword]);
+  // 冰箱只记「已有食材」：盐油等调味料默认常备，不作为库存维护
+  const fridgeCategories = useMemo(
+    () => categoryMeta.filter((meta) => meta.key !== 'seasoning'),
+    [],
+  );
+  const activeCategoryIndex = Math.max(
+    0,
+    fridgeCategories.findIndex((meta) => meta.key === activeCategory),
+  );
+
+  const searchResults = useMemo(
+    () => searchIngredients(trimmedKeyword).filter((item) => item.category !== 'seasoning'),
+    [trimmedKeyword],
+  );
 
   const searchSuggestions = useMemo(
     () =>
       trimmedKeyword && searchResults.length === 0
-        ? suggestIngredients(trimmedKeyword, 6)
+        ? suggestIngredients(trimmedKeyword, 6).filter((item) => item.category !== 'seasoning')
         : [],
     [trimmedKeyword, searchResults],
   );
@@ -142,9 +155,12 @@ function Fridge() {
             <View className='cat-list'>
               <View
                 className='cat-thumb'
-                style={{ transform: `translateX(${categoryMeta.findIndex((m) => m.key === activeCategory) * 100}%)` }}
+                style={{
+                  width: `${100 / Math.max(1, fridgeCategories.length)}%`,
+                  transform: `translateX(${activeCategoryIndex * 100}%)`,
+                }}
               />
-              {categoryMeta.map((meta) => (
+              {fridgeCategories.map((meta) => (
                 <View
                   key={meta.key}
                   className={`cat-tab ${activeCategory === meta.key ? 'cat-tab--active' : ''}`}
@@ -156,13 +172,6 @@ function Fridge() {
               ))}
             </View>
           </ScrollView>
-          {activeCategory === 'seasoning' ? (
-            <View className='notice'>
-              <Text>
-                盐、油、生抽、糖等基础调味料默认家里常备，不计入缺失；豆瓣酱、咖喱块、甜面酱等仍需购买。
-              </Text>
-            </View>
-          ) : null}
           <View className='ing-grid'>{categoryIngredients.map((item) => renderIngredientItem(item))}</View>
         </View>
       ) : (
@@ -240,7 +249,7 @@ function Fridge() {
         </View>
       ) : (
         <View className='selected-empty'>
-          <Text>冰箱还是空的，挑几样常备食材，推荐时优先用它们</Text>
+          <Text>冰箱里放你已有的食材；想吃的菜去首页「今天想吃什么」勾选</Text>
         </View>
       )}
     </View>

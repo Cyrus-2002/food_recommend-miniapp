@@ -18,8 +18,8 @@ export interface MatchSources {
   fridge: string[];
 }
 
-/** 排序权重：重叠优先，其次冰箱现成，最后备菜区 */
-const SOURCE_RANK: Record<MatchSource, number> = { both: 0, fridge: 1, prep: 2 };
+/** 排序权重：想吃优先——既想吃又现成最优，纯「今天想吃」其次，仅冰箱现成垫底 */
+const SOURCE_RANK: Record<MatchSource, number> = { both: 0, prep: 1, fridge: 2 };
 
 export interface RecipeMatch {
   recipe: Recipe;
@@ -244,10 +244,11 @@ export function scoreRecipePreference(
 
 /**
  * 纯本地同步计算，同输入必定同输出：
- * 主料覆盖率 → 缺失数 →（显式传 sources 时）来源 → 口味适配 → 耗时 → id。
+ * （显式传 sources 时）来源 → 主料覆盖率 → 缺失数 → 口味适配 → 耗时 → id。
+ * 来源分组让「今天想吃什么」相关的菜整体排在仅冰箱现成之前，组内仍按覆盖率与缺失数排序；
  * 口味只在前几级相同时生效，避免「不匹配的清淡菜」压过「可以直接做的菜」；
  * 不传 profile / sources 时与旧版结果逐字节一致。
- * 第一参为备菜区 id；匹配池 = 备菜区 ∪ 冰箱，早退守卫按并集长度（备菜空 + 冰箱有菜仍能出推荐）。
+ * 第一参为今天想吃的 id；匹配池 = 想吃 ∪ 冰箱，早退守卫按并集长度（想吃空 + 冰箱有菜仍能出推荐）。
  */
 export function recommend(
   selectedIds: string[],
@@ -273,15 +274,16 @@ export function recommend(
     })
     .filter((entry) => entry.match.matchedMain > 0)
     .sort((a, b) => {
+      // 来源分组最优先：想吃相关（both/prep）整体排在仅冰箱现成之前
+      if (sources) {
+        const sourceDiff = SOURCE_RANK[a.match.source] - SOURCE_RANK[b.match.source];
+        if (sourceDiff !== 0) return sourceDiff;
+      }
       const coverageDiff =
         b.match.matchedMain * a.match.mainCount - a.match.matchedMain * b.match.mainCount;
       if (coverageDiff !== 0) return coverageDiff;
       if (a.match.missing.length !== b.match.missing.length) {
         return a.match.missing.length - b.match.missing.length;
-      }
-      if (sources) {
-        const sourceDiff = SOURCE_RANK[a.match.source] - SOURCE_RANK[b.match.source];
-        if (sourceDiff !== 0) return sourceDiff;
       }
       if (profile) {
         const preferenceDiff = b.preference - a.preference;
