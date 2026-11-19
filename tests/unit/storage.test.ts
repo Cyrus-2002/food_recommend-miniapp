@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  clearSelectedIngredients,
   readFavorites,
   readSelected,
   sameIdList,
@@ -51,5 +52,16 @@ describe('storage', () => {
     expect(sameIdList(['a', 'b'], ['a', 'b'])).toBe(true)
     expect(sameIdList(['a', 'b'], ['b', 'a'])).toBe(false)
     expect(sameIdList(['a'], ['a', 'b'])).toBe(false)
+  })
+
+  it('清空想吃记录时保留冰箱库存', () => {
+    saveSelected(['p_egg', 'v_tomato'])
+    store.set('zhecai_fridge_list', ['v_potato'])
+    clearSelectedIngredients()
+    expect(readSelected()).toEqual([])
+    expect(store.get('zhecai_fridge_list')).toEqual(['v_potato'])
+    // 空选时重复调用不应出错
+    clearSelectedIngredients()
+    expect(readSelected()).toEqual([])
   })
 })

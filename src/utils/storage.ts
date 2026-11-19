@@ -79,6 +79,16 @@ export const saveSelected = (ids: string[]): void => {
 };
 
 /**
+ * 冷启动或重新登录时清空「今天想吃什么」。
+ * 回前台（warm start）不调用，短暂切走再回来仍保留；冰箱库存与收藏等账号数据不受影响。
+ */
+export function clearSelectedIngredients(): void {
+  const hasSelection = readFridge().length > 0 || readStringArray(SELECTED_KEY).length > 0;
+  if (!hasSelection) return;
+  saveFridge([]);
+}
+
+/**
  * 「我的冰箱」：用户在冰箱页自主维护的食材 id 列表，独立于首页「今天想吃什么」（fridge 域）。
  * 条目复用 sanitizeFridgeIds 归一管道（别名归一 + 去重 + 丢弃无效 id）；
  * 盐油等基础调味料默认常备、不作为库存维护，读写两侧都过滤掉调味料。

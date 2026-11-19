@@ -25,6 +25,7 @@ import LightToast, { useLightToast } from '../../components/LightToast';
 import { useRemoteApplied } from '../../utils/syncState';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
 import { useThemeVars } from '../../utils/theme';
+import { clearSelectedIngredients } from '../../utils/storage';
 import logo from '../../assets/logo.jpg';
 import './index.scss';
 
@@ -68,6 +69,8 @@ function Login() {
       const next = await loginWithWechat();
       setUser(next);
       setNickname(next.nickname);
+      // 重新登录不保留上一次的想吃记录；冰箱库存与收藏不受影响
+      clearSelectedIngredients();
       show('登录成功');
       // 首次登录把本地与云端取并集，失败不阻断登录态
       try {
@@ -171,7 +174,7 @@ function Login() {
   const onLogout = () => {
     Taro.showModal({
       title: '退出登录',
-      content: '退出后本机数据仍保留，但不再自动同步到云端。',
+      content: '退出后将清空「今天想吃什么」的选择；冰箱与收藏仍保留在本机，但不再自动同步到云端。',
       confirmText: '退出',
       confirmColor: '#FF3B30',
     }).then((result) => {
@@ -179,6 +182,8 @@ function Login() {
       // 取消挂起的自动同步并复位节流窗口，防止换号后旧账号改动串写新账号
       resetAutoSyncState();
       clearAuth();
+      // 先清登录态再清选择：避免清空动作触发一次面向旧账号的云同步
+      clearSelectedIngredients();
       setUser(null);
       setNickname('');
       setPendingAvatar('');
