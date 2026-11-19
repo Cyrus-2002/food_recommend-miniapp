@@ -4,7 +4,7 @@ import Taro, { useDidShow } from '@tarojs/taro';
 import { ingredients, ingredientMap, categoryMeta } from '../../data/ingredients';
 import type { Ingredient, IngredientCategory } from '../../data/types';
 import { readAuth } from '../../utils/auth';
-import { readFridgeList, sameIdList, saveFridgeList } from '../../utils/storage';
+import { readVisibleFridgeList, sameIdList, saveFridgeList } from '../../utils/storage';
 import { useRemoteApplied } from '../../utils/syncState';
 import { searchIngredients, suggestIngredients } from '../../utils/search';
 import EmptyState from '../../components/EmptyState';
@@ -14,7 +14,7 @@ import './index.scss';
 
 function Fridge() {
   const themeVars = useThemeVars();
-  const [fridgeList, setFridgeList] = useState<string[]>(readFridgeList);
+  const [fridgeList, setFridgeList] = useState<string[]>(readVisibleFridgeList);
   const [keyword, setKeyword] = useState('');
   const [activeCategory, setActiveCategory] = useState<IngredientCategory>('vegetable');
   const [searchFocused, setSearchFocused] = useState(false);
@@ -22,7 +22,7 @@ function Fridge() {
   const fridgeRef = useRef(fridgeList);
 
   const refreshFromStorage = () => {
-    const next = readFridgeList();
+    const next = readVisibleFridgeList();
     if (sameIdList(fridgeRef.current, next)) return;
     fridgeRef.current = next;
     setFridgeList(next);

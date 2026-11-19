@@ -5,7 +5,7 @@ import { recipeMap } from '../../data/recipes';
 import { ingredientMap } from '../../data/ingredients';
 import { analyzeRecipe, statusMeta, difficultyLabel } from '../../utils/recommend';
 import type { IngredientGroups } from '../../utils/recommend';
-import { readFridgeList, sameIdList, isFavorite, toggleFavorite } from '../../utils/storage';
+import { readVisibleFridgeList, sameIdList, isFavorite, toggleFavorite } from '../../utils/storage';
 import { useRemoteApplied } from '../../utils/syncState';
 import { ensureLogin, isLoggedIn } from '../../utils/auth';
 import { allowTap, releaseTap } from '../../utils/tap';
@@ -100,7 +100,7 @@ function Detail() {
   const themeVars = useThemeVars();
   const recipeId = router.params.id ?? '';
   const recipe = recipeMap[recipeId];
-  const [fridgeList, setFridgeList] = useState<string[]>(readFridgeList);
+  const [fridgeList, setFridgeList] = useState<string[]>(readVisibleFridgeList);
   const [favorited, setFavorited] = useState<boolean>(() =>
     recipeId ? isFavorite(recipeId) : false,
   );
@@ -111,7 +111,7 @@ function Detail() {
   const { toast, show } = useLightToast();
 
   const refreshFromStorage = () => {
-    const nextFridge = readFridgeList();
+    const nextFridge = readVisibleFridgeList();
     setFridgeList((prev) => (sameIdList(prev, nextFridge) ? prev : nextFridge));
     setFavorited(recipeId ? isFavorite(recipeId) : false);
   };

@@ -4,7 +4,7 @@ import Taro, { useDidShow } from '@tarojs/taro';
 import { recipeMap } from '../../data/recipes';
 import type { Recipe } from '../../data/types';
 import { matchRecipe } from '../../utils/recommend';
-import { readFavorites, readFridgeList, readSelected, sameIdList, toggleFavorite } from '../../utils/storage';
+import { readFavorites, readSelected, readVisibleFridgeList, sameIdList, toggleFavorite } from '../../utils/storage';
 import { ensureLogin, readAuth, type AuthUser } from '../../utils/auth';
 import { readLastSyncAt } from '../../utils/sync';
 import { useRemoteApplied } from '../../utils/syncState';
@@ -27,7 +27,7 @@ function Mine() {
   const themeVars = useThemeVars();
   const [favorites, setFavorites] = useState<string[]>(readFavorites);
   const [selected, setSelected] = useState<string[]>(readSelected);
-  const [fridgeList, setFridgeList] = useState<string[]>(readFridgeList);
+  const [fridgeList, setFridgeList] = useState<string[]>(readVisibleFridgeList);
   const [swipe, setSwipe] = useState<{ id: string; offset: number }>({ id: '', offset: 0 });
   const [auth, setAuth] = useState<AuthUser | null>(readAuth);
   const [lastSyncAt, setLastSyncAt] = useState(readLastSyncAt);
@@ -37,7 +37,7 @@ function Mine() {
   const syncFromStorage = () => {
     const nextFavorites = readFavorites();
     const nextSelected = readSelected();
-    const nextFridge = readFridgeList();
+    const nextFridge = readVisibleFridgeList();
     setFavorites((prev) => (sameIdList(prev, nextFavorites) ? prev : nextFavorites));
     setSelected((prev) => (sameIdList(prev, nextSelected) ? prev : nextSelected));
     setFridgeList((prev) => (sameIdList(prev, nextFridge) ? prev : nextFridge));

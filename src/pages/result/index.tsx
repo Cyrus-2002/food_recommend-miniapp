@@ -23,8 +23,8 @@ import {
 import { discoverMatches } from '../../utils/discovery';
 import { searchRecipes, tasteTagOptions } from '../../utils/recipeSearch';
 import { readProfile } from '../../utils/profile';
-import { ensureLogin } from '../../utils/auth';
-import { readFridgeList, readSelected, sameIdList } from '../../utils/storage';
+import { ensureLogin, readAuth } from '../../utils/auth';
+import { readSelected, readVisibleFridgeList, sameIdList } from '../../utils/storage';
 import { useRemoteApplied } from '../../utils/syncState';
 import { normalizeIngredientIds } from '../../data/ingredients';
 import { allowTap, releaseTap } from '../../utils/tap';
@@ -65,7 +65,8 @@ function Result() {
   const router = useRouter();
   const themeVars = useThemeVars();
   const [selected, setSelected] = useState<string[]>(readSelected);
-  const [fridgeList, setFridgeList] = useState<string[]>(readFridgeList);
+  const [fridgeList, setFridgeList] = useState<string[]>(readVisibleFridgeList);
+  const [loggedIn, setLoggedIn] = useState(() => Boolean(readAuth()));
   const [profile, setProfile] = useState(readProfile);
   const [status, setStatus] = useState<'all' | MatchStatus>('all');
   const [sourceFilter, setSourceFilter] = useState<SourceFilter[]>([]);
@@ -94,8 +95,9 @@ function Result() {
   const refreshFromStorage = () => {
     const next = readSelected();
     setSelected((prev) => (sameIdList(prev, next) ? prev : next));
-    const nextFridge = readFridgeList();
+    const nextFridge = readVisibleFridgeList();
     setFridgeList((prev) => (sameIdList(prev, nextFridge) ? prev : nextFridge));
+    setLoggedIn(Boolean(readAuth()));
     setProfile(readProfile());
   };
 
@@ -122,15 +124,15 @@ function Result() {
   const scoped = useMemo(
     () =>
       filterByConditions(baseMatches, {
-        // 发现流没有「想吃」语义，来源筛选不参与，避免隐藏筛选条件仍然生效
-        source: isDiscover ? [] : sourceFilter,
+        // 发现流没有「想吃」语义，游客也没有冰箱，来源筛选不参与
+        source: isDiscover || !loggedIn ? [] : sourceFilter,
         time: timeFilter,
         difficulty,
         cuisine,
         query: trimmedQuery,
         tag,
       }),
-    [baseMatches, isDiscover, sourceFilter, timeFilter, difficulty, cuisine, trimmedQuery, tag],
+    [baseMatches, isDiscover, loggedIn, sourceFilter, timeFilter, difficulty, cuisine, trimmedQuery, tag],
   );
 
   const counts = useMemo(() => countByStatus(scoped), [scoped]);
@@ -184,7 +186,7 @@ function Result() {
 
   const hasFilter =
     (!isDiscover && status !== 'all') ||
-    (!isDiscover && sourceFilter.length > 0) ||
+    (!isDiscover && loggedIn && sourceFilter.length > 0) ||
     timeFilter.length > 0 ||
     difficulty.length > 0 ||
     cuisine.length > 0 ||
@@ -243,6 +245,8 @@ function Result() {
   }, [panel]);
 
   const panelConfig = useMemo(() => {
+    // 游客与发现流都没有来源语义，即使面板残留在 source 也直接关闭
+    if (panel === 'source' && (isDiscover || !loggedIn)) return null;
     switch (panel) {
       case 'source':
         return {
@@ -287,11 +291,13 @@ function Result() {
       default:
         return null;
     }
-  }, [panel, sourceFilter, timeFilter, difficulty, cuisine, tag]);
+  }, [panel, isDiscover, loggedIn, sourceFilter, timeFilter, difficulty, cuisine, tag]);
 
   const filterEntries: { key: PanelKey; label: string; count: number }[] = [
-    // 发现流没有「想吃」语义，隐藏来源筛选入口
-    ...(isDiscover ? [] : [{ key: 'source' as PanelKey, label: '可选项', count: sourceFilter.length }]),
+    // 发现流没有「想吃」语义、游客没有冰箱，均隐藏来源筛选入口
+    ...(isDiscover || !loggedIn
+      ? []
+      : [{ key: 'source' as PanelKey, label: '可选项', count: sourceFilter.length }]),
     { key: 'time', label: '耗时', count: timeFilter.length },
     { key: 'difficulty', label: '难度', count: difficulty.length },
     { key: 'cuisine', label: '菜系', count: cuisine.length },
@@ -352,7 +358,9 @@ function Result() {
             ? trimmedQuery
               ? `找到 ${baseMatches.length} 道相关菜谱`
               : '按菜系和难度均衡推荐，换一批看看新口味'
-            : `冰箱 ${fridgeList.length} · 想吃 ${selected.length} · 匹配 ${baseMatches.length} 道菜 · ${readyTotal} 道可直接做`}
+            : loggedIn
+              ? `冰箱 ${fridgeList.length} · 想吃 ${selected.length} · 匹配 ${baseMatches.length} 道菜 · ${readyTotal} 道可直接做`
+              : `想吃 ${selected.length} 种 · 匹配 ${baseMatches.length} 道菜`}
         </Text>
         {searchOpen || query ? (
           <View className='result-search'>

@@ -1,6 +1,7 @@
 import Taro from '@tarojs/taro';
 import { ingredientMap, normalizeIngredientIds } from '../data/ingredients';
 import { recipeMap } from '../data/recipes';
+import { readAuth } from './auth';
 import { emitDataChanged, writeDomainStamp } from './syncState';
 
 const SELECTED_KEY = 'zhecai_selected_ingredients';
@@ -95,6 +96,15 @@ export function saveFridgeList(ids: string[]): void {
   writeValue(FRIDGE_LIST_KEY, sanitized);
   writeDomainStamp('fridgeList', Date.now());
   emitDataChanged(FRIDGE_LIST_KEY);
+}
+
+/**
+ * 游客态可读取的冰箱库存：退出登录后本地数据仍保留（再次登录可恢复），
+ * 但未登录的推荐、计数与页面一律视为空，避免泄露上一个账号的库存。
+ * 云同步采集仍用 readFridgeList，不受此限制。
+ */
+export function readVisibleFridgeList(): string[] {
+  return readAuth() ? readFridgeList() : [];
 }
 
 /** 读取时过滤已下架或结构异常的历史收藏，并去除重复 id */

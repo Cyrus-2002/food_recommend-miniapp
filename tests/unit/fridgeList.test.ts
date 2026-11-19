@@ -14,7 +14,7 @@ vi.mock('@tarojs/taro', () => ({
   },
 }))
 
-import { readFridgeList, saveFridgeList } from '../../src/utils/storage'
+import { readFridgeList, readVisibleFridgeList, saveFridgeList } from '../../src/utils/storage'
 import { DATA_CHANGED_EVENT, STAMP_KEYS, SYNCED_KEYS } from '../../src/utils/syncState'
 
 describe('我的冰箱存储（fridgeList）', () => {
@@ -62,5 +62,14 @@ describe('我的冰箱存储（fridgeList）', () => {
     // 旧数据里可能残留调味料，读取时同样剔除
     store.set('zhecai_fridge_list', ['c_salt', 'v_potato'])
     expect(readFridgeList()).toEqual(['v_potato'])
+  })
+
+  it('未登录不暴露冰箱库存，登录后可读取', () => {
+    saveFridgeList(['p_egg', 'v_tomato'])
+    expect(readVisibleFridgeList()).toEqual([])
+    store.set('zhecai_auth', { openid: 'openid-test', nickname: '小厨', avatarUrl: '', loginAt: 1 })
+    expect(readVisibleFridgeList()).toEqual(['p_egg', 'v_tomato'])
+    // 底层数据仍保留，供再次登录恢复
+    expect(readFridgeList()).toEqual(['p_egg', 'v_tomato'])
   })
 })

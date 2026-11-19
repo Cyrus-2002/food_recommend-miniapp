@@ -3,7 +3,7 @@ import { View, Text, Input, ScrollView } from '@tarojs/components';
 import Taro, { useDidShow, usePageScroll, useShareAppMessage, useShareTimeline } from '@tarojs/taro';
 import { ingredients, ingredientMap, categoryMeta, normalizeIngredientIds } from '../../data/ingredients';
 import type { IngredientCategory } from '../../data/types';
-import { readFridgeList, readSelected, sameIdList, saveSelected } from '../../utils/storage';
+import { readSelected, readVisibleFridgeList, sameIdList, saveSelected } from '../../utils/storage';
 import { remindLoginForRecommendation } from '../../utils/auth';
 import { useRemoteApplied } from '../../utils/syncState';
 import { allowTap, releaseTap } from '../../utils/tap';
@@ -25,7 +25,7 @@ const QUICK_PAGE_SIZE = 12;
 function Index() {
   const themeVars = useThemeVars();
   const [selected, setSelected] = useState<string[]>(readSelected);
-  const [fridgeList, setFridgeList] = useState<string[]>(readFridgeList);
+  const [fridgeList, setFridgeList] = useState<string[]>(readVisibleFridgeList);
   const [keyword, setKeyword] = useState('');
   const [activeCategory, setActiveCategory] = useState<IngredientCategory>('vegetable');
   const [quickBatch, setQuickBatch] = useState(0);
@@ -41,7 +41,7 @@ function Index() {
       selectedRef.current = next;
       setSelected(next);
     }
-    const nextFridge = readFridgeList();
+    const nextFridge = readVisibleFridgeList();
     setFridgeList((prev) => (sameIdList(prev, nextFridge) ? prev : nextFridge));
   };
 

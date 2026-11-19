@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { View, Text } from '@tarojs/components';
 import Taro from '@tarojs/taro';
 import { DATA_CHANGED_EVENT, REMOTE_APPLIED_EVENT } from '../utils/syncState';
-import { readFridgeList, readSelected } from '../utils/storage';
+import { readSelected, readVisibleFridgeList } from '../utils/storage';
 import { normalizeIngredientIds } from '../data/ingredients';
 import { allowTap, releaseTap } from '../utils/tap';
 import { remindLoginForRecommendation } from '../utils/auth';
@@ -16,9 +16,9 @@ const TABS = [
 
 const TAB_SYNC_EVENT = 'tabbar:select';
 
-/** 计数徽标 = 备菜区 ∪ 冰箱 归一后的食材总数，与「开始摇滚」实际用的池一致 */
+/** 计数徽标 = 想吃 ∪ 冰箱（未登录不含冰箱）归一后的食材总数，与「开始摇滚」实际用的池一致 */
 function readCombinedCount(): number {
-  return normalizeIngredientIds([...readSelected(), ...readFridgeList()]).length;
+  return normalizeIngredientIds([...readSelected(), ...readVisibleFridgeList()]).length;
 }
 
 function currentTabIndex() {
