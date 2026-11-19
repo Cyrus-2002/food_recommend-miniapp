@@ -1,0 +1,192 @@
+@use '../../../styles/tokens.scss' as *;
+
+.post-detail-page {
+  padding-bottom: calc(#{$space-4} + env(safe-area-inset-bottom));
+}
+
+.post-detail-loading {
+  padding: $space-5 0;
+  text-align: center;
+  font-size: $font-footnote;
+  color: var(--c-text-2);
+}
+
+.post-detail__gallery {
+  position: relative;
+}
+
+.post-detail__swiper {
+  width: 100%;
+  height: 720rpx;
+  background: var(--c-surface-2);
+}
+
+.post-detail__slide {
+  width: 100%;
+  height: 100%;
+}
+
+.post-detail__image {
+  width: 100%;
+  height: 100%;
+}
+
+.post-detail__counter {
+  position: absolute;
+  right: $page-margin;
+  bottom: $space-4;
+  padding: 4rpx 16rpx;
+  border-radius: $radius-pill;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font-size: $font-caption;
+
+  @include tnum;
+}
+
+// 内容卡上浮压住图区底部，形成 iOS 卡片层次
+.post-detail__body {
+  position: relative;
+  margin: -#{$space-4} $page-margin 0;
+  padding: $space-4;
+  background: var(--c-surface);
+  border-radius: var(--radius-card, 32rpx);
+  box-shadow: $shadow-card;
+}
+
+.post-detail__author {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+}
+
+.post-detail__avatar-image {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: block;
+}
+
+.post-detail__avatar-fallback {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-subhead;
+  font-weight: 600;
+}
+
+.post-detail__author-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.post-detail__nickname {
+  display: block;
+  font-size: $font-subhead;
+  font-weight: 600;
+  color: var(--c-text);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.post-detail__time {
+  display: block;
+  margin-top: 2rpx;
+  font-size: $font-caption;
+  color: var(--c-text-2);
+
+  @include tnum;
+}
+
+.post-detail__badge {
+  flex-shrink: 0;
+  padding: 4rpx 14rpx;
+  border-radius: $radius-pill;
+  background: var(--c-surface-2);
+  color: var(--c-text-2);
+  font-size: $font-caption;
+}
+
+.post-detail__text {
+  display: block;
+  margin-top: $space-3;
+  font-size: $font-body;
+  line-height: $lh-body;
+  color: var(--c-text);
+  white-space: pre-wrap;
+}
+
+.post-detail__recipe {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  margin-top: $space-3;
+  padding: $space-2;
+  border-radius: 20rpx;
+  background: var(--c-surface-2);
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.post-detail__recipe-image {
+  width: 112rpx;
+  height: 112rpx;
+  border-radius: 16rpx;
+  flex-shrink: 0;
+  display: block;
+}
+
+.post-detail__recipe-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.post-detail__recipe-name {
+  display: block;
+  font-size: $font-callout;
+  font-weight: 600;
+  color: var(--c-text);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.post-detail__recipe-meta {
+  display: block;
+  margin-top: 4rpx;
+  font-size: $font-caption;
+  color: var(--c-text-2);
+}
+
+.post-detail__recipe-arrow {
+  color: var(--c-text-3);
+  font-size: $font-title-3;
+}
+
+.post-detail__offline {
+  display: block;
+  margin-top: $space-3;
+  font-size: $font-footnote;
+  color: var(--c-text-3);
+}
+
+.post-detail__delete {
+  margin-top: $space-4;
+  min-height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-pill;
+  background: var(--c-surface-2);
+  color: var(--c-danger);
+  font-size: $font-callout;
+  font-weight: 600;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}

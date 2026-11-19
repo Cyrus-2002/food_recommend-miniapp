@@ -124,3 +124,26 @@ page,
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+// 作品功能在 H5 / 非云环境的统一提示（三个社区页共用）
+.community-notice {
+  margin: $space-3 $page-margin 0;
+  padding: $space-3;
+  border-radius: var(--radius-card, 32rpx);
+  background: var(--c-surface-2);
+}
+
+.community-notice__title {
+  display: block;
+  font-size: $font-subhead;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.community-notice__desc {
+  display: block;
+  margin-top: $space-1;
+  font-size: $font-footnote;
+  color: var(--c-text-2);
+  line-height: $lh-body;
+}

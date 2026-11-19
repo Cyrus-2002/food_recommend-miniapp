@@ -169,6 +169,18 @@ function Mine() {
           className='mine-links__item'
           hoverClass='press-text'
           onClick={() => {
+            Taro.navigateTo({ url: '/pages/community/mine/index' }).catch(() => {
+              Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
+            });
+          }}
+        >
+          <Text>我的作品</Text>
+          <Text className='mine-links__arrow'>›</Text>
+        </View>
+        <View
+          className='mine-links__item'
+          hoverClass='press-text'
+          onClick={() => {
             Taro.navigateTo({ url: '/pages/shopping/index' }).catch(() => {
               Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
             });

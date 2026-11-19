@@ -1,0 +1,300 @@
+@use '../../../styles/tokens.scss' as *;
+@use '../../../styles/icons.scss' as *;
+
+.publish-page {
+  padding-bottom: calc(#{$space-4} + env(safe-area-inset-bottom));
+}
+
+.publish-hero {
+  padding: $space-3 $page-margin $space-2;
+}
+
+.publish-hero__title {
+  display: block;
+  font-size: $font-title-1;
+  font-weight: 700;
+  color: var(--c-text);
+  line-height: $lh-title;
+}
+
+.publish-hero__desc {
+  display: block;
+  margin-top: $space-1;
+  font-size: $font-footnote;
+  color: var(--c-text-2);
+}
+
+.publish-section {
+  margin-top: $space-4;
+  padding: 0 $page-margin;
+}
+
+.publish-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 $space-1 $space-2;
+}
+
+.publish-section__title {
+  font-size: $font-footnote;
+  font-weight: 600;
+  color: var(--c-text-2);
+  letter-spacing: 1rpx;
+}
+
+.publish-section__extra {
+  font-size: $font-caption;
+  color: var(--c-text-3);
+
+  @include tnum;
+}
+
+.publish-card {
+  padding: $space-3;
+  border-radius: var(--radius-card, 32rpx);
+  background: var(--c-surface);
+  box-shadow: $shadow-card;
+}
+
+// 3 列方形图槽：padding-top 撑出 1:1，绝对定位内容覆盖整个方块
+.image-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: $space-2;
+}
+
+.image-slot {
+  position: relative;
+  width: 100%;
+  padding-top: 100%;
+  border-radius: 16rpx;
+  overflow: hidden;
+  background: var(--c-surface-2);
+}
+
+.image-slot__img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.image-slot--add {
+  border: 2rpx dashed var(--c-separator);
+  box-sizing: border-box;
+}
+
+.image-slot__add-content {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4rpx;
+}
+
+.image-slot__plus {
+  font-size: 52rpx;
+  line-height: 1;
+  color: var(--c-text-3);
+}
+
+.image-slot__hint {
+  font-size: $font-caption;
+  color: var(--c-text-3);
+}
+
+.image-slot__mask {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4rpx;
+  padding: 0 $space-1;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: $font-caption;
+  text-align: center;
+}
+
+.image-slot__mask--error {
+  background: rgba(0, 0, 0, 0.58);
+}
+
+.image-slot__retry {
+  font-size: $font-caption;
+  opacity: 0.8;
+}
+
+.image-slot__remove {
+  position: absolute;
+  top: 6rpx;
+  right: 6rpx;
+  z-index: 1;
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-callout;
+  line-height: 1;
+}
+
+.publish-textarea {
+  width: 100%;
+  height: 200rpx;
+  font-size: $font-body;
+  line-height: $lh-body;
+  color: var(--c-text);
+}
+
+.publish-placeholder {
+  color: var(--c-text-3);
+}
+
+.publish-counter {
+  display: block;
+  margin-top: $space-1;
+  text-align: right;
+  font-size: $font-caption;
+  color: var(--c-text-3);
+
+  @include tnum;
+}
+
+.recipe-search {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  height: 80rpx;
+  padding: 0 $space-3;
+  border-radius: 16rpx;
+  background: var(--c-field);
+}
+
+.recipe-search__icon {
+  width: 28rpx;
+  height: 28rpx;
+  background: $icon-search-gray center / contain no-repeat;
+  flex-shrink: 0;
+}
+
+.recipe-search__input {
+  flex: 1;
+  min-width: 0;
+  height: 80rpx;
+  font-size: $font-callout;
+  color: var(--c-text);
+}
+
+.recipe-search__clear {
+  display: flex;
+  align-items: center;
+  min-height: 80rpx;
+  padding-left: $space-2;
+  font-size: $font-caption;
+  color: var(--c-accent-text);
+}
+
+.recipe-results {
+  margin-top: $space-2;
+}
+
+.recipe-result {
+  min-height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-2;
+  border-bottom: 1rpx solid var(--c-separator);
+}
+
+.recipe-result:last-child {
+  border-bottom: none;
+}
+
+.recipe-result__name {
+  font-size: $font-callout;
+  color: var(--c-text);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.recipe-result__meta {
+  flex-shrink: 0;
+  font-size: $font-caption;
+  color: var(--c-text-2);
+}
+
+.recipe-empty {
+  display: block;
+  margin-top: $space-2;
+  font-size: $font-footnote;
+  color: var(--c-text-3);
+}
+
+.recipe-chip {
+  display: inline-flex;
+  align-items: center;
+  padding-left: $space-3;
+  min-height: 72rpx;
+  border-radius: $radius-pill;
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
+}
+
+.recipe-chip__name {
+  font-size: $font-footnote;
+  font-weight: 600;
+}
+
+.recipe-chip__x {
+  width: 64rpx;
+  min-height: 72rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-callout;
+  color: var(--c-accent-text);
+}
+
+.publish-submit {
+  margin: $space-4 $page-margin 0;
+  height: 96rpx;
+  border-radius: $radius-pill;
+  background: var(--c-accent-solid);
+  color: var(--c-on-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-body;
+  font-weight: 600;
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+}
+
+.publish-submit--disabled {
+  opacity: 0.4;
+}
+
+.publish-hint {
+  display: block;
+  margin: $space-2 $page-margin 0;
+  text-align: center;
+  font-size: $font-caption;
+  color: var(--c-text-3);
+}

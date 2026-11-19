@@ -221,7 +221,11 @@ function Cooking() {
             hoverClass='press-button'
             onClick={() => {
               trackEvent('cook_share_intent', { recipeId });
-              show('已记录晒作品意图，作品集即将上线');
+              Taro.navigateTo({
+                url: `/pages/community/publish/index?recipeId=${recipe.id}`,
+              }).catch(() => {
+                show('打开失败，请重试');
+              });
             }}
           >
             <Text>晒作品</Text>
