@@ -157,24 +157,37 @@
   color: var(--c-text-2);
 }
 
-// 彩虹渐变滑轨：容器叠一条渐变底，Slider 本体轨道透明
+// 自绘彩虹滑轨（原生 Slider 带内置左右外边距，width:100% 会顶出卡片与屏幕，故不用）
+// 上下留出拇指活动空间；左右不加内边距，拇指到两端时只伸进卡片留白，不越出屏幕
 .hue-picker__slider {
-  width: 100%;
+  position: relative;
+  padding: 22rpx 0;
+}
 
-  // stylelint-disable-next-line selector-class-pattern -- 微信 Slider 组件类名
-  .wx-slider-inner,
-  .taro-slider-inner {
-    background: linear-gradient(
-      to right,
-      hsl(0deg, 80%, 55%),
-      hsl(60deg, 80%, 55%),
-      hsl(120deg, 80%, 45%),
-      hsl(180deg, 80%, 45%),
-      hsl(240deg, 80%, 60%),
-      hsl(300deg, 80%, 55%),
-      hsl(360deg, 80%, 55%)
-    );
-  }
+.hue-picker__track {
+  height: 12rpx;
+  border-radius: $radius-pill;
+  background: linear-gradient(
+    to right,
+    hsl(0deg, 80%, 55%),
+    hsl(60deg, 80%, 55%),
+    hsl(120deg, 80%, 45%),
+    hsl(180deg, 80%, 45%),
+    hsl(240deg, 80%, 60%),
+    hsl(300deg, 80%, 55%),
+    hsl(360deg, 80%, 55%)
+  );
+}
+
+.hue-picker__thumb {
+  position: absolute;
+  top: 50%;
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  background: var(--c-surface);
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.2), 0 0 0 2rpx var(--c-separator);
+  transform: translate(-50%, -50%);
 }
 
 .appearance-options {

@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
-import { View, Text, Slider, Switch } from '@tarojs/components';
+import { useMemo, useRef, useState } from 'react';
+import { View, Text, Switch } from '@tarojs/components';
+import Taro from '@tarojs/taro';
 import {
   CUSTOM_HUE_L,
   CUSTOM_HUE_S,
@@ -21,6 +22,11 @@ const radiusOptions: { key: RadiusStyle; label: string }[] = [
   { key: 'standard', label: '标准' },
   { key: 'round', label: '圆润' },
 ];
+
+// Taro 触摸事件结构（事件对象类型声明中未带 touches，运行时存在）
+type TouchEventLike = { touches?: { clientX: number }[] };
+
+const HUE_MAX = 359;
 
 /** 预设/自定义是否命中当前主题（颜色三要素一致即视为同款） */
 const sameColor = (a: AppTheme, b: AppTheme): boolean =>
@@ -45,7 +51,46 @@ function Appearance() {
   };
 
   const applyCustomHue = (hue: number) => {
-    update({ h: Math.round(hue), s: CUSTOM_HUE_S, l: CUSTOM_HUE_L });
+    const next = Math.min(HUE_MAX, Math.max(0, Math.round(hue)));
+    // 色相未变时不重复写存储，避免拖拽过程高频落盘
+    if (next === theme.h && theme.s === CUSTOM_HUE_S && theme.l === CUSTOM_HUE_L) return;
+    update({ h: next, s: CUSTOM_HUE_S, l: CUSTOM_HUE_L });
+  };
+
+  // 自绘彩虹滑轨：原生 Slider 带内置左右外边距，width:100% 会顶出卡片与屏幕；
+  // 触摸坐标换算色相前先量一次滑轨矩形，gesture 内复用。
+  const hueRectRef = useRef<{ left: number; width: number } | null>(null);
+
+  const measureHueTrack = (onDone?: () => void) => {
+    Taro.createSelectorQuery()
+      .select('.hue-picker__track')
+      .boundingClientRect((rect) => {
+        const single = Array.isArray(rect) ? rect[0] : rect;
+        if (single && typeof single.left === 'number' && single.width > 0) {
+          hueRectRef.current = { left: single.left, width: single.width };
+        }
+        onDone?.();
+      })
+      .exec();
+  };
+
+  const applyHueFromClientX = (clientX: number) => {
+    const rect = hueRectRef.current;
+    if (!rect) return;
+    const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+    applyCustomHue(ratio * HUE_MAX);
+  };
+
+  const onHueTouchStart = (event: TouchEventLike) => {
+    const touch = event.touches?.[0];
+    if (!touch) return;
+    measureHueTrack(() => applyHueFromClientX(touch.clientX));
+  };
+
+  const onHueTouchMove = (event: TouchEventLike) => {
+    const touch = event.touches?.[0];
+    if (!touch) return;
+    applyHueFromClientX(touch.clientX);
   };
 
   const isCustomColor = useMemo(
@@ -107,17 +152,17 @@ function Appearance() {
             <Text className='hue-picker__label'>
               自定义色相{isCustomColor ? '（使用中）' : ''}
             </Text>
-            <Slider
+            <View
               className='hue-picker__slider'
-              min={0}
-              max={359}
-              step={1}
-              value={theme.h}
-              activeColor={previewSwatch}
-              backgroundColor='var(--c-surface-2)'
-              blockSize={24}
-              onChange={(event) => applyCustomHue(Number(event.detail.value))}
-            />
+              onTouchStart={(event) => onHueTouchStart(event as unknown as TouchEventLike)}
+              onTouchMove={(event) => onHueTouchMove(event as unknown as TouchEventLike)}
+            >
+              <View className='hue-picker__track' />
+              <View
+                className='hue-picker__thumb'
+                style={{ left: `${(theme.h / HUE_MAX) * 100}%` }}
+              />
+            </View>
           </View>
         </View>
       </View>

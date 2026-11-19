@@ -6,6 +6,7 @@ import { ingredientMap, normalizeIngredientIds } from '../../data/ingredients';
 import { analyzeRecipe, statusMeta, difficultyLabel } from '../../utils/recommend';
 import type { IngredientGroups } from '../../utils/recommend';
 import { readFridgeList, readSelected, sameIdList, isFavorite, toggleFavorite } from '../../utils/storage';
+import { isLoggedIn } from '../../utils/auth';
 import { allowTap, releaseTap } from '../../utils/tap';
 import { goBackSafely } from '../../utils/navigation';
 import { buildMissingListText } from '../../utils/clipboard';
@@ -171,7 +172,7 @@ function Detail() {
 
   useShareAppMessage(() => {
     if (!recipe || !match) {
-      return { title: '这菜能做吗', path: '/pages/index/index' };
+      return { title: '做菜啦', path: '/pages/index/index' };
     }
     return {
       title: buildRecipeShareTitle(recipe.name, match.status, match.missing.length),
@@ -182,7 +183,7 @@ function Detail() {
 
   useShareTimeline(() => {
     if (!recipe || !match) {
-      return { title: '这菜能做吗', query: '' };
+      return { title: '做菜啦', query: '' };
     }
     return {
       title: buildRecipeShareTitle(recipe.name, match.status, match.missing.length),
@@ -214,6 +215,21 @@ function Detail() {
   const onToggleFavorite = () => {
     // 连点会把收藏状态连续反转，400ms 内只接受一次
     if (!allowTap('detail-toggle-favorite', 400)) return;
+    // 未登录不可收藏：引导去登录；历史本地收藏仍允许取消
+    if (!isLoggedIn() && !favorited) {
+      Taro.showModal({
+        title: '需要登录',
+        content: '登录后才能收藏菜谱，是否去登录？',
+        confirmText: '去登录',
+        cancelText: '取消',
+      })
+        .then((result) => {
+          if (!result.confirm) return;
+          Taro.navigateTo({ url: '/pages/login/index' }).catch(() => undefined);
+        })
+        .catch(() => undefined);
+      return;
+    }
     const next = toggleFavorite(recipe.id);
     setFavorited(next);
     show(next ? '已加入收藏' : '已取消收藏');

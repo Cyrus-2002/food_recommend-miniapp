@@ -163,7 +163,7 @@ export function groupShoppingByZone(items: ShoppingItem[]) {
 }
 
 export function buildShoppingText(items: ShoppingItem[]): string {
-  const lines: string[] = ['这菜能做吗 · 购物清单'];
+  const lines: string[] = ['做菜啦 · 购物清单'];
   groupShoppingByZone(items).forEach((zone) => {
     lines.push('', `【${zone.label}】`);
     zone.items.forEach((item) => {

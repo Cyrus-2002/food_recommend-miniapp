@@ -198,15 +198,15 @@ function Index() {
     <View style={themeVars} className='page-shell index-page'>
       {/* 毛玻璃吸顶栏：大标题收缩后出现 */}
       <View className={`nav-glass ${collapsed ? 'nav-glass--show' : ''}`}>
-        <Text className='nav-glass__title'>这菜能做吗</Text>
+        <Text className='nav-glass__title'>做菜啦</Text>
         <Text className='nav-glass__count'>备菜 {selected.length} 种</Text>
       </View>
 
       <View className='hero'>
         <Text className={`hero__title ${collapsed ? 'hero__title--collapsed' : ''}`}>
-          这菜能做吗
+          做菜啦
         </Text>
-        <Text className='hero__subtitle'>勾选日常食材，立刻告诉你今天能做什么菜</Text>
+        <Text className='hero__subtitle'>勾选食材，然后开始摇滚吧！</Text>
 
         <View className={`search ${searchFocused ? 'search--focus' : ''}`}>
           <View className='search__icon' />

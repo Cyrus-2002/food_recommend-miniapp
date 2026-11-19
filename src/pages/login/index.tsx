@@ -24,6 +24,7 @@ import {
 import LightToast, { useLightToast } from '../../components/LightToast';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
 import { useThemeVars } from '../../utils/theme';
+import logo from '../../assets/logo.jpg';
 import './index.scss';
 
 function formatTime(timestamp: number): string {
@@ -52,7 +53,7 @@ function Login() {
   });
 
   useShareAppMessage(() => ({
-    title: '这菜能做吗 · 勾选食材看今天能做什么菜',
+    title: '做菜啦 · 勾选食材看今天能做什么菜',
     path: '/pages/index/index',
   }));
 
@@ -189,11 +190,13 @@ function Login() {
         <View className='login-hero__avatar'>
           {avatarSrc ? (
             <Image className='login-hero__avatar-image' src={avatarSrc} mode='aspectFill' />
+          ) : user ? (
+            <Text>{user.nickname.slice(0, 1) || '这'}</Text>
           ) : (
-            <Text>{user ? (user.nickname.slice(0, 1) || '这') : '这'}</Text>
+            <Image className='login-hero__avatar-image' src={logo} mode='aspectFill' />
           )}
         </View>
-        <Text className='login-hero__title'>{user ? user.nickname : '登录这菜能做吗'}</Text>
+        <Text className='login-hero__title'>{user ? user.nickname : '做菜啦'}</Text>
         <Text className='login-hero__desc'>
           {user
             ? '已登录，收藏、冰箱与购物清单会同步到云端'

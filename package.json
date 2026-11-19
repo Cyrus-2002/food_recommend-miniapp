@@ -2,7 +2,7 @@
   "name": "zhecai-neng-zuo-ma",
   "version": "1.0.0",
   "private": true,
-  "displayName": "这菜能做吗",
+  "displayName": "做菜啦",
   "description": "勾选手头食材，推荐能做的家常菜，并明确标注还差哪些材料。",
   "templateInfo": {
     "name": "default",

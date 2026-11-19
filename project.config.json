@@ -1,7 +1,7 @@
 {
   "miniprogramRoot": "dist/weapp/",
   "cloudfunctionRoot": "cloudfunctions/",
-  "projectname": "这菜能做吗",
+  "projectname": "做菜啦",
   "description": "勾选手头食材，推荐能做的家常菜，并明确标注还差哪些材料。",
   "appid": "wx44e476a2e9dd66b2",
   "setting": {

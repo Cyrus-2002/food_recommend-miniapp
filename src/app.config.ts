@@ -21,7 +21,7 @@ export default defineAppConfig({
   window: {
     backgroundTextStyle: isH5 ? 'dark' : '@bgTxtStyle',
     navigationBarBackgroundColor: themeColor('#F2F2F7', 'navBgColor'),
-    navigationBarTitleText: '这菜能做吗',
+    navigationBarTitleText: '做菜啦',
     navigationBarTextStyle: isH5 ? 'black' : '@navTxtStyle',
     backgroundColor: themeColor('#F2F2F7', 'bgColor')
   },

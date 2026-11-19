@@ -33,7 +33,7 @@ export async function createRecipeShareImage(data: ShareCardData): Promise<strin
     context.fillRect(28, 48, 444, 310);
     context.fillStyle = '#0A0A0C';
     context.font = 'bold 26px sans-serif';
-    context.fillText('这菜能做吗', 52, 98);
+    context.fillText('做菜啦', 52, 98);
     context.font = 'bold 34px sans-serif';
     context.fillText(shorten(data.recipeName, 12), 52, 166);
     context.fillStyle = '#6E6E73';
