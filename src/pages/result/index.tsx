@@ -18,6 +18,7 @@ import {
   countByStatus,
   filterByConditions,
   filterByStatus,
+  type SourceFilter,
 } from '../../utils/recipeFilters';
 import { discoverMatches } from '../../utils/discovery';
 import { searchRecipes, tasteTagOptions } from '../../utils/recipeSearch';
@@ -45,7 +46,7 @@ const statusTabs: { key: 'all' | MatchStatus; label: string }[] = [
   { key: 'far', label: '差 3 样以上' },
 ];
 
-type PanelKey = 'time' | 'difficulty' | 'cuisine' | 'tag';
+type PanelKey = 'source' | 'time' | 'difficulty' | 'cuisine' | 'tag';
 
 // 面板选项区最多展示 6 行（含「不限」），超出内部滚动
 const PANEL_MAX_ROWS = 6;
@@ -67,6 +68,7 @@ function Result() {
   const [fridgeList, setFridgeList] = useState<string[]>(readFridgeList);
   const [profile, setProfile] = useState(readProfile);
   const [status, setStatus] = useState<'all' | MatchStatus>('all');
+  const [sourceFilter, setSourceFilter] = useState<SourceFilter[]>([]);
   const [timeFilter, setTimeFilter] = useState<TimeFilter[]>([]);
   const [difficulty, setDifficulty] = useState<(1 | 2 | 3)[]>([]);
   const [cuisine, setCuisine] = useState<Cuisine[]>([]);
@@ -118,8 +120,17 @@ function Result() {
 
   // 计数与列表使用同一组筛选条件，保证数字与点开后的结果一致
   const scoped = useMemo(
-    () => filterByConditions(baseMatches, { time: timeFilter, difficulty, cuisine, query: trimmedQuery, tag }),
-    [baseMatches, timeFilter, difficulty, cuisine, trimmedQuery, tag],
+    () =>
+      filterByConditions(baseMatches, {
+        // 发现流没有「想吃」语义，来源筛选不参与，避免隐藏筛选条件仍然生效
+        source: isDiscover ? [] : sourceFilter,
+        time: timeFilter,
+        difficulty,
+        cuisine,
+        query: trimmedQuery,
+        tag,
+      }),
+    [baseMatches, isDiscover, sourceFilter, timeFilter, difficulty, cuisine, trimmedQuery, tag],
   );
 
   const counts = useMemo(() => countByStatus(scoped), [scoped]);
@@ -138,13 +149,14 @@ function Result() {
   // deps 使用 useState 原始数组引用：仅 setState 才换引用，天然稳定，禁止内联数组字面量。
   useEffect(() => {
     setVisibleCount(RECIPE_PAGE_SIZE);
-  }, [status, timeFilter, difficulty, cuisine, tag, trimmedQuery, selected, fridgeList, discoverySeed, isDiscover]);
+  }, [status, sourceFilter, timeFilter, difficulty, cuisine, tag, trimmedQuery, selected, fridgeList, discoverySeed, isDiscover]);
 
   // 仅筛选条件变化时回到顶部；从详情返回（selected 变化）保持原滚动位置。
   // 回顶 key 在 effect 内部规范化构造，多选勾选顺序不同不会误触发。
   useEffect(() => {
     const key = [
       status,
+      normalizeFilterKey(sourceFilter),
       normalizeFilterKey(timeFilter),
       normalizeFilterKey(difficulty.map(String)),
       normalizeFilterKey(cuisine),
@@ -162,7 +174,7 @@ function Result() {
     if (filterKeyRef.current === key) return;
     filterKeyRef.current = key;
     Taro.pageScrollTo({ scrollTop: 0, duration: 200 }).catch(() => undefined);
-  }, [status, timeFilter, difficulty, cuisine, tag, fridgeList, trimmedQuery, discoverySeed, isDiscover]);
+  }, [status, sourceFilter, timeFilter, difficulty, cuisine, tag, fridgeList, trimmedQuery, discoverySeed, isDiscover]);
 
   useReachBottom(() => {
     if (visibleCount < filtered.length) {
@@ -172,6 +184,7 @@ function Result() {
 
   const hasFilter =
     (!isDiscover && status !== 'all') ||
+    (!isDiscover && sourceFilter.length > 0) ||
     timeFilter.length > 0 ||
     difficulty.length > 0 ||
     cuisine.length > 0 ||
@@ -180,6 +193,7 @@ function Result() {
 
   const resetFilters = () => {
     setStatus('all');
+    setSourceFilter([]);
     setTimeFilter([]);
     setDifficulty([]);
     setCuisine([]);
@@ -230,6 +244,16 @@ function Result() {
 
   const panelConfig = useMemo(() => {
     switch (panel) {
+      case 'source':
+        return {
+          options: [
+            { key: 'prep', label: '今天想吃' },
+            { key: 'fridge', label: '冰箱现成' },
+          ],
+          selected: sourceFilter as string[],
+          toggle: (key: string) => setSourceFilter((prev) => toggleValue(prev, key as SourceFilter)),
+          clear: () => setSourceFilter([]),
+        };
       case 'time':
         return {
           options: timeFilterMeta
@@ -263,9 +287,11 @@ function Result() {
       default:
         return null;
     }
-  }, [panel, timeFilter, difficulty, cuisine, tag]);
+  }, [panel, sourceFilter, timeFilter, difficulty, cuisine, tag]);
 
   const filterEntries: { key: PanelKey; label: string; count: number }[] = [
+    // 发现流没有「想吃」语义，隐藏来源筛选入口
+    ...(isDiscover ? [] : [{ key: 'source' as PanelKey, label: '可选项', count: sourceFilter.length }]),
     { key: 'time', label: '耗时', count: timeFilter.length },
     { key: 'difficulty', label: '难度', count: difficulty.length },
     { key: 'cuisine', label: '菜系', count: cuisine.length },

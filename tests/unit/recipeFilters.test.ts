@@ -13,6 +13,7 @@ const matches = recommend(['p_egg', 'v_tomato', 'v_potato'])
 
 const baseFilters: RecipeFilterState = {
   status: 'all',
+  source: [],
   time: [],
   difficulty: [],
   cuisine: [],
@@ -113,5 +114,35 @@ describe('结果页筛选组合', () => {
     const originalOrder = sourced.map((item) => item.recipe.id)
     const scopedOrder = scoped.map((item) => item.recipe.id)
     expect(scopedOrder).toEqual(originalOrder.filter((id) => scopedOrder.includes(id)))
+  })
+
+  it('可选项筛选：今天想吃命中 prep/both，冰箱现成命中 fridge/both', () => {
+    const sourced = recommend(['p_egg'], undefined, { fridge: ['v_potato'] })
+    expect(sourced.length).toBeGreaterThan(0)
+
+    const prepOnly = filterByConditions(sourced, { ...baseFilters, source: ['prep'] })
+    expect(prepOnly.length).toBeGreaterThan(0)
+    prepOnly.forEach((item) => expect(['prep', 'both']).toContain(item.source))
+
+    const fridgeOnly = filterByConditions(sourced, { ...baseFilters, source: ['fridge'] })
+    expect(fridgeOnly.length).toBeGreaterThan(0)
+    fridgeOnly.forEach((item) => expect(['fridge', 'both']).toContain(item.source))
+
+    // 两项都勾等于不限：每条推荐结果都有来源
+    const all = filterByConditions(sourced, { ...baseFilters, source: ['prep', 'fridge'] })
+    expect(all).toHaveLength(sourced.length)
+  })
+
+  it('可选项与耗时维度叠加为 AND', () => {
+    const sourced = recommend(['p_egg'], undefined, { fridge: ['v_potato'] })
+    const scoped = filterByConditions(sourced, {
+      ...baseFilters,
+      source: ['fridge'],
+      time: ['quick'],
+    })
+    scoped.forEach((item) => {
+      expect(['fridge', 'both']).toContain(item.source)
+      expect(item.recipe.totalMinutes).toBeLessThanOrEqual(15)
+    })
   })
 })
