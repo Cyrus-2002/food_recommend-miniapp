@@ -1,4 +1,5 @@
 import Taro from '@tarojs/taro';
+import { useEffect, useRef } from 'react';
 
 /**
  * 本地数据变更 → 自动云同步的事件与打点通道。
@@ -7,6 +8,9 @@ import Taro from '@tarojs/taro';
  */
 
 export const DATA_CHANGED_EVENT = 'zhecai:data-changed';
+
+/** 远端快照落盘完成 → 仅通知 UI 刷新；不进入自动同步调度，防止 apply→同步→apply 循环 */
+export const REMOTE_APPLIED_EVENT = 'zhecai:remote-applied';
 
 /** 触发自动同步的存储 key 集合（fridge 与 selected 镜像同域） */
 export const SYNCED_KEYS = new Set([
@@ -52,6 +56,28 @@ export function emitDataChanged(key: string): void {
   } catch {
     // 事件失败不影响业务写入
   }
+}
+
+/** 远端落盘完成后调用：页面与 Dock 据此重读存储，停留期间也能看到同步结果 */
+export function emitRemoteApplied(): void {
+  try {
+    Taro.eventCenter?.trigger?.(REMOTE_APPLIED_EVENT);
+  } catch {
+    // 事件失败不影响已落盘数据
+  }
+}
+
+/** 订阅远端落盘刷新；回调只重读存储更新 UI，不得触发写入或同步 */
+export function useRemoteApplied(refresh: () => void): void {
+  const refreshRef = useRef(refresh);
+  refreshRef.current = refresh;
+  useEffect(() => {
+    const handler = () => refreshRef.current();
+    Taro.eventCenter?.on?.(REMOTE_APPLIED_EVENT, handler);
+    return () => {
+      Taro.eventCenter?.off?.(REMOTE_APPLIED_EVENT, handler);
+    };
+  }, []);
 }
 
 /** 读域时间戳；0 表示该域从未被新版写入（旧版本升级期走并集回退语义） */

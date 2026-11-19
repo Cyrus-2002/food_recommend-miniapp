@@ -1,9 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
 import { View, Text, Input, ScrollView } from '@tarojs/components';
-import { useDidShow } from '@tarojs/taro';
+import Taro, { useDidShow } from '@tarojs/taro';
 import { ingredients, ingredientMap, categoryMeta } from '../../data/ingredients';
 import type { Ingredient, IngredientCategory } from '../../data/types';
+import { readAuth } from '../../utils/auth';
 import { readFridgeList, sameIdList, saveFridgeList } from '../../utils/storage';
+import { useRemoteApplied } from '../../utils/syncState';
 import { searchIngredients, suggestIngredients } from '../../utils/search';
 import EmptyState from '../../components/EmptyState';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
@@ -19,12 +21,15 @@ function Fridge() {
   // 以 ref 作为连点时的最新值，避免同一渲染批次内重复使用旧 fridgeList
   const fridgeRef = useRef(fridgeList);
 
-  useDidShow(() => {
+  const refreshFromStorage = () => {
     const next = readFridgeList();
     if (sameIdList(fridgeRef.current, next)) return;
     fridgeRef.current = next;
     setFridgeList(next);
-  });
+  };
+
+  useDidShow(refreshFromStorage);
+  useRemoteApplied(refreshFromStorage);
 
   const fridgeSet = useMemo(() => new Set(fridgeList), [fridgeList]);
   const trimmedKeyword = keyword.trim();
@@ -88,6 +93,23 @@ function Fridge() {
       </View>
     );
   };
+
+  // 冰箱属账号功能：未登录只给登录出口，不允许添加/管理食材
+  if (!readAuth()) {
+    return (
+      <View style={themeVars} className='page-shell fridge-page'>
+        <EmptyState
+          icon='list'
+          title='登录后管理我的冰箱'
+          description='冰箱与微信身份绑定，登录后才能添加常备食材'
+          actionText='去登录'
+          onAction={() => {
+            Taro.navigateTo({ url: '/pages/login/index' }).catch(() => undefined);
+          }}
+        />
+      </View>
+    );
+  }
 
   return (
     <View style={themeVars} className='page-shell fridge-page'>

@@ -131,10 +131,11 @@ $opacity-press-text: 0.6;
 // ---------- 层级 ----------
 $z-sticky: 10;
 
-// 筛选下拉遮罩 / 面板：高于页面内容、低于悬浮 Dock（$z-fixed-bar）。
+// 筛选下拉遮罩 / 面板：遮罩全屏铺满但低于吸顶栏（$z-sticky），
+// 保证面板开启期间筛选入口仍可点按切换；面板高于吸顶栏、低于悬浮 Dock。
 // 注意：.filter-sticky 的 backdrop-filter 会为 fixed 后代创建 containing block，
 // 因此遮罩与面板必须作为 filter-sticky 的「页面级兄弟节点」渲染，不能是其子元素。
-$z-scrim: 18;
+$z-scrim: 9;
 $z-dropdown: 19;
 $z-fixed-bar: 20;
 

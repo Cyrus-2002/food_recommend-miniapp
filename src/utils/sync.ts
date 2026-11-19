@@ -24,6 +24,7 @@ import {
   SYNCED_KEYS,
   beginRemoteApply,
   endRemoteApply,
+  emitRemoteApplied,
   isApplyingRemote,
   readDomainStamp,
   writeDomainStamp,
@@ -302,6 +303,8 @@ export function applySnapshot(snapshot: CloudSnapshot): void {
     writeDomainStamp('profile', snapshot.stamps.profile);
   } finally {
     endRemoteApply();
+    // 落盘完成后通知 UI 刷新（独立事件，不触发自动同步调度）
+    emitRemoteApplied();
   }
 }
 

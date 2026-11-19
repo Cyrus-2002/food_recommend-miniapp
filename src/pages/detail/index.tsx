@@ -6,7 +6,8 @@ import { ingredientMap, normalizeIngredientIds } from '../../data/ingredients';
 import { analyzeRecipe, statusMeta, difficultyLabel } from '../../utils/recommend';
 import type { IngredientGroups } from '../../utils/recommend';
 import { readFridgeList, readSelected, sameIdList, isFavorite, toggleFavorite } from '../../utils/storage';
-import { isLoggedIn } from '../../utils/auth';
+import { useRemoteApplied } from '../../utils/syncState';
+import { ensureLogin, isLoggedIn } from '../../utils/auth';
 import { allowTap, releaseTap } from '../../utils/tap';
 import { goBackSafely } from '../../utils/navigation';
 import { buildMissingListText } from '../../utils/clipboard';
@@ -110,13 +111,16 @@ function Detail() {
   const [shareImage, setShareImage] = useState<string | undefined>(undefined);
   const { toast, show } = useLightToast();
 
-  useDidShow(() => {
+  const refreshFromStorage = () => {
     const next = readSelected();
     setSelected((prev) => (sameIdList(prev, next) ? prev : next));
     const nextFridge = readFridgeList();
     setFridgeList((prev) => (sameIdList(prev, nextFridge) ? prev : nextFridge));
     setFavorited(recipeId ? isFavorite(recipeId) : false);
-  });
+  };
+
+  useDidShow(refreshFromStorage);
+  useRemoteApplied(refreshFromStorage);
 
   // 头图视差：仅 transform；2px 内不更新状态，减少长页面滚动重渲染
   usePageScroll(({ scrollTop }) => {
@@ -215,8 +219,8 @@ function Detail() {
   const onToggleFavorite = () => {
     // 连点会把收藏状态连续反转，400ms 内只接受一次
     if (!allowTap('detail-toggle-favorite', 400)) return;
-    // 未登录不可收藏：引导去登录；历史本地收藏仍允许取消
-    if (!isLoggedIn() && !favorited) {
+    // 收藏属账号功能：未登录一律引导登录（含历史本地收藏的取消）
+    if (!isLoggedIn()) {
       Taro.showModal({
         title: '需要登录',
         content: '登录后才能收藏菜谱，是否去登录？',
@@ -269,13 +273,17 @@ function Detail() {
       show('食材已齐全，无需补菜');
       return;
     }
+    if (!ensureLogin()) return;
+    if (!allowTap('detail-add-shopping')) return;
     addMissingToShopping(recipe.id, combined);
     Taro.navigateTo({ url: '/pages/shopping/index' }).catch(() => {
+      releaseTap('detail-add-shopping');
       Taro.showToast({ title: '打开清单失败，请重试', icon: 'none' });
     });
   };
 
   const addOneMissing = (item: RecipeIngredient) => {
+    if (!ensureLogin()) return;
     addIngredientToShopping(item, recipe.id);
     const name = ingredientMap[item.ingredientId]?.name ?? item.ingredientId;
     show(`已加入 ${name}`);

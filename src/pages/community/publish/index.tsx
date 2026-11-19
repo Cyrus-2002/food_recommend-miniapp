@@ -16,6 +16,7 @@ import {
   uploadPostImage,
 } from '../../../utils/community';
 import LightToast, { useLightToast } from '../../../components/LightToast';
+import EmptyState from '../../../components/EmptyState';
 import { withErrorBoundary } from '../../../components/ErrorBoundary';
 import { useThemeVars } from '../../../utils/theme';
 import './index.scss';
@@ -36,7 +37,6 @@ function Publish() {
   const themeVars = useThemeVars();
   const { toast, show } = useLightToast();
   const seqRef = useRef(0);
-  const loginPromptedRef = useRef(false);
 
   // 从做饭完成页进入时自带菜谱，名称从本地菜谱库解析，不接受 URL 传名
   const initialRecipe = useMemo(() => {
@@ -55,14 +55,12 @@ function Publish() {
   const available = isCommunityAvailable();
 
   useDidShow(() => {
-    const logged = Boolean(readAuth());
-    setLoggedIn(logged);
-    // 本页只提示一次，避免用户从登录页返回后陷入反复跳转
-    if (!logged && !loginPromptedRef.current) {
-      loginPromptedRef.current = true;
-      ensureLogin();
-    }
+    setLoggedIn(Boolean(readAuth()));
   });
+
+  const goLogin = () => {
+    Taro.navigateTo({ url: '/pages/login/index' }).catch(() => undefined);
+  };
 
   const startUpload = async (key: string, path: string, seq: number) => {
     try {
@@ -187,19 +185,31 @@ function Publish() {
     }
   };
 
+  // 作品属账号功能：未登录/非微信端只给出口，不展示编辑表单
+  if (!available || !loggedIn) {
+    return (
+      <View style={themeVars} className='page-shell publish-page'>
+        <EmptyState
+          icon='bookmark'
+          title={available ? '登录后记录作品' : '作品功能仅在微信小程序内可用'}
+          description={
+            available
+              ? '作品与微信身份绑定，登录后才能保存成品图'
+              : '请用微信打开「做菜啦」记录你的成品'
+          }
+          actionText={available ? '去登录' : undefined}
+          onAction={available ? goLogin : undefined}
+        />
+      </View>
+    );
+  }
+
   return (
     <View style={themeVars} className='page-shell publish-page'>
       <View className='publish-hero'>
         <Text className='publish-hero__title'>记录这次下厨</Text>
         <Text className='publish-hero__desc'>作品只保存在你自己的作品集里</Text>
       </View>
-
-      {!available ? (
-        <View className='community-notice'>
-          <Text className='community-notice__title'>作品功能仅在微信小程序内可用</Text>
-          <Text className='community-notice__desc'>请用微信打开「做菜啦」记录你的成品</Text>
-        </View>
-      ) : null}
 
       <View className='publish-section'>
         <View className='publish-section__head'>

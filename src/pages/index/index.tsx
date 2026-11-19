@@ -4,6 +4,7 @@ import Taro, { useDidShow, usePageScroll, useShareAppMessage, useShareTimeline }
 import { ingredients, ingredientMap, categoryMeta, normalizeIngredientIds } from '../../data/ingredients';
 import type { IngredientCategory } from '../../data/types';
 import { readFridgeList, readSelected, sameIdList, saveSelected } from '../../utils/storage';
+import { useRemoteApplied } from '../../utils/syncState';
 import { allowTap, releaseTap } from '../../utils/tap';
 import { searchIngredients, suggestIngredients } from '../../utils/search';
 import { recommend } from '../../utils/recommend';
@@ -33,9 +34,7 @@ function Index() {
   // 以 ref 作为连点时的最新值，避免同一渲染批次内重复使用旧 selected
   const selectedRef = useRef(selected);
 
-  useDidShow(() => {
-    // 同步悬浮玻璃 Dock 选中态
-    Taro.eventCenter.trigger('tabbar:select', 0);
+  const syncFromStorage = () => {
     const next = readSelected();
     if (!sameIdList(selectedRef.current, next)) {
       selectedRef.current = next;
@@ -43,7 +42,16 @@ function Index() {
     }
     const nextFridge = readFridgeList();
     setFridgeList((prev) => (sameIdList(prev, nextFridge) ? prev : nextFridge));
+  };
+
+  useDidShow(() => {
+    // 同步悬浮玻璃 Dock 选中态
+    Taro.eventCenter.trigger('tabbar:select', 0);
+    syncFromStorage();
   });
+
+  // 云同步落盘后停留期间也刷新（不触发 Dock 选中态切换）
+  useRemoteApplied(syncFromStorage);
 
   // iOS Large Title 收缩：仅状态切换，样式只动 transform/opacity
   usePageScroll(({ scrollTop }) => {

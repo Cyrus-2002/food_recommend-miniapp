@@ -5,8 +5,9 @@ import { recipeMap } from '../../data/recipes';
 import type { Recipe } from '../../data/types';
 import { matchRecipe } from '../../utils/recommend';
 import { readFavorites, readFridgeList, readSelected, sameIdList, toggleFavorite } from '../../utils/storage';
-import { readAuth, type AuthUser } from '../../utils/auth';
+import { ensureLogin, readAuth, type AuthUser } from '../../utils/auth';
 import { readLastSyncAt } from '../../utils/sync';
+import { useRemoteApplied } from '../../utils/syncState';
 import { allowTap, releaseTap } from '../../utils/tap';
 import DishCard from '../../components/DishCard';
 import EmptyState from '../../components/EmptyState';
@@ -33,9 +34,7 @@ function Mine() {
   const touchStart = useRef<{ id: string; x: number; y: number } | null>(null);
   const { toast, show } = useLightToast();
 
-  useDidShow(() => {
-    // 同步悬浮玻璃 Dock 选中态
-    Taro.eventCenter.trigger('tabbar:select', 1);
+  const syncFromStorage = () => {
     const nextFavorites = readFavorites();
     const nextSelected = readSelected();
     const nextFridge = readFridgeList();
@@ -44,7 +43,15 @@ function Mine() {
     setFridgeList((prev) => (sameIdList(prev, nextFridge) ? prev : nextFridge));
     setAuth(readAuth());
     setLastSyncAt(readLastSyncAt());
+  };
+
+  useDidShow(() => {
+    // 同步悬浮玻璃 Dock 选中态
+    Taro.eventCenter.trigger('tabbar:select', 1);
+    syncFromStorage();
   });
+
+  useRemoteApplied(syncFromStorage);
 
   const sources = useMemo(() => ({ fridge: fridgeList }), [fridgeList]);
   const matches = useMemo(
@@ -82,6 +89,16 @@ function Mine() {
     if (!allowTap('mine-go-login')) return;
     Taro.navigateTo({ url: '/pages/login/index' }).catch(() => {
       releaseTap('mine-go-login');
+      Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
+    });
+  };
+
+  // 功能入口统一守卫：未登录引导登录，连点只入栈一次
+  const goFeature = (key: string, url: string) => {
+    if (!ensureLogin()) return;
+    if (!allowTap(key)) return;
+    Taro.navigateTo({ url }).catch(() => {
+      releaseTap(key);
       Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
     });
   };
@@ -156,11 +173,7 @@ function Mine() {
         <View
           className='mine-links__item'
           hoverClass='press-text'
-          onClick={() => {
-            Taro.navigateTo({ url: '/pages/fridge/index' }).catch(() => {
-              Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
-            });
-          }}
+          onClick={() => goFeature('mine-go-fridge', '/pages/fridge/index')}
         >
           <Text>我的冰箱</Text>
           <Text className='mine-links__arrow'>›</Text>
@@ -168,11 +181,7 @@ function Mine() {
         <View
           className='mine-links__item'
           hoverClass='press-text'
-          onClick={() => {
-            Taro.navigateTo({ url: '/pages/community/mine/index' }).catch(() => {
-              Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
-            });
-          }}
+          onClick={() => goFeature('mine-go-community', '/pages/community/mine/index')}
         >
           <Text>我的作品</Text>
           <Text className='mine-links__arrow'>›</Text>
@@ -180,11 +189,7 @@ function Mine() {
         <View
           className='mine-links__item'
           hoverClass='press-text'
-          onClick={() => {
-            Taro.navigateTo({ url: '/pages/shopping/index' }).catch(() => {
-              Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
-            });
-          }}
+          onClick={() => goFeature('mine-go-shopping', '/pages/shopping/index')}
         >
           <Text>购物清单</Text>
           <Text className='mine-links__arrow'>›</Text>
@@ -192,11 +197,7 @@ function Mine() {
         <View
           className='mine-links__item'
           hoverClass='press-text'
-          onClick={() => {
-            Taro.navigateTo({ url: '/pages/profile/index' }).catch(() => {
-              Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
-            });
-          }}
+          onClick={() => goFeature('mine-go-profile', '/pages/profile/index')}
         >
           <Text>口味档案</Text>
           <Text className='mine-links__arrow'>›</Text>
@@ -204,18 +205,22 @@ function Mine() {
         <View
           className='mine-links__item'
           hoverClass='press-text'
-          onClick={() => {
-            Taro.navigateTo({ url: '/pages/appearance/index' }).catch(() => {
-              Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
-            });
-          }}
+          onClick={() => goFeature('mine-go-appearance', '/pages/appearance/index')}
         >
           <Text>外观主题</Text>
           <Text className='mine-links__arrow'>›</Text>
         </View>
       </View>
 
-      {matches.length === 0 ? (
+      {!auth ? (
+        <EmptyState
+          icon='bookmark'
+          title='登录后查看收藏'
+          description='收藏与微信身份绑定，登录后跨设备同步'
+          actionText='去登录'
+          onAction={goLogin}
+        />
+      ) : matches.length === 0 ? (
         <EmptyState
           icon='bookmark'
           title='还没有收藏菜谱'

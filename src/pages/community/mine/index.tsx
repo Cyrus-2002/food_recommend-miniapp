@@ -8,6 +8,7 @@ import {
   type CommunityPost,
 } from '../../../utils/community';
 import { readAuth } from '../../../utils/auth';
+import { allowTap, releaseTap } from '../../../utils/tap';
 import EmptyState from '../../../components/EmptyState';
 import { withErrorBoundary } from '../../../components/ErrorBoundary';
 import { useThemeVars } from '../../../utils/theme';
@@ -66,19 +67,25 @@ function CommunityMine() {
   });
 
   const goDetail = (id: string) => {
+    if (!allowTap('community-mine-go-detail')) return;
     Taro.navigateTo({ url: `/pages/community/detail/index?id=${id}` }).catch(() => {
+      releaseTap('community-mine-go-detail');
       Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
     });
   };
 
   const goPublish = () => {
+    if (!allowTap('community-mine-go-publish')) return;
     Taro.navigateTo({ url: '/pages/community/publish/index' }).catch(() => {
+      releaseTap('community-mine-go-publish');
       Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
     });
   };
 
   const goLogin = () => {
+    if (!allowTap('community-mine-go-login')) return;
     Taro.navigateTo({ url: '/pages/login/index' }).catch(() => {
+      releaseTap('community-mine-go-login');
       Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
     });
   };

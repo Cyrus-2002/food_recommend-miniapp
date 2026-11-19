@@ -13,6 +13,7 @@ import {
   type CommunityPost,
 } from '../../../utils/community';
 import { goBackSafely } from '../../../utils/navigation';
+import { allowTap, releaseTap } from '../../../utils/tap';
 import EmptyState from '../../../components/EmptyState';
 import { withErrorBoundary } from '../../../components/ErrorBoundary';
 import { useThemeVars } from '../../../utils/theme';
@@ -206,7 +207,9 @@ function CommunityDetail() {
             className='post-detail__recipe'
             hoverClass='press-card'
             onClick={() => {
+              if (!allowTap('community-detail-go-recipe')) return;
               Taro.navigateTo({ url: `/pages/detail/index?id=${recipe.id}` }).catch(() => {
+                releaseTap('community-detail-go-recipe');
                 Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
               });
             }}

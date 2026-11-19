@@ -14,6 +14,8 @@ import {
   type RadiusStyle,
 } from '../../utils/theme';
 import LightToast, { useLightToast } from '../../components/LightToast';
+import EmptyState from '../../components/EmptyState';
+import { readAuth } from '../../utils/auth';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
 import './index.scss';
 
@@ -99,6 +101,23 @@ function Appearance() {
   );
 
   const previewSwatch = `hsl(${theme.h}, ${theme.s}%, ${theme.l}%)`;
+
+  // 外观主题属账号功能：未登录不可自定义
+  if (!readAuth()) {
+    return (
+      <View className='page-shell appearance-page' style={themeToVars(theme)}>
+        <EmptyState
+          icon='list'
+          title='登录后自定义外观'
+          description='主题与微信身份绑定，登录后才能换色与调整圆角'
+          actionText='去登录'
+          onAction={() => {
+            Taro.navigateTo({ url: '/pages/login/index' }).catch(() => undefined);
+          }}
+        />
+      </View>
+    );
+  }
 
   return (
     <View className='page-shell appearance-page' style={themeToVars(theme)}>

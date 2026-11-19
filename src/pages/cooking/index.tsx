@@ -16,6 +16,8 @@ import {
   getTimerProgress,
 } from '../../utils/cooking';
 import { trackEvent } from '../../utils/events';
+import { ensureLogin } from '../../utils/auth';
+import { allowTap, releaseTap } from '../../utils/tap';
 import EmptyState from '../../components/EmptyState';
 import LightToast, { useLightToast } from '../../components/LightToast';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
@@ -220,10 +222,13 @@ function Cooking() {
             className='cook-complete__primary'
             hoverClass='press-button'
             onClick={() => {
+              if (!ensureLogin()) return;
+              if (!allowTap('cooking-go-publish')) return;
               trackEvent('cook_share_intent', { recipeId });
               Taro.navigateTo({
                 url: `/pages/community/publish/index?recipeId=${recipe.id}`,
               }).catch(() => {
+                releaseTap('cooking-go-publish');
                 show('打开失败，请重试');
               });
             }}

@@ -13,6 +13,8 @@ import {
   type ShoppingItem,
 } from '../../utils/shopping';
 import { allowTap, releaseTap } from '../../utils/tap';
+import { readAuth } from '../../utils/auth';
+import { useRemoteApplied } from '../../utils/syncState';
 import EmptyState from '../../components/EmptyState';
 import LightToast, { useLightToast } from '../../components/LightToast';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
@@ -24,9 +26,10 @@ function Shopping() {
   const [items, setItems] = useState<ShoppingItem[]>(readShopping);
   const { toast, show } = useLightToast();
 
-  useDidShow(() => {
-    setItems(readShopping());
-  });
+  const refreshFromStorage = () => setItems(readShopping());
+
+  useDidShow(refreshFromStorage);
+  useRemoteApplied(refreshFromStorage);
 
   const checkedCount = items.filter((item) => item.checked).length;
   const zones = groupShoppingByZone(items);
@@ -62,6 +65,23 @@ function Shopping() {
       show('清单已清空');
     }).catch(() => undefined);
   };
+
+  // 购物清单属账号功能：未登录不可查看与使用
+  if (!readAuth()) {
+    return (
+      <View style={themeVars} className='page-shell shopping-page'>
+        <EmptyState
+          icon='list'
+          title='登录后使用购物清单'
+          description='清单与微信身份绑定，登录后才能查看与添加食材'
+          actionText='去登录'
+          onAction={() => {
+            Taro.navigateTo({ url: '/pages/login/index' }).catch(() => undefined);
+          }}
+        />
+      </View>
+    );
+  }
 
   return (
     <View style={themeVars} className='page-shell shopping-page'>

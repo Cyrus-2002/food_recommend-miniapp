@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { store } = vi.hoisted(() => ({ store: new Map<string, unknown>() }))
+const { store, listeners } = vi.hoisted(() => ({
+  store: new Map<string, unknown>(),
+  listeners: new Map<string, Set<(...args: unknown[]) => void>>(),
+}))
 
 vi.mock('@tarojs/taro', () => ({
   default: {
@@ -10,9 +13,23 @@ vi.mock('@tarojs/taro', () => ({
     canIUse: () => false,
     showToast: () => undefined,
     navigateTo: () => Promise.resolve(),
+    eventCenter: {
+      on: (event: string, fn: (...args: unknown[]) => void) => {
+        const set = listeners.get(event) ?? new Set<(...args: unknown[]) => void>()
+        set.add(fn)
+        listeners.set(event, set)
+      },
+      off: (event: string, fn: (...args: unknown[]) => void) => {
+        listeners.get(event)?.delete(fn)
+      },
+      trigger: (event: string, ...args: unknown[]) => {
+        listeners.get(event)?.forEach((fn) => fn(...args))
+      },
+    },
   },
 }))
 
+import Taro from '@tarojs/taro'
 import { clearAuth, readAuth, saveAuth, isLoggedIn, ensureLogin } from '../../src/utils/auth'
 import {
   applySnapshot,
@@ -31,6 +48,7 @@ import {
 } from '../../src/utils/storage'
 import { saveShopping, readShopping } from '../../src/utils/shopping'
 import { saveProfile, readProfile } from '../../src/utils/profile'
+import { DATA_CHANGED_EVENT, REMOTE_APPLIED_EVENT } from '../../src/utils/syncState'
 import { DEFAULT_PROFILE } from '../../src/data/profile'
 
 describe('登录态存储', () => {
@@ -294,5 +312,42 @@ describe('快照落地与采集', () => {
     expect(readFridge()).toEqual([])
     saveShopping([])
     saveProfile(DEFAULT_PROFILE)
+  })
+
+  it('applySnapshot 完成后发远端刷新事件，且不发数据变更事件（防同步循环）', () => {
+    const remoteCalls: number[] = []
+    const changedCalls: unknown[] = []
+    const onRemote = () => remoteCalls.push(1)
+    const onChanged = (key: unknown) => changedCalls.push(key)
+    Taro.eventCenter.on(REMOTE_APPLIED_EVENT, onRemote)
+    Taro.eventCenter.on(DATA_CHANGED_EVENT, onChanged)
+    try {
+      applySnapshot({
+        fridge: ['v_tomato'],
+        fridgeList: [],
+        favorites: ['r001'],
+        shopping: [],
+        profile: { ...DEFAULT_PROFILE },
+        stamps: { fridge: 5, fridgeList: 0, favorites: 6, shopping: 0, profile: 0 },
+        dataUpdatedAt: 10,
+      })
+      expect(remoteCalls).toHaveLength(1)
+      expect(changedCalls).toHaveLength(0)
+    } finally {
+      Taro.eventCenter.off(REMOTE_APPLIED_EVENT, onRemote)
+      Taro.eventCenter.off(DATA_CHANGED_EVENT, onChanged)
+    }
+  })
+
+  it('本地保存仍发数据变更事件（自动同步入口不受影响）', () => {
+    const changedCalls: unknown[] = []
+    const onChanged = (key: unknown) => changedCalls.push(key)
+    Taro.eventCenter.on(DATA_CHANGED_EVENT, onChanged)
+    try {
+      saveFridge(['v_potato'])
+      expect(changedCalls).toContain('zhecai_fridge')
+    } finally {
+      Taro.eventCenter.off(DATA_CHANGED_EVENT, onChanged)
+    }
   })
 })

@@ -22,6 +22,7 @@ import {
   resetAutoSyncState,
 } from '../../utils/sync';
 import LightToast, { useLightToast } from '../../components/LightToast';
+import { useRemoteApplied } from '../../utils/syncState';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
 import { useThemeVars } from '../../utils/theme';
 import logo from '../../assets/logo.jpg';
@@ -45,12 +46,15 @@ function Login() {
   const { toast, show } = useLightToast();
   const cloudReady = isCloudAvailable();
 
-  useDidShow(() => {
+  const refreshFromStorage = () => {
     const current = readAuth();
     setUser(current);
     setNickname(current?.nickname ?? '');
     setLastSyncAt(readLastSyncAt());
-  });
+  };
+
+  useDidShow(refreshFromStorage);
+  useRemoteApplied(refreshFromStorage);
 
   useShareAppMessage(() => ({
     title: '做菜啦 · 勾选食材看今天能做什么菜',

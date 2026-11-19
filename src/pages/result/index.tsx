@@ -22,7 +22,9 @@ import {
 import { discoverMatches } from '../../utils/discovery';
 import { searchRecipes, tasteTagOptions } from '../../utils/recipeSearch';
 import { readProfile } from '../../utils/profile';
+import { ensureLogin } from '../../utils/auth';
 import { readFridgeList, readSelected, sameIdList } from '../../utils/storage';
+import { useRemoteApplied } from '../../utils/syncState';
 import { normalizeIngredientIds } from '../../data/ingredients';
 import { allowTap, releaseTap } from '../../utils/tap';
 import { goBackSafely } from '../../utils/navigation';
@@ -87,13 +89,16 @@ function Result() {
   const isDiscover = router.params.mode === 'discover' || combined.length === 0;
   const trimmedQuery = query.trim();
 
-  useDidShow(() => {
+  const refreshFromStorage = () => {
     const next = readSelected();
     setSelected((prev) => (sameIdList(prev, next) ? prev : next));
     const nextFridge = readFridgeList();
     setFridgeList((prev) => (sameIdList(prev, nextFridge) ? prev : nextFridge));
     setProfile(readProfile());
-  });
+  };
+
+  useDidShow(refreshFromStorage);
+  useRemoteApplied(refreshFromStorage);
 
   const baseMatches = useMemo(() => {
     if (!isDiscover) return recommend(selected, profile, sources);
@@ -206,6 +211,23 @@ function Result() {
       .exec();
   };
 
+  // H5 的滚轮/触摸不受 catchMove 约束，且滚动容器随框架版本变化：
+  // 开面板期间在 document 层拦截 wheel/touchmove（面板内部滚动放行），关闭即恢复
+  useEffect(() => {
+    if (process.env.TARO_ENV !== 'h5' || !panel) return undefined;
+    const prevent = (event: Event) => {
+      const target = event.target as Element | null;
+      if (target?.closest?.('.filter-panel')) return;
+      event.preventDefault();
+    };
+    document.addEventListener('wheel', prevent, { passive: false });
+    document.addEventListener('touchmove', prevent, { passive: false });
+    return () => {
+      document.removeEventListener('wheel', prevent);
+      document.removeEventListener('touchmove', prevent);
+    };
+  }, [panel]);
+
   const panelConfig = useMemo(() => {
     switch (panel) {
       case 'time':
@@ -267,6 +289,7 @@ function Result() {
   };
 
   const goShopping = () => {
+    if (!ensureLogin()) return;
     if (!allowTap('result-go-shopping')) return;
     Taro.navigateTo({ url: '/pages/shopping/index' }).catch(() => {
       releaseTap('result-go-shopping');
@@ -383,12 +406,7 @@ function Result() {
           吸顶栏的 backdrop-filter 会为 fixed 后代创建 containing block，子元素定位会失效 */}
       {panelConfig ? (
         <>
-          <View
-            className='filter-scrim'
-            style={{ top: `${panelTop}px` }}
-            catchMove
-            onClick={() => setPanel(null)}
-          />
+          <View className='filter-scrim' catchMove onClick={() => setPanel(null)} />
           <View className='filter-panel' style={{ top: `${panelTop}px` }}>
             <View className='filter-panel__head'>
               <Text className='filter-panel__summary'>已选 {panelConfig.selected.length} 项</Text>

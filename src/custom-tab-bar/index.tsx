@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View, Text } from '@tarojs/components';
 import Taro from '@tarojs/taro';
-import { DATA_CHANGED_EVENT } from '../utils/syncState';
+import { DATA_CHANGED_EVENT, REMOTE_APPLIED_EVENT } from '../utils/syncState';
 import { readFridgeList, readSelected } from '../utils/storage';
 import { normalizeIngredientIds } from '../data/ingredients';
 import { allowTap, releaseTap } from '../utils/tap';
@@ -49,9 +49,11 @@ export default function CustomTabBar() {
     };
     Taro.eventCenter.on(TAB_SYNC_EVENT, selectHandler);
     Taro.eventCenter.on(DATA_CHANGED_EVENT, refreshCount);
+    Taro.eventCenter.on(REMOTE_APPLIED_EVENT, refreshCount);
     return () => {
       Taro.eventCenter.off(TAB_SYNC_EVENT, selectHandler);
       Taro.eventCenter.off(DATA_CHANGED_EVENT, refreshCount);
+      Taro.eventCenter.off(REMOTE_APPLIED_EVENT, refreshCount);
     };
   }, []);
 

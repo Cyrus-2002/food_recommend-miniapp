@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { View, Text, Input } from '@tarojs/components';
-import { useDidShow } from '@tarojs/taro';
+import Taro, { useDidShow } from '@tarojs/taro';
 import { ingredientMap, categoryMeta } from '../../data/ingredients';
 import {
   DEFAULT_PROFILE,
@@ -10,7 +10,10 @@ import {
   type TasteProfile,
 } from '../../data/profile';
 import { readProfile, saveProfile } from '../../utils/profile';
+import { readAuth } from '../../utils/auth';
+import { useRemoteApplied } from '../../utils/syncState';
 import { searchIngredients } from '../../utils/search';
+import EmptyState from '../../components/EmptyState';
 import LightToast, { useLightToast } from '../../components/LightToast';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
 import { useThemeVars } from '../../utils/theme';
@@ -36,8 +39,10 @@ function Profile() {
   const { toast, show } = useLightToast();
   const searchResults = useMemo(() => searchIngredients(keyword).slice(0, 6), [keyword]);
 
-  // 档案支持云同步合并落盘，页面每次展示都重读，避免陈旧内存态覆盖
-  useDidShow(() => setProfile(readProfile()));
+  // 档案支持云同步合并落盘，页面每次展示与远端落盘都重读，避免陈旧内存态覆盖
+  const refreshFromStorage = () => setProfile(readProfile());
+  useDidShow(refreshFromStorage);
+  useRemoteApplied(refreshFromStorage);
 
   const update = (patch: Partial<TasteProfile>) => {
     const next = { ...profile, ...patch };
@@ -79,6 +84,23 @@ function Profile() {
         : [...profile.avoidIngredientIds, id],
     });
   };
+
+  // 口味档案属账号功能：未登录不可编辑
+  if (!readAuth()) {
+    return (
+      <View style={themeVars} className='page-shell profile-page'>
+        <EmptyState
+          icon='list'
+          title='登录后编辑口味档案'
+          description='档案与微信身份绑定，登录后才能自定义辣度与忌口'
+          actionText='去登录'
+          onAction={() => {
+            Taro.navigateTo({ url: '/pages/login/index' }).catch(() => undefined);
+          }}
+        />
+      </View>
+    );
+  }
 
   return (
     <View style={themeVars} className='page-shell profile-page'>
