@@ -5,6 +5,7 @@ import { DATA_CHANGED_EVENT, REMOTE_APPLIED_EVENT } from '../utils/syncState';
 import { readFridgeList, readSelected } from '../utils/storage';
 import { normalizeIngredientIds } from '../data/ingredients';
 import { allowTap, releaseTap } from '../utils/tap';
+import { remindLoginForRecommendation } from '../utils/auth';
 import { readTheme, themeToVars } from '../utils/theme';
 import './index.scss';
 
@@ -64,9 +65,15 @@ export default function CustomTabBar() {
     Taro.switchTab({ url: TABS[index].pagePath }).catch(() => setSelected(currentTabIndex()));
   };
 
-  const goResult = () => {
+  const goResult = async () => {
     if (count === 0) return;
     if (!allowTap('dock-go-result')) return;
+    // 未登录不阻断推荐，只提示登录后可用冰箱提升准确度
+    const proceed = await remindLoginForRecommendation();
+    if (!proceed) {
+      releaseTap('dock-go-result');
+      return;
+    }
     Taro.navigateTo({ url: '/pages/result/index' }).catch(() => {
       releaseTap('dock-go-result');
       Taro.showToast({ title: '打开失败，请重试', icon: 'none' });

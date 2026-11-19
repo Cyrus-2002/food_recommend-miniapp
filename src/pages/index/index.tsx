@@ -4,6 +4,7 @@ import Taro, { useDidShow, usePageScroll, useShareAppMessage, useShareTimeline }
 import { ingredients, ingredientMap, categoryMeta, normalizeIngredientIds } from '../../data/ingredients';
 import type { IngredientCategory } from '../../data/types';
 import { readFridgeList, readSelected, sameIdList, saveSelected } from '../../utils/storage';
+import { remindLoginForRecommendation } from '../../utils/auth';
 import { useRemoteApplied } from '../../utils/syncState';
 import { allowTap, releaseTap } from '../../utils/tap';
 import { searchIngredients, suggestIngredients } from '../../utils/search';
@@ -153,9 +154,15 @@ function Index() {
     updateSelected([]);
   };
 
-  const goResult = () => {
+  const goResult = async () => {
     if (combined.length === 0) return;
     if (!allowTap('index-go-result')) return;
+    // 未登录不阻断推荐，只提示登录后可用冰箱提升准确度
+    const proceed = await remindLoginForRecommendation();
+    if (!proceed) {
+      releaseTap('index-go-result');
+      return;
+    }
     Taro.navigateTo({ url: '/pages/result/index' }).catch(() => {
       releaseTap('index-go-result');
       Taro.showToast({ title: '打开失败，请重试', icon: 'none' });

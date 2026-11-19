@@ -20,9 +20,9 @@ export default function DishCard({ match, onTap, index }: DishCardProps) {
   const { recipe, coverage, missing, status } = match;
   const meta = statusMeta[status];
   const missingText = missing.length > 0 ? `还差：${formatMissing(missing)}` : '所需食材已齐全';
-  // 三种来源都标注；matchedMain 为 0 的兜底来源不显示，避免空推荐也挂「今天想吃」
+  // 三种来源都标注；没有任何主料命中（发现流兜底）时不显示，避免空推荐也挂标签
   const sourceLabel =
-    match.matchedMain === 0
+    match.hitMain === 0
       ? ''
       : match.source === 'both'
         ? '冰箱+想吃'

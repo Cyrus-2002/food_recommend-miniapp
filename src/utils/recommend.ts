@@ -10,7 +10,7 @@ import {
 
 export type MatchStatus = 'ready' | 'near' | 'far';
 
-/** 食材来源：冰箱现成 / 备菜区 / 两者都有（重叠优先） */
+/** 食材来源：冰箱现成 / 今天想吃 / 两者都有 */
 export type MatchSource = 'fridge' | 'prep' | 'both';
 
 /** 显式传入冰箱列表时才启用来源标注与排序权重；缺省行为与旧版逐字节一致 */
@@ -24,7 +24,10 @@ const SOURCE_RANK: Record<MatchSource, number> = { both: 0, prep: 1, fridge: 2 }
 export interface RecipeMatch {
   recipe: Recipe;
   coverage: number;
+  /** 已备主料数：显式传 sources 时只统计冰箱里的食材 */
   matchedMain: number;
+  /** 命中主料数：想吃 ∪ 冰箱，仅用于判断是否值得推荐，不代表已备 */
+  hitMain: number;
   mainCount: number;
   missing: RecipeIngredient[];
   missingMain: number;
@@ -111,13 +114,19 @@ function classifyRecipe(recipe: Recipe, selectedIds: string[]): ClassifiedRecipe
   return classified;
 }
 
-function toMatch(recipe: Recipe, classified: ClassifiedRecipe, source: MatchSource = 'prep'): RecipeMatch {
+function toMatch(
+  recipe: Recipe,
+  classified: ClassifiedRecipe,
+  source: MatchSource = 'prep',
+  hitMain = classified.matchedMain,
+): RecipeMatch {
   const mainCount = classified.mains.length;
   const { missing } = classified;
   return {
     recipe,
     coverage: mainCount === 0 ? 0 : Math.round((classified.matchedMain / mainCount) * 100),
     matchedMain: classified.matchedMain,
+    hitMain,
     mainCount,
     missing,
     missingMain: missing.filter((item) => item.isMain).length,
@@ -128,41 +137,58 @@ function toMatch(recipe: Recipe, classified: ClassifiedRecipe, source: MatchSour
 }
 
 /**
- * 来源判定基于命中食材（owned）：调味料已在 classifyRecipe 分流到 pantry 不算来源，
- * 未勾选的 optional 不在 owned 内不算、勾选的 optional 算。
- * 任一命中食材同时存在于备菜区与冰箱 → 'both'（重叠优先，提前返回）；
- * 否则有仅冰箱命中 → 'fridge'；matchedMain === 0 或其余情况兜底 'prep'。
+ * 来源判定基于命中食材（想吃 ∪ 冰箱），调味料豁免不算：
+ * 两侧都有命中 → 'both'；只有冰箱命中 → 'fridge'；只有想吃命中或无命中兜底 'prep'。
  */
 function resolveSource(
-  classified: ClassifiedRecipe,
+  recipe: Recipe,
   prepSet: Set<string>,
   fridgeSet: Set<string>,
 ): MatchSource {
-  if (classified.matchedMain === 0) return 'prep';
+  let hasPrep = false;
   let hasFridge = false;
-  for (const item of classified.owned) {
+  for (const item of recipe.ingredients) {
     const id = resolveIngredientId(item.ingredientId) ?? item.ingredientId;
-    const inPrep = prepSet.has(id);
-    const inFridge = fridgeSet.has(id);
-    if (inPrep && inFridge) return 'both';
-    if (inFridge) hasFridge = true;
+    if (isPantrySeasoning(id)) continue;
+    if (prepSet.has(id)) hasPrep = true;
+    if (fridgeSet.has(id)) hasFridge = true;
+    if (hasPrep && hasFridge) return 'both';
   }
   return hasFridge ? 'fridge' : 'prep';
 }
 
+/** 命中主料数（想吃 ∪ 冰箱）：只用于「要不要推荐这道菜」，不计入已备 */
+function countHitMains(recipe: Recipe, hitIds: Set<string>): number {
+  let count = 0;
+  recipe.ingredients.forEach((item) => {
+    if (!item.isMain) return;
+    const id = resolveIngredientId(item.ingredientId) ?? item.ingredientId;
+    if (isPantrySeasoning(id)) return;
+    if (hitIds.has(id)) count += 1;
+  });
+  return count;
+}
+
 /**
- * 第一参为备菜区 id；显式传 sources 时内部取「备菜区 ∪ 冰箱」归一池计算覆盖率，
- * 再用两个独立集合判来源（若把并集当第一参传入，prepSet ⊇ fridge 会把冰箱项全误判 both）。
+ * 第一参为今天想吃的 id。
+ * 显式传 sources 时：**只有冰箱里的食材算已有**（决定覆盖率、缺失与能否直接做），
+ * 想吃只决定推荐范围（命中主料数）与来源标签，想吃食材仍需购买。
  */
 export function matchRecipe(recipe: Recipe, selectedIds: string[], sources?: MatchSources): RecipeMatch {
   if (!sources) {
-    return toMatch(recipe, classifyRecipe(recipe, selectedIds));
+    const classified = classifyRecipe(recipe, selectedIds);
+    return toMatch(recipe, classified);
   }
   const prepSet = new Set(normalizeIngredientIds(selectedIds));
   const fridgeSet = new Set(normalizeIngredientIds(sources.fridge));
-  const combined = normalizeIngredientIds([...prepSet, ...fridgeSet]);
-  const classified = classifyRecipe(recipe, combined);
-  return toMatch(recipe, classified, resolveSource(classified, prepSet, fridgeSet));
+  const classified = classifyRecipe(recipe, [...fridgeSet]);
+  const hitIds = new Set([...prepSet, ...fridgeSet]);
+  return toMatch(
+    recipe,
+    classified,
+    resolveSource(recipe, prepSet, fridgeSet),
+    countHitMains(recipe, hitIds),
+  );
 }
 
 export interface RecipeAnalysis {
@@ -170,7 +196,7 @@ export interface RecipeAnalysis {
   groups: IngredientGroups;
 }
 
-/** 详情页一次拿到匹配结果与「你已有 / 还需购买」分组，避免两处各算一遍 */
+/** 传入的 id 视为「已有」：详情页传冰箱列表；结果页推荐由 matchRecipe 内部区分想吃/已有 */
 export function analyzeRecipe(recipe: Recipe, selectedIds: string[]): RecipeAnalysis {
   const classified = classifyRecipe(recipe, selectedIds);
   return {
@@ -245,10 +271,11 @@ export function scoreRecipePreference(
 /**
  * 纯本地同步计算，同输入必定同输出：
  * （显式传 sources 时）来源 → 主料覆盖率 → 缺失数 → 口味适配 → 耗时 → id。
+ * 推荐范围 = 想吃 ∪ 冰箱的命中；但**已备只算冰箱**，想吃食材会进入 missing 与购物清单。
  * 来源分组让「今天想吃什么」相关的菜整体排在仅冰箱现成之前，组内仍按覆盖率与缺失数排序；
  * 口味只在前几级相同时生效，避免「不匹配的清淡菜」压过「可以直接做的菜」；
  * 不传 profile / sources 时与旧版结果逐字节一致。
- * 第一参为今天想吃的 id；匹配池 = 想吃 ∪ 冰箱，早退守卫按并集长度（想吃空 + 冰箱有菜仍能出推荐）。
+ * 第一参为今天想吃的 id；早退守卫按并集长度（想吃空 + 冰箱有菜仍能出推荐）。
  */
 export function recommend(
   selectedIds: string[],
@@ -272,7 +299,7 @@ export function recommend(
         preference: profile ? scoreRecipePreference(recipe, profile, avoided) : 0,
       };
     })
-    .filter((entry) => entry.match.matchedMain > 0)
+    .filter((entry) => entry.match.hitMain > 0)
     .sort((a, b) => {
       // 来源分组最优先：想吃相关（both/prep）整体排在仅冰箱现成之前
       if (sources) {

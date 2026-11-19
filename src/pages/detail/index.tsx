@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Image, Button } from '@tarojs/components';
 import Taro, { useRouter, useDidShow, usePageScroll, useShareAppMessage, useShareTimeline } from '@tarojs/taro';
 import { recipeMap } from '../../data/recipes';
-import { ingredientMap, normalizeIngredientIds } from '../../data/ingredients';
+import { ingredientMap } from '../../data/ingredients';
 import { analyzeRecipe, statusMeta, difficultyLabel } from '../../utils/recommend';
 import type { IngredientGroups } from '../../utils/recommend';
-import { readFridgeList, readSelected, sameIdList, isFavorite, toggleFavorite } from '../../utils/storage';
+import { readFridgeList, sameIdList, isFavorite, toggleFavorite } from '../../utils/storage';
 import { useRemoteApplied } from '../../utils/syncState';
 import { ensureLogin, isLoggedIn } from '../../utils/auth';
 import { allowTap, releaseTap } from '../../utils/tap';
@@ -100,7 +100,6 @@ function Detail() {
   const themeVars = useThemeVars();
   const recipeId = router.params.id ?? '';
   const recipe = recipeMap[recipeId];
-  const [selected, setSelected] = useState<string[]>(readSelected);
   const [fridgeList, setFridgeList] = useState<string[]>(readFridgeList);
   const [favorited, setFavorited] = useState<boolean>(() =>
     recipeId ? isFavorite(recipeId) : false,
@@ -112,8 +111,6 @@ function Detail() {
   const { toast, show } = useLightToast();
 
   const refreshFromStorage = () => {
-    const next = readSelected();
-    setSelected((prev) => (sameIdList(prev, next) ? prev : next));
     const nextFridge = readFridgeList();
     setFridgeList((prev) => (sameIdList(prev, nextFridge) ? prev : nextFridge));
     setFavorited(recipeId ? isFavorite(recipeId) : false);
@@ -144,15 +141,10 @@ function Detail() {
     setHeroShift(0);
   }, [recipeId]);
 
-  // 详情页用「备菜区 ∪ 冰箱」合并池，与结果页「可直接做」口径一致，
-  // 否则结果页显示可直接做、详情页却显示还差 N 样
-  const combined = useMemo(
-    () => normalizeIngredientIds([...selected, ...fridgeList]),
-    [selected, fridgeList],
-  );
+  // 只有冰箱里的食材算「已有」；「今天想吃什么」只影响推荐范围，不算已备
   const analysis = useMemo(
-    () => (recipe ? analyzeRecipe(recipe, combined) : null),
-    [recipe, combined],
+    () => (recipe ? analyzeRecipe(recipe, fridgeList) : null),
+    [recipe, fridgeList],
   );
   const match = analysis?.match ?? null;
   const groups = analysis?.groups ?? null;
@@ -275,7 +267,7 @@ function Detail() {
     }
     if (!ensureLogin()) return;
     if (!allowTap('detail-add-shopping')) return;
-    addMissingToShopping(recipe.id, combined);
+    addMissingToShopping(recipe.id, fridgeList);
     Taro.navigateTo({ url: '/pages/shopping/index' }).catch(() => {
       releaseTap('detail-add-shopping');
       Taro.showToast({ title: '打开清单失败，请重试', icon: 'none' });

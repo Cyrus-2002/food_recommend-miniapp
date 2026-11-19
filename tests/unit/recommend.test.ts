@@ -187,13 +187,24 @@ describe('来源标注（sources）', () => {
   const fixture = createFixture('r-test')
   const rank = { both: 0, prep: 1, fridge: 2 } as const
 
-  it('未传 sources 时 source 恒为 prep，空冰箱 sources 与缺省输出逐字节一致', () => {
+  it('未传 sources 时 source 恒为 prep，沿用「选中即已有」旧口径', () => {
     expect(matchRecipe(fixture, ['p_egg']).source).toBe('prep')
-    const selected = ['p_egg', 'v_tomato', 'v_potato']
-    expect(recommend(selected, undefined, { fridge: [] })).toEqual(recommend(selected))
+    expect(matchRecipe(fixture, ['p_egg']).coverage).toBe(100)
   })
 
-  it('仅冰箱命中主料 → fridge，覆盖率用并集计算', () => {
+  it('只有冰箱里的食材算已有：想吃命中主料仍计入缺失', () => {
+    const result = matchRecipe(fixture, ['p_egg'], { fridge: [] })
+    // 想吃让这道菜进入推荐范围，但不算已备
+    expect(result.hitMain).toBe(1)
+    expect(result.matchedMain).toBe(0)
+    expect(result.coverage).toBe(0)
+    expect(result.missing.map((item) => item.ingredientId)).toContain('p_egg')
+    expect(result.status).not.toBe('ready')
+    // 空冰箱时想吃仍能出推荐
+    expect(recommend(['p_egg'], undefined, { fridge: [] }).length).toBeGreaterThan(0)
+  })
+
+  it('仅冰箱命中主料 → fridge，覆盖率按冰箱已有计算', () => {
     const result = matchRecipe(fixture, [], { fridge: ['p_egg'] })
     expect(result.source).toBe('fridge')
     expect(result.coverage).toBe(100)
@@ -212,15 +223,19 @@ describe('来源标注（sources）', () => {
     expect(matchRecipe(fixture, ['p_egg'], { fridge: ['c_salt'] }).source).toBe('prep')
   })
 
-  it('勾选的可选食材计入来源，未勾选的不计入', () => {
-    // v_tomato 为可选辅料：经冰箱选中后计入来源 → fridge
-    expect(matchRecipe(fixture, ['p_egg'], { fridge: ['v_tomato'] }).source).toBe('fridge')
+  it('想吃与冰箱各有命中 → both；仅想吃 → prep', () => {
+    // 想吃鸡蛋 + 冰箱西红柿（可选辅料）→ 两侧都有命中
+    expect(matchRecipe(fixture, ['p_egg'], { fridge: ['v_tomato'] }).source).toBe('both')
     // 未勾选时 v_tomato 留在 optional 分组，不影响来源
     expect(matchRecipe(fixture, ['p_egg'], { fridge: [] }).source).toBe('prep')
   })
 
-  it('matchedMain 为 0 时兜底 prep', () => {
-    expect(matchRecipe(fixture, [], { fridge: ['c_curry'] }).source).toBe('prep')
+  it('无任何命中兜底 prep；仅冰箱辅料命中记为 fridge', () => {
+    expect(matchRecipe(fixture, [], { fridge: [] }).source).toBe('prep')
+    const auxOnly = matchRecipe(fixture, [], { fridge: ['c_curry'] })
+    expect(auxOnly.matchedMain).toBe(0)
+    expect(auxOnly.hitMain).toBe(0)
+    expect(auxOnly.source).toBe('fridge')
   })
 
   it('sources 跨表别名归一去重后才判 both', () => {

@@ -151,3 +151,26 @@ export function ensureLogin(): AuthUser | null {
   Taro.navigateTo({ url: '/pages/login/index' }).catch(() => undefined);
   return null;
 }
+
+/**
+ * 未登录点击「开始摇滚」时的提醒：说明登录后可用冰箱让推荐更准，
+ * 但允许继续查看推荐，不阻断主流程。返回 true 表示继续进入推荐。
+ */
+export function remindLoginForRecommendation(): Promise<boolean> {
+  // H5 / 无云环境没有登录能力，直接放行
+  if (!hasCloudApi() || readAuth()) return Promise.resolve(true);
+  return Taro.showModal({
+    title: '登录后推荐更准',
+    content: '登录后可以记录冰箱里已有的食材，推荐会标出哪些能直接做；现在也可以先看推荐。',
+    confirmText: '先看推荐',
+    cancelText: '去登录',
+  })
+    .then((result) => {
+      if (!result.confirm) {
+        Taro.navigateTo({ url: '/pages/login/index' }).catch(() => undefined);
+        return false;
+      }
+      return true;
+    })
+    .catch(() => true);
+}
