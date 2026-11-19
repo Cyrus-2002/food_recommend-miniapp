@@ -166,7 +166,7 @@
   margin-top: 6rpx;
 }
 
-// 来源角标：重叠用主题强调色、冰箱现成用绿色、纯想吃用中性灰，随亮暗主题切换
+// 来源角标：重叠用主题强调色、冰箱现成用绿色、纯想吃用暖黄，随亮暗主题切换
 .dish-card__source {
   flex-shrink: 0;
   padding: 2rpx 12rpx;
@@ -186,8 +186,8 @@
 }
 
 .dish-card__source--prep {
-  background: var(--c-surface-2);
-  color: var(--c-text-2);
+  background: var(--c-amber-soft);
+  color: var(--c-amber-text);
 }
 
 .dish-card__meta-item {
