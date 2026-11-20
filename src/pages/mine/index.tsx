@@ -94,8 +94,9 @@ function Mine() {
   };
 
   // 功能入口统一守卫：未登录引导登录，连点只入栈一次
-  const goFeature = (key: string, url: string) => {
-    if (!ensureLogin()) return;
+  // requireLogin=false 用于外观主题等本机偏好，未登录也可调整
+  const goFeature = (key: string, url: string, requireLogin = true) => {
+    if (requireLogin && !ensureLogin()) return;
     if (!allowTap(key)) return;
     Taro.navigateTo({ url }).catch(() => {
       releaseTap(key);
@@ -205,7 +206,7 @@ function Mine() {
         <View
           className='mine-links__item'
           hoverClass='press-text'
-          onClick={() => goFeature('mine-go-appearance', '/pages/appearance/index')}
+          onClick={() => goFeature('mine-go-appearance', '/pages/appearance/index', false)}
         >
           <Text>外观主题</Text>
           <Text className='mine-links__arrow'>›</Text>
