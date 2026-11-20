@@ -163,13 +163,14 @@
   animation: heart-pop 300ms $ease-spring;
 }
 
+// 未收藏→收藏：心形 0→1.2→1 两段弹跳（仅 --active 挂载播放，取消即时切换无动画）
 @keyframes heart-pop {
   0% {
-    transform: scale(1);
+    transform: scale(0);
   }
 
-  50% {
-    transform: scale(1.25);
+  60% {
+    transform: scale(1.2);
   }
 
   100% {
