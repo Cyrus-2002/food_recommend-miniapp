@@ -4,6 +4,7 @@ import Taro, { useDidShow, useReachBottom, useRouter } from '@tarojs/taro';
 import type { Cuisine } from '../../data/types';
 import { cuisineOptions, recipes } from '../../data/recipes';
 import DishCard from '../../components/DishCard';
+import CollapsingHeader from '../../components/CollapsingHeader';
 import EmptyState from '../../components/EmptyState';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
 import {
@@ -81,6 +82,7 @@ function Result() {
   const [searchOpen, setSearchOpen] = useState(router.params.focus === 'dish');
   const [panel, setPanel] = useState<PanelKey | null>(null);
   const [panelTop, setPanelTop] = useState(0);
+  const [headerCollapsed, setHeaderCollapsed] = useState(false);
   const filterKeyRef = useRef('');
   const filterMountedRef = useRef(false);
 
@@ -333,7 +335,12 @@ function Result() {
   const activeIndex = statusTabs.findIndex((tab) => tab.key === status);
 
   return (
-    <View style={themeVars} className='page-shell result-page'>
+    <View style={themeVars} className={`page-shell result-page ${headerCollapsed ? 'result-page--collapsed' : ''}`}>
+      <CollapsingHeader
+        title={isDiscover ? '发现好吃的' : '能做这些菜'}
+        summary={`${baseMatches.length} 道匹配`}
+        onCollapse={setHeaderCollapsed}
+      />
       <View className='result-hero'>
         <View className='result-hero__nav'>
           <View className='result-hero__back' hoverClass='press-text' onClick={goBack}>

@@ -111,6 +111,11 @@
   }
 }
 
+// 大标题收缩后吸顶迷你条占据顶部，筛选吸顶条下移避免重叠
+.result-page--collapsed .filter-sticky {
+  top: calc(env(safe-area-inset-top) + 88rpx);
+}
+
 // 菜名搜索：默认收起，点击标题栏放大镜展开
 .result-search {
   display: flex;

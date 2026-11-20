@@ -11,6 +11,7 @@ import { useRemoteApplied } from '../../utils/syncState';
 import { allowTap, releaseTap } from '../../utils/tap';
 import { hapticMedium } from '../../utils/haptics';
 import DishCard from '../../components/DishCard';
+import CollapsingHeader from '../../components/CollapsingHeader';
 import EmptyState from '../../components/EmptyState';
 import LightToast, { useLightToast } from '../../components/LightToast';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
@@ -143,6 +144,11 @@ function Mine() {
 
   return (
     <View style={themeVars} className='page-shell mine-page'>
+      <CollapsingHeader
+        title={auth ? auth.nickname : '我的'}
+        summary={`收藏 ${auth ? matches.length : 0} · 冰箱 ${auth ? fridgeList.length : 0}`}
+        avatar={auth?.avatarUrl || logo}
+      />
       <View className={`profile-card ${auth ? '' : 'profile-card--guest'}`}>
         <View className='profile-card__avatar'>
           {auth?.avatarUrl ? (
