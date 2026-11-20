@@ -252,6 +252,7 @@ function Mine() {
                   >
                     <DishCard
                       match={match}
+                      showMatchInfo={false}
                       onTap={() => {
                         // 滑动已展开时，点卡片先收起，避免直接跳走
                         if (open !== 0) {

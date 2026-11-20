@@ -9,6 +9,8 @@ interface DishCardProps {
   onTap: () => void;
   /** 仅用于首屏 stagger 入场（前 6 张，40ms 间隔） */
   index?: number;
+  /** 收藏列表等场景不展示状态标签、覆盖率与缺失食材 */
+  showMatchInfo?: boolean;
 }
 
 type ImageState = 'loading' | 'loaded' | 'error';
@@ -16,7 +18,7 @@ type ImageState = 'loading' | 'loaded' | 'error';
 const STAGGER_LIMIT = 6;
 const STAGGER_STEP = 40;
 
-export default function DishCard({ match, onTap, index }: DishCardProps) {
+export default function DishCard({ match, onTap, index, showMatchInfo = true }: DishCardProps) {
   const { recipe, coverage, missing, status } = match;
   const meta = statusMeta[status];
   const missingText = missing.length > 0 ? `还差：${formatMissing(missing)}` : '所需食材已齐全';
@@ -62,7 +64,9 @@ export default function DishCard({ match, onTap, index }: DishCardProps) {
         <View className='dish-card__head'>
           <Text className='dish-card__name'>{recipe.name}</Text>
           {match.avoided ? <Text className='dish-card__avoid'>含忌口</Text> : null}
-          <Text className={`dish-card__badge badge--${meta.tone}`}>{meta.label}</Text>
+          {showMatchInfo ? (
+            <Text className={`dish-card__badge badge--${meta.tone}`}>{meta.label}</Text>
+          ) : null}
         </View>
         <View className='dish-card__meta'>
           {sourceLabel ? (
@@ -77,13 +81,17 @@ export default function DishCard({ match, onTap, index }: DishCardProps) {
           <Text className='dish-card__dot'>·</Text>
           <Text className='dish-card__meta-item'>{recipe.totalMinutes} 分钟</Text>
         </View>
-        <View className='dish-card__coverage'>
-          <View className='dish-card__track'>
-            <View className='dish-card__fill' style={{ width: `${coverage}%` }} />
-          </View>
-          <Text className='dish-card__percent'>{coverage}%</Text>
-        </View>
-        <Text className='dish-card__missing'>{missingText}</Text>
+        {showMatchInfo ? (
+          <>
+            <View className='dish-card__coverage'>
+              <View className='dish-card__track'>
+                <View className='dish-card__fill' style={{ width: `${coverage}%` }} />
+              </View>
+              <Text className='dish-card__percent'>{coverage}%</Text>
+            </View>
+            <Text className='dish-card__missing'>{missingText}</Text>
+          </>
+        ) : null}
       </View>
       <View className='dish-card__arrow' />
     </View>
