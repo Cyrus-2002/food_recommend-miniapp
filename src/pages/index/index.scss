@@ -305,6 +305,7 @@
 
 .ing-item--active {
   background: var(--c-accent-soft);
+  animation: ing-item-flash $duration-base $ease-smooth;
 }
 
 .ing-item__main {
@@ -346,6 +347,28 @@
   -webkit-mask: $icon-check-accent center / contain no-repeat;
   mask: $icon-check-accent center / contain no-repeat;
   flex-shrink: 0;
+  animation: ing-check-pop 200ms $ease-spring backwards;
+}
+
+// 勾选反馈：对勾 spring 弹出 + chip 底色快速淡入；节点仅选中时挂载，取消即时移除无动画
+@keyframes ing-check-pop {
+  from {
+    transform: scale(0);
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes ing-item-flash {
+  from {
+    background-color: var(--c-surface);
+  }
+
+  to {
+    background-color: var(--c-accent-soft);
+  }
 }
 
 .suggest-grid {
