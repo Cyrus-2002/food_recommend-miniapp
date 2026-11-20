@@ -105,6 +105,8 @@
   background: var(--c-surface-2);
   font-size: $font-footnote;
   color: var(--c-text-2);
+
+  @include tnum;
 }
 
 .cook-timer {

@@ -163,6 +163,8 @@
   margin-top: 4rpx;
   font-size: $font-caption;
   color: var(--c-text-2);
+
+  @include tnum;
 }
 
 .post-detail__recipe-arrow {

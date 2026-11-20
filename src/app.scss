@@ -48,6 +48,8 @@ page,
 .section-head__extra {
   font-size: $font-footnote;
   color: var(--c-text-2);
+
+  @include tnum;
 }
 
 // 常用食材「换一批」：视觉高度与标题一致，命中区扩展到 88rpx

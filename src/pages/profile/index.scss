@@ -123,6 +123,8 @@
   margin-bottom: $space-2;
   font-size: $font-caption;
   color: var(--c-text-2);
+
+  @include tnum;
 }
 
 .avoid-selected__chip {

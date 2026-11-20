@@ -215,6 +215,8 @@
   margin-top: $space-2;
   font-size: $font-caption;
   color: var(--c-text-2);
+
+  @include tnum;
 }
 
 .detail-head__sep {
@@ -316,6 +318,8 @@
 .detail-section__extra {
   font-size: $font-caption;
   color: var(--c-text-2);
+
+  @include tnum;
 }
 
 .detail-card {
