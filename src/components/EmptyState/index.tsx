@@ -11,7 +11,7 @@ interface EmptyStateProps {
   icon?: EmptyIcon;
 }
 
-/** 空态：大留白 + SF 线性图标 + 两行文案（极简，无彩色插画） */
+/** 空态：大留白 + SF 风格场景插画（mask+主题变量，暗色自适应）+ 两行文案 */
 export default function EmptyState({
   title,
   description,
@@ -21,7 +21,10 @@ export default function EmptyState({
 }: EmptyStateProps) {
   return (
     <View className='empty-state'>
-      <View className={`empty-state__art empty-icon--${icon}`} />
+      <View className={`empty-state__art empty-icon--${icon}`}>
+        <View className='empty-state__art-main' />
+        <View className='empty-state__art-accent' />
+      </View>
       <Text className='empty-state__title'>{title}</Text>
       {description ? <Text className='empty-state__desc'>{description}</Text> : null}
       {actionText && onAction ? (

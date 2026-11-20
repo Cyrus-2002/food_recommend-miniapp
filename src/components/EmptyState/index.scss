@@ -9,25 +9,66 @@
   padding: $space-6 $page-margin;
 }
 
+// 场景插画：双层 mask（线稿灰 + 强调色），颜色走主题变量，暗色自适应；入场 240ms fade+scale
 .empty-state__art {
-  width: 96rpx;
-  height: 96rpx;
-  background-size: contain;
-  background-repeat: no-repeat;
-  background-position: center;
+  position: relative;
+  width: 160rpx;
+  height: 160rpx;
   margin-bottom: $space-4;
+  animation: empty-art-in $duration-base $ease-smooth backwards;
 }
 
-.empty-icon--search {
-  background-image: $icon-search-gray;
+@keyframes empty-art-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
+.empty-state__art-main,
+.empty-state__art-accent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.empty-state__art-main {
+  background-color: var(--c-text-3);
+  // stylelint-disable-next-line property-no-vendor-prefix -- 低版本 webview 兼容必需
+  -webkit-mask: var(--ill-main) center / contain no-repeat;
+  mask: var(--ill-main) center / contain no-repeat;
+}
+
+.empty-state__art-accent {
+  background-color: var(--c-accent);
+  // stylelint-disable-next-line property-no-vendor-prefix -- 低版本 webview 兼容必需
+  -webkit-mask: var(--ill-accent) center / contain no-repeat;
+  mask: var(--ill-accent) center / contain no-repeat;
+}
+
+// 冰箱空：圆角冰箱 + 内部两颗食材线稿（食材用强调色）
 .empty-icon--list {
-  background-image: $icon-list-gray;
+  --ill-main: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2096%2096'%20fill='none'%20stroke='%23000'%20stroke-width='3'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='24'%20y='12'%20width='48'%20height='72'%20rx='8'/%3E%3Cpath%20d='M24%2040h48'/%3E%3Cpath%20d='M32%2024v8'/%3E%3Cpath%20d='M32%2052v10'/%3E%3C/svg%3E");
+  --ill-accent: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2096%2096'%20fill='none'%20stroke='%23000'%20stroke-width='3'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='56'%20cy='56'%20r='6'/%3E%3Cpath%20d='M48%2068c4-6%2012-6%2016%200'/%3E%3C/svg%3E");
 }
 
+// 收藏空：书签 + 心形线稿（心形用强调色）
 .empty-icon--bookmark {
-  background-image: $icon-bookmark-gray;
+  --ill-main: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2096%2096'%20fill='none'%20stroke='%23000'%20stroke-width='3'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M32%2012h32v72l-16-12-16%2012z'/%3E%3C/svg%3E");
+  --ill-accent: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2096%2096'%20fill='none'%20stroke='%23000'%20stroke-width='3'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M48%2040c-3-6-12-6-12%202%200%206%2012%2012%2012%2012s12-6%2012-12c0-8-9-8-12-2z'/%3E%3C/svg%3E");
+}
+
+// 搜索空：放大镜 + 虚线路径（虚线用强调色）
+.empty-icon--search {
+  --ill-main: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2096%2096'%20fill='none'%20stroke='%23000'%20stroke-width='3'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='40'%20cy='40'%20r='16'/%3E%3Cpath%20d='M52%2052l16%2016'/%3E%3C/svg%3E");
+  --ill-accent: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2096%2096'%20fill='none'%20stroke='%23000'%20stroke-width='3'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M20%2076c8-8%2016%208%2024%200s16%208%2024%200'%20stroke-dasharray='4%206'/%3E%3C/svg%3E");
 }
 
 .empty-state__title {
