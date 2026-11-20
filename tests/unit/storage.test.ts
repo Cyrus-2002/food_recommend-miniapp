@@ -7,6 +7,7 @@ import {
   saveSelected,
   toggleFavorite,
 } from '../../src/utils/storage'
+import { clearAuth, readAuth, saveAuth } from '../../src/utils/auth'
 
 const { store } = vi.hoisted(() => ({
   store: new Map<string, unknown>(),
@@ -17,6 +18,9 @@ vi.mock('@tarojs/taro', () => ({
     getStorageSync: (key: string) => store.get(key),
     setStorageSync: (key: string, value: unknown) => {
       store.set(key, value)
+    },
+    removeStorageSync: (key: string) => {
+      store.delete(key)
     },
   },
 }))
@@ -63,5 +67,17 @@ describe('storage', () => {
     // 空选时重复调用不应出错
     clearSelectedIngredients()
     expect(readSelected()).toEqual([])
+  })
+
+  it('退出登录流程：先清登录态再清选择，选菜记录不残留', () => {
+    saveAuth({ openid: 'openid-test', nickname: '小厨', avatarUrl: '', loginAt: 1 })
+    saveSelected(['p_egg', 'v_tomato'])
+    // 与登录页 onLogout 相同的调用顺序
+    clearAuth()
+    clearSelectedIngredients()
+    expect(readAuth()).toBeNull()
+    expect(readSelected()).toEqual([])
+    expect(store.get('zhecai_fridge')).toEqual([])
+    expect(store.get('zhecai_selected_ingredients')).toEqual([])
   })
 })
