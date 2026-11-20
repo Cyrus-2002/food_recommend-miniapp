@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View, Text, Image } from '@tarojs/components';
 import { RecipeMatch, statusMeta, difficultyLabel, formatMissing } from '../../utils/recommend';
+import { ingredientMap } from '../../data/ingredients';
 import { dishImageFor } from '../../utils/images';
 import './index.scss';
 
@@ -33,6 +34,19 @@ export default function DishCard({ match, onTap, index, showMatchInfo = true }: 
           : '今天想吃';
   const [imageState, setImageState] = useState<ImageState>('loading');
   const staggered = index !== undefined && index < STAGGER_LIMIT;
+
+  // 精简场景的补充信息：主料摘要与口味标签，避免右侧内容过空
+  const mainNames = recipe.ingredients
+    .filter((item) => item.isMain)
+    .map((item) => ingredientMap[item.ingredientId]?.name ?? item.ingredientId);
+  const materialSummary =
+    mainNames.length > 3
+      ? `主料 ${mainNames.slice(0, 3).join(' · ')} 等 ${mainNames.length} 样`
+      : `主料 ${mainNames.join(' · ')}`;
+  const tagLine = recipe.tags
+    .filter((tag) => tag !== recipe.cuisine)
+    .slice(0, 3)
+    .join(' · ');
 
   return (
     <View
@@ -81,6 +95,14 @@ export default function DishCard({ match, onTap, index, showMatchInfo = true }: 
           <Text className='dish-card__dot'>·</Text>
           <Text className='dish-card__meta-item'>{recipe.totalMinutes} 分钟</Text>
         </View>
+        {showMatchInfo ? null : (
+          <>
+            {mainNames.length > 0 ? (
+              <Text className='dish-card__materials'>{materialSummary}</Text>
+            ) : null}
+            {tagLine ? <Text className='dish-card__tags'>{tagLine}</Text> : null}
+          </>
+        )}
         {showMatchInfo ? (
           <>
             <View className='dish-card__coverage'>

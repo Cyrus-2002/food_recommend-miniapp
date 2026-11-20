@@ -265,16 +265,25 @@
   text-overflow: ellipsis;
 }
 
-// 收藏等精简场景：去掉匹配信息后内容变少，
-// 名称与标签作为一组垂直居中，避免上下分散显得空洞
+// 收藏等精简场景：去掉匹配信息后，名称、标签、主料与口味作为一组垂直居中
 .dish-card--plain .dish-card__body {
   justify-content: center;
 }
 
-.dish-card--plain .dish-card__head {
-  margin-top: $space-2;
+.dish-card--plain .dish-card__materials {
+  margin-top: 10rpx;
+  font-size: $font-footnote;
+  color: var(--c-text-2);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-.dish-card--plain .dish-card__meta {
-  margin-top: $space-2;
+.dish-card--plain .dish-card__tags {
+  margin-top: 6rpx;
+  font-size: $font-caption;
+  color: var(--c-text-3);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
