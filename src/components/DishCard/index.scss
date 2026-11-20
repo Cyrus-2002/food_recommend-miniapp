@@ -265,52 +265,48 @@
   text-overflow: ellipsis;
 }
 
-// 收藏等精简场景：去掉匹配信息后，名称、标签、主料与口味作为一组垂直居中
+// 收藏等精简场景：菜名、副标题、口味胶囊作为一组垂直居中，层次自上而下逐渐丰富
 .dish-card--plain .dish-card__body {
   justify-content: center;
 }
 
-// 主料行：前缀用主题色点亮，名称保持灰阶，撑出小层次
-.dish-card--plain .dish-card__materials {
-  display: flex;
-  align-items: center;
-  gap: 10rpx;
-  margin-top: 12rpx;
-  min-width: 0;
+// 菜名提级到 40rpx：卡片以图片为视觉锚点，标题相应加大才有分量
+.dish-card--plain .dish-card__name {
+  font-size: $font-title-2;
+  line-height: $lh-title;
+  letter-spacing: 2rpx;
 }
 
-.dish-card--plain .dish-card__materials-label {
-  flex-shrink: 0;
-  font-size: $font-caption;
-  font-weight: 600;
-  color: var(--c-accent-text);
+// 副标题降半档并放宽间距：拉开与标题的对比，制造留白节奏
+.dish-card--plain .dish-card__meta {
+  margin-top: 10rpx;
 }
 
-.dish-card--plain .dish-card__materials-names {
-  flex: 1;
-  min-width: 0;
-  font-size: $font-footnote;
-  color: var(--c-text-2);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.dish-card--plain .dish-card__meta-item {
+  font-size: $font-subhead;
 }
 
-// 口味胶囊：软底彩色（主题 / 绿 / 暖黄轮换），给精简卡片注入色彩层次
+.dish-card--plain .dish-card__dot {
+  margin: 0 10rpx;
+  font-size: $font-subhead;
+}
+
+// 口味胶囊：软底彩色（主题 / 绿 / 暖黄轮换），间距略宽于副标题行，收在视觉中心
 .dish-card--plain .dish-card__tag-list {
   display: flex;
-  gap: 8rpx;
-  margin-top: 12rpx;
+  gap: 10rpx;
+  margin-top: 18rpx;
   overflow: hidden;
   white-space: nowrap;
 }
 
 .dish-card--plain .dish-card__tag {
   flex-shrink: 0;
-  padding: 4rpx 16rpx;
+  padding: 6rpx 20rpx;
   border-radius: $radius-pill;
   font-size: $font-caption;
   font-weight: 600;
+  line-height: 1.4;
 }
 
 .dish-card--plain .dish-card__tag--0 {

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { View, Text, Image } from '@tarojs/components';
 import { RecipeMatch, statusMeta, difficultyLabel, formatMissing } from '../../utils/recommend';
-import { ingredientMap } from '../../data/ingredients';
 import { dishImageFor } from '../../utils/images';
 import './index.scss';
 
@@ -37,14 +36,7 @@ export default function DishCard({ match, onTap, index, showMatchInfo = true }: 
   const [imageState, setImageState] = useState<ImageState>('loading');
   const staggered = index !== undefined && index < STAGGER_LIMIT;
 
-  // 精简场景的补充信息：主料摘要与口味胶囊，避免右侧内容过空
-  const mainNames = recipe.ingredients
-    .filter((item) => item.isMain)
-    .map((item) => ingredientMap[item.ingredientId]?.name ?? item.ingredientId);
-  const mainText =
-    mainNames.length > 3
-      ? `${mainNames.slice(0, 3).join(' · ')} 等 ${mainNames.length} 样`
-      : mainNames.join(' · ');
+  // 精简场景（收藏）的口味胶囊，避免右侧内容过空
   const plainTags = recipe.tags.filter((tag) => tag !== recipe.cuisine).slice(0, 3);
 
   return (
@@ -94,28 +86,18 @@ export default function DishCard({ match, onTap, index, showMatchInfo = true }: 
           <Text className='dish-card__dot'>·</Text>
           <Text className='dish-card__meta-item'>{recipe.totalMinutes} 分钟</Text>
         </View>
-        {showMatchInfo ? null : (
-          <>
-            {mainNames.length > 0 ? (
-              <View className='dish-card__materials'>
-                <Text className='dish-card__materials-label'>主料</Text>
-                <Text className='dish-card__materials-names'>{mainText}</Text>
-              </View>
-            ) : null}
-            {plainTags.length > 0 ? (
-              <View className='dish-card__tag-list'>
-                {plainTags.map((tag, tagIndex) => (
-                  <Text
-                    key={tag}
-                    className={`dish-card__tag dish-card__tag--${tagIndex % TAG_COLOR_COUNT}`}
-                  >
-                    {tag}
-                  </Text>
-                ))}
-              </View>
-            ) : null}
-          </>
-        )}
+        {showMatchInfo ? null : plainTags.length > 0 ? (
+          <View className='dish-card__tag-list'>
+            {plainTags.map((tag, tagIndex) => (
+              <Text
+                key={tag}
+                className={`dish-card__tag dish-card__tag--${tagIndex % TAG_COLOR_COUNT}`}
+              >
+                {tag}
+              </Text>
+            ))}
+          </View>
+        ) : null}
         {showMatchInfo ? (
           <>
             <View className='dish-card__coverage'>
