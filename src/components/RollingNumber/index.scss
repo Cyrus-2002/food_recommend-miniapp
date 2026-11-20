@@ -15,14 +15,21 @@
   overflow: hidden;
 }
 
-// 0-9 十字段叠放，总高 10em；translateY 每 10% 恰好移动一位
+// 0-9 十字纵向叠放：显式 flex column + 固定 10em 高，
+// translateY 每 10% 恰好移动一位，不依赖内容高度计算
 .rolling-number__strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 10em;
   transition: transform $duration-fast $ease-smooth;
 }
 
 .rolling-number__digit {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
   height: 1em;
-  line-height: 1;
-  text-align: center;
+  min-width: 1em;
 }
