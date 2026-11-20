@@ -42,12 +42,12 @@ const difficultyOptions = [
   { key: 3, label: '较难' },
 ] as const;
 
-// 四段等宽胶囊：标签控制在 2-3 字，带计数时也不会被挤压截断
+// 四段等宽胶囊：标签控制在 4-6 字，配合 compact 档避免挤压截断
 const statusTabs: { key: 'all' | MatchStatus; label: string }[] = [
   { key: 'all', label: '全部' },
-  { key: 'ready', label: '直接做' },
+  { key: 'ready', label: '可直接做' },
   { key: 'near', label: '差 1-2 样' },
-  { key: 'far', label: '差 3 样+' },
+  { key: 'far', label: '差3样及以上' },
 ];
 
 type PanelKey = 'source' | 'time' | 'difficulty' | 'cuisine' | 'tag';
@@ -411,6 +411,7 @@ function Result() {
         {!isDiscover ? (
           <View className='result-segmented'>
             <SegmentedTabs
+              compact
               tabs={statusTabs.map((tab) => ({ key: tab.key, label: tab.label, count: counts[tab.key] }))}
               active={status}
               onChange={(key) => setStatus(key as 'all' | MatchStatus)}

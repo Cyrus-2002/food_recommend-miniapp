@@ -85,3 +85,9 @@
 .seg-tabs--underline .seg-tabs__item--active {
   color: var(--c-accent-text);
 }
+
+// 紧凑档：等分多段且标签较长时（如结果页状态分段）字号降一档，避免截断
+.seg-tabs--compact .seg-tabs__item {
+  gap: 4rpx;
+  font-size: $font-footnote;
+}
