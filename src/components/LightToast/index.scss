@@ -8,12 +8,15 @@
   opacity: 0;
   pointer-events: none;
   z-index: $z-fixed-bar;
-  transition: transform $duration-base $ease-smooth, opacity $duration-base $ease-smooth;
+
+  // 消失 150ms；出现动画在 --show 内用 240ms spring
+  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
 }
 
 .light-toast--show {
   transform: translate(-50%, 0);
   opacity: 1;
+  transition: transform $duration-base $ease-spring, opacity $duration-base $ease-smooth;
 }
 
 .light-toast__pill {
