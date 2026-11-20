@@ -270,8 +270,25 @@
   justify-content: center;
 }
 
+// 主料行：前缀用主题色点亮，名称保持灰阶，撑出小层次
 .dish-card--plain .dish-card__materials {
-  margin-top: 10rpx;
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin-top: 12rpx;
+  min-width: 0;
+}
+
+.dish-card--plain .dish-card__materials-label {
+  flex-shrink: 0;
+  font-size: $font-caption;
+  font-weight: 600;
+  color: var(--c-accent-text);
+}
+
+.dish-card--plain .dish-card__materials-names {
+  flex: 1;
+  min-width: 0;
   font-size: $font-footnote;
   color: var(--c-text-2);
   overflow: hidden;
@@ -279,11 +296,34 @@
   text-overflow: ellipsis;
 }
 
-.dish-card--plain .dish-card__tags {
-  margin-top: 6rpx;
-  font-size: $font-caption;
-  color: var(--c-text-3);
+// 口味胶囊：软底彩色（主题 / 绿 / 暖黄轮换），给精简卡片注入色彩层次
+.dish-card--plain .dish-card__tag-list {
+  display: flex;
+  gap: 8rpx;
+  margin-top: 12rpx;
   overflow: hidden;
   white-space: nowrap;
-  text-overflow: ellipsis;
+}
+
+.dish-card--plain .dish-card__tag {
+  flex-shrink: 0;
+  padding: 4rpx 16rpx;
+  border-radius: $radius-pill;
+  font-size: $font-caption;
+  font-weight: 600;
+}
+
+.dish-card--plain .dish-card__tag--0 {
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
+}
+
+.dish-card--plain .dish-card__tag--1 {
+  background: var(--c-green-soft);
+  color: var(--c-green-text);
+}
+
+.dish-card--plain .dish-card__tag--2 {
+  background: var(--c-amber-soft);
+  color: var(--c-amber-text);
 }

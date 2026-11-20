@@ -18,6 +18,8 @@ type ImageState = 'loading' | 'loaded' | 'error';
 
 const STAGGER_LIMIT = 6;
 const STAGGER_STEP = 40;
+// 口味胶囊配色数：主题 / 绿 / 暖黄轮换
+const TAG_COLOR_COUNT = 3;
 
 export default function DishCard({ match, onTap, index, showMatchInfo = true }: DishCardProps) {
   const { recipe, coverage, missing, status } = match;
@@ -35,18 +37,15 @@ export default function DishCard({ match, onTap, index, showMatchInfo = true }: 
   const [imageState, setImageState] = useState<ImageState>('loading');
   const staggered = index !== undefined && index < STAGGER_LIMIT;
 
-  // 精简场景的补充信息：主料摘要与口味标签，避免右侧内容过空
+  // 精简场景的补充信息：主料摘要与口味胶囊，避免右侧内容过空
   const mainNames = recipe.ingredients
     .filter((item) => item.isMain)
     .map((item) => ingredientMap[item.ingredientId]?.name ?? item.ingredientId);
-  const materialSummary =
+  const mainText =
     mainNames.length > 3
-      ? `主料 ${mainNames.slice(0, 3).join(' · ')} 等 ${mainNames.length} 样`
-      : `主料 ${mainNames.join(' · ')}`;
-  const tagLine = recipe.tags
-    .filter((tag) => tag !== recipe.cuisine)
-    .slice(0, 3)
-    .join(' · ');
+      ? `${mainNames.slice(0, 3).join(' · ')} 等 ${mainNames.length} 样`
+      : mainNames.join(' · ');
+  const plainTags = recipe.tags.filter((tag) => tag !== recipe.cuisine).slice(0, 3);
 
   return (
     <View
@@ -98,9 +97,23 @@ export default function DishCard({ match, onTap, index, showMatchInfo = true }: 
         {showMatchInfo ? null : (
           <>
             {mainNames.length > 0 ? (
-              <Text className='dish-card__materials'>{materialSummary}</Text>
+              <View className='dish-card__materials'>
+                <Text className='dish-card__materials-label'>主料</Text>
+                <Text className='dish-card__materials-names'>{mainText}</Text>
+              </View>
             ) : null}
-            {tagLine ? <Text className='dish-card__tags'>{tagLine}</Text> : null}
+            {plainTags.length > 0 ? (
+              <View className='dish-card__tag-list'>
+                {plainTags.map((tag, tagIndex) => (
+                  <Text
+                    key={tag}
+                    className={`dish-card__tag dish-card__tag--${tagIndex % TAG_COLOR_COUNT}`}
+                  >
+                    {tag}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
           </>
         )}
         {showMatchInfo ? (
