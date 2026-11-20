@@ -345,7 +345,7 @@ function Result() {
         <View className='result-hero__nav'>
           <View className='result-hero__back' hoverClass='press-text' onClick={goBack}>
             <View className='back-arrow' />
-            <Text className='result-hero__back-text'>返回选食材</Text>
+            <Text className='result-hero__back-text'>选食材</Text>
           </View>
           <View className='result-hero__actions'>
             <View
