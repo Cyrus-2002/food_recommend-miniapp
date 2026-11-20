@@ -156,11 +156,11 @@ function Mine() {
           <Text className='profile-card__login'>{syncLabel}</Text>
           <View className='profile-card__stats'>
             <View className='profile-stat'>
-              <Text className='profile-stat__num'>{matches.length}</Text>
+              <Text className='profile-stat__num'>{auth ? matches.length : 0}</Text>
               <Text className='profile-stat__label'>收藏</Text>
             </View>
             <View className='profile-stat'>
-              <Text className='profile-stat__num'>{fridgeList.length}</Text>
+              <Text className='profile-stat__num'>{auth ? fridgeList.length : 0}</Text>
               <Text className='profile-stat__label'>我的冰箱</Text>
             </View>
           </View>
