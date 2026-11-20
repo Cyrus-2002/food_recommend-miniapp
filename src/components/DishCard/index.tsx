@@ -69,7 +69,7 @@ export default function DishCard({ match, onTap, index, showMatchInfo = true }: 
           ) : null}
         </View>
         <View className='dish-card__meta'>
-          {sourceLabel ? (
+          {showMatchInfo && sourceLabel ? (
             <>
               <Text className={`dish-card__source dish-card__source--${match.source}`}>{sourceLabel}</Text>
               <Text className='dish-card__dot'>·</Text>
