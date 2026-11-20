@@ -427,7 +427,10 @@
   font-size: $font-subhead;
   color: var(--c-text-2);
   flex-shrink: 0;
-  margin-left: $space-2;
+
+  // 顶到最右侧：与行尾 + 按钮相邻，各组数量右缘对齐
+  margin-left: auto;
+  padding-left: $space-2;
 
   @include tnum;
 }

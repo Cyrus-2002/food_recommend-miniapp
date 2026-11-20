@@ -42,11 +42,12 @@ const difficultyOptions = [
   { key: 3, label: '较难' },
 ] as const;
 
+// 四段等宽胶囊：标签控制在 2-3 字，带计数时也不会被挤压截断
 const statusTabs: { key: 'all' | MatchStatus; label: string }[] = [
   { key: 'all', label: '全部' },
-  { key: 'ready', label: '可以直接做' },
+  { key: 'ready', label: '直接做' },
   { key: 'near', label: '差 1-2 样' },
-  { key: 'far', label: '差 3 样以上' },
+  { key: 'far', label: '差 3 样+' },
 ];
 
 type PanelKey = 'source' | 'time' | 'difficulty' | 'cuisine' | 'tag';
@@ -146,7 +147,9 @@ function Result() {
     [baseMatches, isDiscover, loggedIn, sourceFilter, timeFilter, difficulty, cuisine, trimmedQuery, tag],
   );
 
-  const counts = useMemo(() => countByStatus(scoped), [scoped]);
+  // 分段计数固定取自推荐池（不含下方下拉筛选与搜索）：
+  // 勾选下拉选项不改变上面的分段数字，避免跳动与拥挤
+  const counts = useMemo(() => countByStatus(baseMatches), [baseMatches]);
 
   const filtered = useMemo(
     () => (isDiscover ? scoped : filterByStatus(scoped, status)),
@@ -424,20 +427,21 @@ function Result() {
                 hoverClass='press-chip'
                 onClick={() => togglePanel(entry.key)}
               >
-                <Text className='filter-entry__label'>
-                  {entry.count > 0 ? `${entry.label} · ${entry.count}` : entry.label}
-                </Text>
+                <Text className='filter-entry__label'>{entry.label}</Text>
                 <Text className={`filter-entry__caret ${panel === entry.key ? 'filter-entry__caret--open' : ''}`}>
                   ▾
                 </Text>
               </View>
             ))}
           </View>
-          {hasFilter ? (
-            <View className='filter-reset' hoverClass='press-text' onClick={resetFilters}>
-              <Text>重置</Text>
-            </View>
-          ) : null}
+          {/* 重置常驻占位：仅切换显隐，选中筛选时 chip 宽度不变，整行不重排 */}
+          <View
+            className={`filter-reset ${hasFilter ? '' : 'filter-reset--hidden'}`}
+            hoverClass={hasFilter ? 'press-text' : ''}
+            onClick={hasFilter ? resetFilters : undefined}
+          >
+            <Text>重置</Text>
+          </View>
         </View>
       </View>
 

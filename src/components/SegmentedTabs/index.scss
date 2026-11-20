@@ -5,12 +5,20 @@
   white-space: nowrap;
 }
 
+// 默认撑满父容器：等分铺开，避免 inline-flex 按内容取宽导致标签被挤压截断
 .seg-tabs {
   position: relative;
-  display: inline-flex;
+  display: flex;
+  width: 100%;
   padding: 6rpx 0;
   background: var(--c-surface-2);
   border-radius: $radius-pill;
+}
+
+// 横向滚动变体按内容取宽，配合 140rpx 固定项宽
+.seg-tabs--scroll {
+  display: inline-flex;
+  width: auto;
 }
 
 .seg-tabs__thumb {
@@ -50,12 +58,14 @@
 }
 
 .seg-tabs__label {
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .seg-tabs__count {
+  flex-shrink: 0;
   font-size: $font-caption;
   color: var(--c-text-3);
 

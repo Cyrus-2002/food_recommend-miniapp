@@ -274,6 +274,11 @@
   transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
 }
 
+.filter-reset--hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 // 遮罩与面板均为 filter-sticky 的页面级兄弟节点（见 tokens.scss 层级注释）。
 // 遮罩全屏铺满（top:0）锁住整页滚动，避免面板开启期间页面滚动导致吸顶栏与面板错位；
 // 面板 top 由 JS 测量吸顶栏底边后内联注入；catchMove + touch-action 锁定背后页面滚动。
