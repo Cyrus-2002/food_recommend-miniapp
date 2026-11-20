@@ -9,6 +9,7 @@ import { ensureLogin, readAuth, type AuthUser } from '../../utils/auth';
 import { readLastSyncAt } from '../../utils/sync';
 import { useRemoteApplied } from '../../utils/syncState';
 import { allowTap, releaseTap } from '../../utils/tap';
+import { hapticMedium } from '../../utils/haptics';
 import DishCard from '../../components/DishCard';
 import EmptyState from '../../components/EmptyState';
 import LightToast, { useLightToast } from '../../components/LightToast';
@@ -74,6 +75,7 @@ function Mine() {
   const removeFavorite = (recipeId: string) => {
     if (!allowTap('mine-remove-favorite', 400)) return;
     toggleFavorite(recipeId);
+    hapticMedium();
     setFavorites(readFavorites());
     setSwipe({ id: '', offset: 0 });
     show('已取消收藏');

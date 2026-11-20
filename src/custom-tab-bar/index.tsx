@@ -5,6 +5,7 @@ import { DATA_CHANGED_EVENT, REMOTE_APPLIED_EVENT } from '../utils/syncState';
 import { readSelected, readVisibleFridgeList } from '../utils/storage';
 import { normalizeIngredientIds } from '../data/ingredients';
 import { allowTap, releaseTap } from '../utils/tap';
+import { hapticLight } from '../utils/haptics';
 import { remindLoginForRecommendation } from '../utils/auth';
 import { readTheme, themeToVars } from '../utils/theme';
 import './index.scss';
@@ -60,6 +61,7 @@ export default function CustomTabBar() {
 
   const onTap = (index: number) => {
     if (index === selected) return;
+    hapticLight();
     setSelected(index);
     Taro.eventCenter.trigger(TAB_SYNC_EVENT, index);
     Taro.switchTab({ url: TABS[index].pagePath }).catch(() => setSelected(currentTabIndex()));

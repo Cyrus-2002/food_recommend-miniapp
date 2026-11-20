@@ -7,6 +7,7 @@ import { readSelected, readVisibleFridgeList, sameIdList, saveSelected } from '.
 import { remindLoginForRecommendation } from '../../utils/auth';
 import { useRemoteApplied } from '../../utils/syncState';
 import { allowTap, releaseTap } from '../../utils/tap';
+import { hapticLight } from '../../utils/haptics';
 import { searchIngredients, suggestIngredients } from '../../utils/search';
 import { recommend } from '../../utils/recommend';
 import { buildIndexShareTitle } from '../../utils/share';
@@ -34,6 +35,7 @@ function Index() {
   const { toast } = useLightToast();
   // 以 ref 作为连点时的最新值，避免同一渲染批次内重复使用旧 selected
   const selectedRef = useRef(selected);
+  const collapsedRef = useRef(false);
 
   const syncFromStorage = () => {
     const next = readSelected();
@@ -54,10 +56,14 @@ function Index() {
   // 云同步落盘后停留期间也刷新（不触发 Dock 选中态切换）
   useRemoteApplied(syncFromStorage);
 
-  // iOS Large Title 收缩：仅状态切换，样式只动 transform/opacity
+  // iOS Large Title 收缩：仅状态切换，样式只动 transform/opacity；
+  // 收缩瞬间触发一次 light 触觉，ref 记录上次状态避免连续触发
   usePageScroll(({ scrollTop }) => {
     const next = scrollTop > COLLAPSE_THRESHOLD;
-    setCollapsed((prev) => (prev === next ? prev : next));
+    if (next === collapsedRef.current) return;
+    collapsedRef.current = next;
+    if (next) hapticLight();
+    setCollapsed(next);
   });
 
   // 分享图只在真正触发分享时计算，避免每次勾选食材都跑一遍全量推荐。
@@ -131,23 +137,13 @@ function Index() {
     saveSelected(next);
   };
 
-  const vibrateLight = () => {
-    // H5 降级：仅小程序端触觉反馈
-    if (process.env.TARO_ENV !== 'weapp') return;
-    try {
-      Taro.vibrateShort({ type: 'light' }).catch(() => undefined);
-    } catch {
-      // 部分环境不支持，忽略
-    }
-  };
-
   const toggleIngredient = (ingredientId: string) => {
     const base = selectedRef.current;
     const next = base.includes(ingredientId)
       ? base.filter((id) => id !== ingredientId)
       : [...base, ingredientId];
     updateSelected(next);
-    vibrateLight();
+    hapticLight();
   };
 
   const clearAll = () => {
@@ -325,7 +321,10 @@ function Index() {
                   key={meta.key}
                   className={`cat-tab ${activeCategory === meta.key ? 'cat-tab--active' : ''}`}
                   hoverClass='press-text'
-                  onClick={() => setActiveCategory(meta.key)}
+                  onClick={() => {
+                    if (meta.key !== activeCategory) hapticLight();
+                    setActiveCategory(meta.key);
+                  }}
                 >
                   <Text>{meta.label}</Text>
                 </View>

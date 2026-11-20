@@ -9,6 +9,7 @@ import { readVisibleFridgeList, sameIdList, isFavorite, toggleFavorite } from '.
 import { useRemoteApplied } from '../../utils/syncState';
 import { ensureLogin, isLoggedIn } from '../../utils/auth';
 import { allowTap, releaseTap } from '../../utils/tap';
+import { hapticMedium } from '../../utils/haptics';
 import { goBackSafely } from '../../utils/navigation';
 import { buildMissingListText } from '../../utils/clipboard';
 import { buildRecipeShareTitle } from '../../utils/share';
@@ -231,6 +232,7 @@ function Detail() {
     }
     const next = toggleFavorite(recipe.id);
     setFavorited(next);
+    if (next) hapticMedium();
     show(next ? '已加入收藏' : '已取消收藏');
   };
 

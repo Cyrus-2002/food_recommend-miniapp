@@ -6,6 +6,7 @@ import type { Ingredient, IngredientCategory } from '../../data/types';
 import { readAuth } from '../../utils/auth';
 import { readVisibleFridgeList, sameIdList, saveFridgeList } from '../../utils/storage';
 import { useRemoteApplied } from '../../utils/syncState';
+import { hapticLight } from '../../utils/haptics';
 import { searchIngredients, suggestIngredients } from '../../utils/search';
 import EmptyState from '../../components/EmptyState';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
@@ -77,6 +78,7 @@ function Fridge() {
       ? base.filter((id) => id !== ingredientId)
       : [...base, ingredientId];
     updateFridge(next);
+    hapticLight();
   };
 
   const renderIngredientItem = (item: Ingredient, showCategory = false) => {
@@ -165,7 +167,10 @@ function Fridge() {
                   key={meta.key}
                   className={`cat-tab ${activeCategory === meta.key ? 'cat-tab--active' : ''}`}
                   hoverClass='press-text'
-                  onClick={() => setActiveCategory(meta.key)}
+                  onClick={() => {
+                    if (meta.key !== activeCategory) hapticLight();
+                    setActiveCategory(meta.key);
+                  }}
                 >
                   <Text>{meta.label}</Text>
                 </View>

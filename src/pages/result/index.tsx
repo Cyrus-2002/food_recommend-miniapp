@@ -28,6 +28,7 @@ import { readSelected, readVisibleFridgeList, sameIdList } from '../../utils/sto
 import { useRemoteApplied } from '../../utils/syncState';
 import { normalizeIngredientIds } from '../../data/ingredients';
 import { allowTap, releaseTap } from '../../utils/tap';
+import { hapticLight } from '../../utils/haptics';
 import { goBackSafely } from '../../utils/navigation';
 import { RECIPE_PAGE_SIZE, nextVisibleCount, paginate } from '../../utils/pagination';
 import { useThemeVars } from '../../utils/theme';
@@ -401,7 +402,10 @@ function Result() {
                 key={tab.key}
                 className={`segmented__item ${status === tab.key ? 'segmented__item--active' : ''}`}
                 hoverClass='press-text'
-                onClick={() => setStatus(tab.key)}
+                onClick={() => {
+                  if (status !== tab.key) hapticLight();
+                  setStatus(tab.key);
+                }}
               >
                 <Text className='segmented__label'>{tab.label}</Text>
                 <Text className='segmented__count'>{counts[tab.key]}</Text>
@@ -457,7 +461,10 @@ function Result() {
               <View
                 className={`filter-panel__option ${panelConfig.selected.length === 0 ? 'filter-panel__option--active' : ''}`}
                 hoverClass='press-text'
-                onClick={panelConfig.clear}
+                onClick={() => {
+                  hapticLight();
+                  panelConfig.clear();
+                }}
               >
                 <View className={`filter-panel__check ${panelConfig.selected.length === 0 ? 'filter-panel__check--on' : ''}`} />
                 <Text className='filter-panel__option-label'>不限</Text>
@@ -469,7 +476,10 @@ function Result() {
                     key={option.key}
                     className={`filter-panel__option ${active ? 'filter-panel__option--active' : ''}`}
                     hoverClass='press-text'
-                    onClick={() => panelConfig.toggle(option.key)}
+                    onClick={() => {
+                      hapticLight();
+                      panelConfig.toggle(option.key);
+                    }}
                   >
                     <View className={`filter-panel__check ${active ? 'filter-panel__check--on' : ''}`} />
                     <Text className='filter-panel__option-label'>{option.label}</Text>
