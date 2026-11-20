@@ -15,8 +15,6 @@ interface SegmentedTabsProps {
   variant?: 'sliding-thumb' | 'underline';
   /** 分类较多时横向滚动（固定 140rpx/项），否则等宽铺满 */
   scrollable?: boolean;
-  /** 紧凑档：等分多段且标签较长时字号降一档，避免截断 */
-  compact?: boolean;
 }
 
 /** iOS Segmented Control 统一组件：灰底胶囊 + 白色滑块（transform+spring）。
@@ -27,7 +25,6 @@ export default function SegmentedTabs({
   onChange,
   variant = 'sliding-thumb',
   scrollable = false,
-  compact = false,
 }: SegmentedTabsProps) {
   const activeIndex = Math.max(0, tabs.findIndex((tab) => tab.key === active));
 
@@ -46,7 +43,7 @@ export default function SegmentedTabs({
 
   const inner = (
     <View
-      className={`seg-tabs ${variant === 'underline' ? 'seg-tabs--underline' : ''} ${scrollable ? 'seg-tabs--scroll' : ''} ${compact ? 'seg-tabs--compact' : ''}`}
+      className={`seg-tabs ${variant === 'underline' ? 'seg-tabs--underline' : ''} ${scrollable ? 'seg-tabs--scroll' : ''}`}
     >
       {variant === 'sliding-thumb' ? <View className='seg-tabs__thumb' style={thumbStyle} /> : null}
       {tabs.map((tab) => (
