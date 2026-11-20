@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Input, ScrollView } from '@tarojs/components';
-import Taro, { useDidShow, useReachBottom, useRouter } from '@tarojs/taro';
+import Taro, { useDidShow, usePullDownRefresh, useReachBottom, useRouter } from '@tarojs/taro';
 import type { Cuisine } from '../../data/types';
 import { cuisineOptions, recipes } from '../../data/recipes';
 import DishCard from '../../components/DishCard';
@@ -107,6 +107,13 @@ function Result() {
 
   useDidShow(refreshFromStorage);
   useRemoteApplied(refreshFromStorage);
+
+  // 下拉刷新：重跑推荐并重置分页
+  usePullDownRefresh(() => {
+    refreshFromStorage();
+    setVisibleCount(RECIPE_PAGE_SIZE);
+    Taro.stopPullDownRefresh();
+  });
 
   const baseMatches = useMemo(() => {
     if (!isDiscover) return recommend(selected, profile, sources);

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View, Text } from '@tarojs/components';
-import Taro, { useDidShow } from '@tarojs/taro';
+import Taro, { useDidShow, usePullDownRefresh } from '@tarojs/taro';
 import { ingredientMap } from '../../data/ingredients';
 import {
   buildShoppingText,
@@ -29,6 +29,12 @@ function Shopping() {
   const refreshFromStorage = () => setItems(readShopping());
 
   useDidShow(refreshFromStorage);
+
+  // 下拉刷新：重读购物清单
+  usePullDownRefresh(() => {
+    refreshFromStorage();
+    Taro.stopPullDownRefresh();
+  });
   useRemoteApplied(refreshFromStorage);
 
   const checkedCount = items.filter((item) => item.checked).length;

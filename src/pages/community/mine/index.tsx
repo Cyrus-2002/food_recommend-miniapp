@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { View, Text, Image } from '@tarojs/components';
-import Taro, { useDidShow, useReachBottom } from '@tarojs/taro';
+import Taro, { useDidShow, usePullDownRefresh, useReachBottom } from '@tarojs/taro';
 import {
   CommunityError,
   fetchMyPosts,
@@ -58,6 +58,15 @@ function CommunityMine() {
       return;
     }
     setLoading(false);
+  });
+
+  // 下拉刷新：重置拉取第一页
+  usePullDownRefresh(() => {
+    if (available && loggedIn) {
+      void load(true).finally(() => Taro.stopPullDownRefresh());
+    } else {
+      Taro.stopPullDownRefresh();
+    }
   });
 
   useReachBottom(() => {

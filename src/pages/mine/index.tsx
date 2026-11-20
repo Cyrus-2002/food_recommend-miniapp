@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { View, Text, Image } from '@tarojs/components';
-import Taro, { useDidShow } from '@tarojs/taro';
+import Taro, { useDidShow, usePullDownRefresh } from '@tarojs/taro';
 import { recipeMap } from '../../data/recipes';
 import type { Recipe } from '../../data/types';
 import { matchRecipe } from '../../utils/recommend';
@@ -51,6 +51,12 @@ function Mine() {
     // 同步悬浮玻璃 Dock 选中态
     Taro.eventCenter.trigger('tabbar:select', 1);
     syncFromStorage();
+  });
+
+  // 下拉刷新：重读收藏/列表
+  usePullDownRefresh(() => {
+    syncFromStorage();
+    Taro.stopPullDownRefresh();
   });
 
   useRemoteApplied(syncFromStorage);

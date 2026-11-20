@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { View, Text, Input, ScrollView } from '@tarojs/components';
-import Taro, { useDidShow } from '@tarojs/taro';
+import Taro, { useDidShow, usePullDownRefresh } from '@tarojs/taro';
 import { ingredients, ingredientMap, categoryMeta } from '../../data/ingredients';
 import type { Ingredient, IngredientCategory } from '../../data/types';
 import { readAuth } from '../../utils/auth';
@@ -32,6 +32,12 @@ function Fridge() {
 
   useDidShow(refreshFromStorage);
   useRemoteApplied(refreshFromStorage);
+
+  // 下拉刷新：重读冰箱列表
+  usePullDownRefresh(() => {
+    refreshFromStorage();
+    Taro.stopPullDownRefresh();
+  });
 
   const fridgeSet = useMemo(() => new Set(fridgeList), [fridgeList]);
   const trimmedKeyword = keyword.trim();

@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { View, Text, Input, ScrollView } from '@tarojs/components';
-import Taro, { useDidShow, usePageScroll, useShareAppMessage, useShareTimeline } from '@tarojs/taro';
+import Taro, { useDidShow, usePageScroll, usePullDownRefresh, useShareAppMessage, useShareTimeline } from '@tarojs/taro';
 import { ingredients, ingredientMap, categoryMeta, normalizeIngredientIds } from '../../data/ingredients';
 import type { IngredientCategory } from '../../data/types';
 import { readSelected, readVisibleFridgeList, sameIdList, saveSelected } from '../../utils/storage';
@@ -52,6 +52,12 @@ function Index() {
     // 同步悬浮玻璃 Dock 选中态
     Taro.eventCenter.trigger('tabbar:select', 0);
     syncFromStorage();
+  });
+
+  // iOS 风格下拉刷新：重读想吃/冰箱，无变化也停止（无感刷新）
+  usePullDownRefresh(() => {
+    syncFromStorage();
+    Taro.stopPullDownRefresh();
   });
 
   // 云同步落盘后停留期间也刷新（不触发 Dock 选中态切换）
