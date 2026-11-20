@@ -295,7 +295,7 @@
 }
 
 .detail-section {
-  margin-top: $space-5;
+  margin-top: $space-4;
   padding: 0 $page-margin;
 }
 
@@ -622,7 +622,11 @@
   height: 96rpx;
   padding: 0 $space-4;
   border-radius: $radius-pill;
-  border: 2rpx solid var(--c-accent);
+
+  // iOS 26 玻璃半透明描边次按钮
+  @include glass;
+
+  border: 1rpx solid var(--c-separator);
   box-sizing: border-box;
   color: var(--c-accent-text);
   display: flex;
