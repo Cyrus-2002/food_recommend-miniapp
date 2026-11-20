@@ -264,3 +264,17 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
+// 收藏等精简场景：去掉匹配信息后内容变少，
+// 名称与标签作为一组垂直居中，避免上下分散显得空洞
+.dish-card--plain .dish-card__body {
+  justify-content: center;
+}
+
+.dish-card--plain .dish-card__head {
+  margin-top: $space-2;
+}
+
+.dish-card--plain .dish-card__meta {
+  margin-top: $space-2;
+}

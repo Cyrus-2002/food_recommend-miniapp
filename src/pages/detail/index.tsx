@@ -99,6 +99,8 @@ function Detail() {
   const router = useRouter();
   const themeVars = useThemeVars();
   const recipeId = router.params.id ?? '';
+  // 收藏等入口带 simple=1：只展示菜谱本身，不透露食材差距
+  const simpleMode = router.params.simple === '1';
   const recipe = recipeMap[recipeId];
   const [fridgeList, setFridgeList] = useState<string[]>(readVisibleFridgeList);
   const [favorited, setFavorited] = useState<boolean>(() =>
@@ -151,7 +153,8 @@ function Detail() {
 
   useEffect(() => {
     let active = true;
-    if (!recipe || !match) return undefined;
+    // 精简模式不生成含匹配信息的分享图，回落到菜品图，避免泄露食材差距
+    if (!recipe || !match || simpleMode) return undefined;
     setShareImage(undefined);
     createRecipeShareImage({
       recipeName: recipe.name,
@@ -164,14 +167,14 @@ function Detail() {
     return () => {
       active = false;
     };
-  }, [recipe, match]);
+  }, [recipe, match, simpleMode]);
 
   useShareAppMessage(() => {
     if (!recipe || !match) {
       return { title: '做菜啦', path: '/pages/index/index' };
     }
     return {
-      title: buildRecipeShareTitle(recipe.name, match.status, match.missing.length),
+      title: simpleMode ? `${recipe.name} · 做菜啦` : buildRecipeShareTitle(recipe.name, match.status, match.missing.length),
       path: `/pages/detail/index?id=${recipe.id}`,
       imageUrl: shareImage ?? dishImageFor(recipe),
     };
@@ -182,7 +185,7 @@ function Detail() {
       return { title: '做菜啦', query: '' };
     }
     return {
-      title: buildRecipeShareTitle(recipe.name, match.status, match.missing.length),
+      title: simpleMode ? `${recipe.name} · 做菜啦` : buildRecipeShareTitle(recipe.name, match.status, match.missing.length),
       query: `id=${recipe.id}`,
       imageUrl: shareImage ?? dishImageFor(recipe),
     };
@@ -327,7 +330,9 @@ function Detail() {
       <View className='detail-head'>
         <View className='detail-head__top'>
           <Text className='detail-head__name'>{recipe.name}</Text>
-          <Text className={`detail-head__badge badge--${meta.tone}`}>{meta.label}</Text>
+          {simpleMode ? null : (
+            <Text className={`detail-head__badge badge--${meta.tone}`}>{meta.label}</Text>
+          )}
         </View>
         <View className='detail-head__meta'>
           <Text>{recipe.cuisine}</Text>
@@ -338,24 +343,26 @@ function Detail() {
           <Text className='detail-head__sep'>·</Text>
           <Text>{recipe.steps.length} 个步骤</Text>
         </View>
-        <View className={`match-card match-card--${meta.tone}`}>
-          <View className='match-card__row'>
-            <Text className='match-card__label'>主料覆盖</Text>
-            <Text className='match-card__value'>
-              {match.matchedMain}/{match.mainCount} 样 · {match.coverage}%
+        {simpleMode ? null : (
+          <View className={`match-card match-card--${meta.tone}`}>
+            <View className='match-card__row'>
+              <Text className='match-card__label'>主料覆盖</Text>
+              <Text className='match-card__value'>
+                {match.matchedMain}/{match.mainCount} 样 · {match.coverage}%
+              </Text>
+            </View>
+            <View className='match-card__track'>
+              <View className='match-card__fill' style={{ width: `${match.coverage}%` }} />
+            </View>
+            <Text className='match-card__desc'>
+              {match.missing.length === 0
+                ? '所需食材已齐全，可以直接开做'
+                : `还差 ${match.missing.length} 样：${match.missing
+                    .map((item) => ingredientMap[item.ingredientId]?.name ?? item.ingredientId)
+                    .join('、')}`}
             </Text>
           </View>
-          <View className='match-card__track'>
-            <View className='match-card__fill' style={{ width: `${match.coverage}%` }} />
-          </View>
-          <Text className='match-card__desc'>
-            {match.missing.length === 0
-              ? '所需食材已齐全，可以直接开做'
-              : `还差 ${match.missing.length} 样：${match.missing
-                  .map((item) => ingredientMap[item.ingredientId]?.name ?? item.ingredientId)
-                  .join('、')}`}
-          </Text>
-        </View>
+        )}
       </View>
 
       <View className='detail-section'>
@@ -364,24 +371,50 @@ function Detail() {
           <Text className='detail-section__extra'>{recipe.ingredients.length} 样</Text>
         </View>
         <View className='detail-card'>
-          {match.missing.length === 0 ? (
-            <View className='ready-hint'>
-              <Text>食材齐全，开火吧</Text>
+          {simpleMode ? (
+            <View className='ing-group'>
+              <View className='ing-group__list'>
+                {recipe.ingredients.map((item) => {
+                  const ingredient = ingredientMap[item.ingredientId];
+                  return (
+                    <View className='ing-row' key={item.ingredientId}>
+                      <View className='ing-row__main'>
+                        <Text className='ing-row__name'>
+                          {ingredient?.name ?? item.ingredientId}
+                        </Text>
+                        <Text className='ing-row__type'>
+                          {item.isMain ? '主料' : '辅料'}
+                          {item.optional ? ' · 可选' : ''}
+                        </Text>
+                      </View>
+                      <Text className='ing-row__amount'>{item.amount}</Text>
+                    </View>
+                  );
+                })}
+              </View>
             </View>
-          ) : null}
-          {groupsToRender(groups).map((group) => (
-            <IngredientGroupView
-              key={group.key}
-              title={group.title}
-              items={group.items}
-              tone={group.tone}
-              actionText={
-                group.key === 'missing' && match.missing.length > 0 ? '复制清单' : undefined
-              }
-              onAction={group.key === 'missing' ? onCopyMissing : undefined}
-              onAdd={group.key === 'missing' ? addOneMissing : undefined}
-            />
-          ))}
+          ) : (
+            <>
+              {match.missing.length === 0 ? (
+                <View className='ready-hint'>
+                  <Text>食材齐全，开火吧</Text>
+                </View>
+              ) : null}
+              {groupsToRender(groups).map((group) => (
+                <IngredientGroupView
+                  key={group.key}
+                  title={group.title}
+                  items={group.items}
+                  tone={group.tone}
+                  actionText={
+                    group.key === 'missing' && match.missing.length > 0 ? '复制清单' : undefined
+                  }
+                  onAction={group.key === 'missing' ? onCopyMissing : undefined}
+                  onAdd={group.key === 'missing' ? addOneMissing : undefined}
+                />
+              ))}
+            </>
+          )}
         </View>
       </View>
 

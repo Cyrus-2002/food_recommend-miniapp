@@ -36,7 +36,7 @@ export default function DishCard({ match, onTap, index, showMatchInfo = true }: 
 
   return (
     <View
-      className={`dish-card dish-card--${meta.tone} ${staggered ? 'dish-card--enter' : ''}`}
+      className={`dish-card dish-card--${meta.tone} ${showMatchInfo ? '' : 'dish-card--plain'} ${staggered ? 'dish-card--enter' : ''}`}
       style={staggered ? { animationDelay: `${index * STAGGER_STEP}ms` } : undefined}
       hoverClass='press-card'
       onClick={onTap}

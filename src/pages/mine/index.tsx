@@ -65,7 +65,7 @@ function Mine() {
 
   const goDetail = (recipeId: string) => {
     if (!allowTap('mine-go-detail')) return;
-    Taro.navigateTo({ url: `/pages/detail/index?id=${recipeId}` }).catch(() => {
+    Taro.navigateTo({ url: `/pages/detail/index?id=${recipeId}&simple=1` }).catch(() => {
       releaseTap('mine-go-detail');
       Taro.showToast({ title: '打开失败，请重试', icon: 'none' });
     });
