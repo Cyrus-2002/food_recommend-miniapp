@@ -1,0 +1,77 @@
+@use '../../styles/tokens.scss' as *;
+
+.seg-tabs-scroll {
+  width: 100%;
+  white-space: nowrap;
+}
+
+.seg-tabs {
+  position: relative;
+  display: inline-flex;
+  padding: 6rpx 0;
+  background: var(--c-surface-2);
+  border-radius: $radius-pill;
+}
+
+.seg-tabs__thumb {
+  position: absolute;
+  top: 6rpx;
+  bottom: 6rpx;
+  left: 0;
+  background: var(--c-surface);
+  border-radius: $radius-pill;
+  box-shadow: $shadow-card;
+  transition: transform $duration-base $ease-spring;
+}
+
+.seg-tabs__item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6rpx;
+  height: 72rpx;
+  flex: 1;
+  min-width: 0;
+  font-size: $font-subhead;
+  color: var(--c-text-2);
+  transition: color $duration-fast $ease-smooth;
+}
+
+.seg-tabs__item--fixed {
+  flex: none;
+  width: 140rpx;
+}
+
+.seg-tabs__item--active {
+  color: var(--c-text);
+  font-weight: 600;
+}
+
+.seg-tabs__label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.seg-tabs__count {
+  font-size: $font-caption;
+  color: var(--c-text-3);
+
+  @include tnum;
+}
+
+.seg-tabs__item--active .seg-tabs__count {
+  color: var(--c-text-2);
+}
+
+// underline 变体：无胶囊底，选中项强调色（预留）
+.seg-tabs--underline {
+  background: transparent;
+  border-radius: 0;
+}
+
+.seg-tabs--underline .seg-tabs__item--active {
+  color: var(--c-accent-text);
+}

@@ -57,50 +57,9 @@
   margin-top: $space-2;
 }
 
-// iOS Segmented Control：等宽 140rpx/项，白色滑块 transform 滑动
-.cat-scroll {
-  width: 100%;
-  white-space: nowrap;
+// 分段控件统一为 SegmentedTabs 组件，页边距由外层包裹提供
+.cat-wrap {
   padding: 0 $page-margin;
-  box-sizing: border-box;
-}
-
-.cat-list {
-  position: relative;
-  display: inline-flex;
-  padding: 6rpx 0;
-  background: var(--c-surface-2);
-  border-radius: $radius-pill;
-}
-
-.cat-thumb {
-  position: absolute;
-  top: 6rpx;
-  bottom: 6rpx;
-  left: 0;
-  background: var(--c-surface);
-  border-radius: $radius-pill;
-  box-shadow: $shadow-card;
-  transition: transform $duration-base $ease-smooth;
-}
-
-.cat-tab {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 140rpx;
-  height: 72rpx;
-  font-size: $font-subhead;
-  color: var(--c-text-2);
-  flex-shrink: 0;
-  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
-}
-
-.cat-tab--active {
-  color: var(--c-text);
-  font-weight: 600;
 }
 
 .ing-grid {

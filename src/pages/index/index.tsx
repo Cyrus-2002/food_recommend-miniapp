@@ -8,6 +8,7 @@ import { remindLoginForRecommendation } from '../../utils/auth';
 import { useRemoteApplied } from '../../utils/syncState';
 import { allowTap, releaseTap } from '../../utils/tap';
 import { hapticLight } from '../../utils/haptics';
+import SegmentedTabs from '../../components/SegmentedTabs';
 import { searchIngredients, suggestIngredients } from '../../utils/search';
 import { recommend } from '../../utils/recommend';
 import { buildIndexShareTitle } from '../../utils/share';
@@ -306,31 +307,15 @@ function Index() {
             <Text className='section-head__title'>按分类挑选</Text>
             <Text className='section-head__extra'>共 {categoryIngredients.length} 种</Text>
           </View>
-          {/* iOS Segmented Control：灰胶囊容器内滑动白色滑块（等宽 140rpx/项） */}
-          <ScrollView scrollX className='cat-scroll' showScrollbar={false}>
-            <View className='cat-list'>
-              <View
-                className='cat-thumb'
-                style={{
-                  width: `${100 / categoryMeta.length}%`,
-                  transform: `translateX(${categoryMeta.findIndex((m) => m.key === activeCategory) * 100}%)`,
-                }}
-              />
-              {categoryMeta.map((meta) => (
-                <View
-                  key={meta.key}
-                  className={`cat-tab ${activeCategory === meta.key ? 'cat-tab--active' : ''}`}
-                  hoverClass='press-text'
-                  onClick={() => {
-                    if (meta.key !== activeCategory) hapticLight();
-                    setActiveCategory(meta.key);
-                  }}
-                >
-                  <Text>{meta.label}</Text>
-                </View>
-              ))}
-            </View>
-          </ScrollView>
+          {/* iOS Segmented Control：统一组件，灰胶囊容器内滑动白色滑块 */}
+          <View className='cat-wrap'>
+            <SegmentedTabs
+              scrollable
+              tabs={categoryMeta.map((meta) => ({ key: meta.key, label: meta.label }))}
+              active={activeCategory}
+              onChange={(key) => setActiveCategory(key as IngredientCategory)}
+            />
+          </View>
           {activeCategory === 'seasoning' ? (
             <View className='notice'>
               <Text>

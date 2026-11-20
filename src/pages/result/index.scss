@@ -195,64 +195,9 @@
   transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
 }
 
-// iOS Segmented Control：浅灰胶囊容器 + 滑动白色滑块
-.segmented {
-  position: relative;
-  display: flex;
+// 状态分段统一为 SegmentedTabs 组件，页边距由外层包裹提供
+.result-segmented {
   margin: 0 $page-margin;
-  padding: 6rpx 0;
-  background: var(--c-surface-2);
-  border-radius: $radius-pill;
-}
-
-.segmented__thumb {
-  position: absolute;
-  top: 6rpx;
-  bottom: 6rpx;
-  left: 0;
-  width: 25%;
-  background: var(--c-surface);
-  border-radius: $radius-pill;
-  box-shadow: $shadow-card;
-  transition: transform $duration-base $ease-smooth;
-}
-
-.segmented__item {
-  position: relative;
-  z-index: 1;
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6rpx;
-  height: 72rpx;
-  transition: transform $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
-}
-
-.segmented__label {
-  font-size: $font-caption;
-  color: var(--c-text-2);
-  white-space: nowrap;
-}
-
-.segmented__item--active .segmented__label {
-  color: var(--c-text);
-  font-weight: 600;
-}
-
-.segmented__count {
-  padding: 0 8rpx;
-  border-radius: $radius-pill;
-  background: var(--c-surface);
-  font-size: $font-caption;
-  color: var(--c-text-2);
-
-  @include tnum;
-}
-
-.segmented__item--active .segmented__count {
-  background: var(--c-surface-2);
-  color: var(--c-accent-text);
 }
 
 .filter-row {

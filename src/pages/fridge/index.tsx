@@ -7,6 +7,7 @@ import { readAuth } from '../../utils/auth';
 import { readVisibleFridgeList, sameIdList, saveFridgeList } from '../../utils/storage';
 import { useRemoteApplied } from '../../utils/syncState';
 import { hapticLight } from '../../utils/haptics';
+import SegmentedTabs from '../../components/SegmentedTabs';
 import { searchIngredients, suggestIngredients } from '../../utils/search';
 import EmptyState from '../../components/EmptyState';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
@@ -40,11 +41,6 @@ function Fridge() {
     () => categoryMeta.filter((meta) => meta.key !== 'seasoning'),
     [],
   );
-  const activeCategoryIndex = Math.max(
-    0,
-    fridgeCategories.findIndex((meta) => meta.key === activeCategory),
-  );
-
   const searchResults = useMemo(
     () => searchIngredients(trimmedKeyword).filter((item) => item.category !== 'seasoning'),
     [trimmedKeyword],
@@ -153,30 +149,14 @@ function Fridge() {
             <Text className='section-head__title'>按分类挑选</Text>
             <Text className='section-head__extra'>共 {categoryIngredients.length} 种</Text>
           </View>
-          <ScrollView scrollX className='cat-scroll' showScrollbar={false}>
-            <View className='cat-list'>
-              <View
-                className='cat-thumb'
-                style={{
-                  width: `${100 / Math.max(1, fridgeCategories.length)}%`,
-                  transform: `translateX(${activeCategoryIndex * 100}%)`,
-                }}
-              />
-              {fridgeCategories.map((meta) => (
-                <View
-                  key={meta.key}
-                  className={`cat-tab ${activeCategory === meta.key ? 'cat-tab--active' : ''}`}
-                  hoverClass='press-text'
-                  onClick={() => {
-                    if (meta.key !== activeCategory) hapticLight();
-                    setActiveCategory(meta.key);
-                  }}
-                >
-                  <Text>{meta.label}</Text>
-                </View>
-              ))}
-            </View>
-          </ScrollView>
+          <View className='cat-wrap'>
+            <SegmentedTabs
+              scrollable
+              tabs={fridgeCategories.map((meta) => ({ key: meta.key, label: meta.label }))}
+              active={activeCategory}
+              onChange={(key) => setActiveCategory(key as IngredientCategory)}
+            />
+          </View>
           <View className='ing-grid'>{categoryIngredients.map((item) => renderIngredientItem(item))}</View>
         </View>
       ) : (

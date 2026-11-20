@@ -5,6 +5,7 @@ import type { Cuisine } from '../../data/types';
 import { cuisineOptions, recipes } from '../../data/recipes';
 import DishCard from '../../components/DishCard';
 import CollapsingHeader from '../../components/CollapsingHeader';
+import SegmentedTabs from '../../components/SegmentedTabs';
 import EmptyState from '../../components/EmptyState';
 import { withErrorBoundary } from '../../components/ErrorBoundary';
 import {
@@ -332,8 +333,6 @@ function Result() {
     });
   };
 
-  const activeIndex = statusTabs.findIndex((tab) => tab.key === status);
-
   return (
     <View style={themeVars} className={`page-shell result-page ${headerCollapsed ? 'result-page--collapsed' : ''}`}>
       <CollapsingHeader
@@ -399,25 +398,12 @@ function Result() {
 
       <View className='filter-sticky'>
         {!isDiscover ? (
-          <View className='segmented'>
-            <View
-              className='segmented__thumb'
-              style={{ transform: `translateX(${activeIndex * 100}%)` }}
+          <View className='result-segmented'>
+            <SegmentedTabs
+              tabs={statusTabs.map((tab) => ({ key: tab.key, label: tab.label, count: counts[tab.key] }))}
+              active={status}
+              onChange={(key) => setStatus(key as 'all' | MatchStatus)}
             />
-            {statusTabs.map((tab) => (
-              <View
-                key={tab.key}
-                className={`segmented__item ${status === tab.key ? 'segmented__item--active' : ''}`}
-                hoverClass='press-text'
-                onClick={() => {
-                  if (status !== tab.key) hapticLight();
-                  setStatus(tab.key);
-                }}
-              >
-                <Text className='segmented__label'>{tab.label}</Text>
-                <Text className='segmented__count'>{counts[tab.key]}</Text>
-              </View>
-            ))}
           </View>
         ) : null}
 
