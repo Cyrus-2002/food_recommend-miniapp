@@ -270,6 +270,8 @@ function Publish() {
             maxlength={MAX_POST_TEXT}
             placeholder='写下这次做菜的心得，比如火候、调味上的小发现（选填）'
             placeholderClass='publish-placeholder'
+            adjustPosition
+            cursorSpacing={24}
             onInput={(event) => setText(event.detail.value)}
           />
           <Text className='publish-counter'>
@@ -299,6 +301,7 @@ function Publish() {
                   value={recipeQuery}
                   placeholder='搜索菜名，如番茄炒蛋'
                   placeholderClass='publish-placeholder'
+                  adjustPosition
                   onInput={(event) => setRecipeQuery(event.detail.value)}
                 />
                 {recipeQuery ? (

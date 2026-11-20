@@ -387,6 +387,7 @@ function Result() {
               placeholderClass='result-search__placeholder'
               confirmType='search'
               onInput={(event) => setQuery(event.detail.value)}
+              onConfirm={() => Taro.hideKeyboard()}
               onBlur={() => {
                 if (!query.trim()) setSearchOpen(false);
               }}

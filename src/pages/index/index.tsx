@@ -235,6 +235,7 @@ function Index() {
             placeholderClass='search__placeholder'
             confirmType='search'
             onInput={(event) => setKeyword(event.detail.value)}
+            onConfirm={() => Taro.hideKeyboard()}
             onFocus={() => setSearchFocused(true)}
             onBlur={() => setSearchFocused(false)}
           />
