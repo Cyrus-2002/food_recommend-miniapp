@@ -104,8 +104,9 @@ $radius-btn: 28rpx;    // 按钮
 $radius-pill: 999rpx;  // chips、胶囊标签
 
 // ---------- 阴影与玻璃 ----------
-$shadow-card: 0 4rpx 20rpx rgba(0, 0, 0, 0.05);
-$shadow-float: 0 8rpx 32rpx rgba(0, 0, 0, 0.12);
+// 阴影经 CSS 变量输出：暗色下加深一档（由 theme-vars-dark 的 media query 切换）
+$shadow-card: var(--shadow-card);
+$shadow-float: var(--shadow-float);
 
 // 玻璃材质：fallback: rgba 底已保证可读性
 @mixin glass {
@@ -191,6 +192,8 @@ $page-bottom-plain: calc(40rpx + env(safe-area-inset-bottom));
   --c-press-bg: #{$c-press-bg};
   --c-img-stroke: #{$c-img-stroke};
   --c-scrim: #{$c-scrim};
+  --shadow-card: 0 4rpx 20rpx rgba(0, 0, 0, 0.05);
+  --shadow-float: 0 8rpx 32rpx rgba(0, 0, 0, 0.12);
 
   // ---- 圆角（胶囊 $radius-pill 不参与档位缩放） ----
   --radius-card: calc(#{$radius-card} * var(--radius-scale));
@@ -233,6 +236,8 @@ $page-bottom-plain: calc(40rpx + env(safe-area-inset-bottom));
   --c-press-bg: #{$c-press-bg-dark};
   --c-img-stroke: #{$c-img-stroke-dark};
   --c-scrim: #{$c-scrim-dark};
+  --shadow-card: 0 4rpx 20rpx rgba(0, 0, 0, 0.3);
+  --shadow-float: 0 8rpx 32rpx rgba(0, 0, 0, 0.45);
   --radius-card: calc(#{$radius-card} * var(--radius-scale));
   --radius-sheet: calc(#{$radius-sheet} * var(--radius-scale));
   --radius-btn: calc(#{$radius-btn} * var(--radius-scale));

@@ -93,6 +93,8 @@
   display: block;
   opacity: 0;
   transition: opacity $duration-base $ease-smooth;
+  border: 2rpx solid var(--c-img-stroke); // 暗色下极淡内描边，防「糊黑」
+  box-sizing: border-box;
 }
 
 .detail-hero-wrap--loaded .detail-hero {
