@@ -40,6 +40,9 @@
 }
 
 .nav-glass__count {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
   font-size: $font-footnote;
   color: var(--c-text-2);
 

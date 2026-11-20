@@ -8,6 +8,7 @@ import { allowTap, releaseTap } from '../utils/tap';
 import { hapticLight } from '../utils/haptics';
 import { remindLoginForRecommendation } from '../utils/auth';
 import { readTheme, themeToVars } from '../utils/theme';
+import RollingNumber from '../components/RollingNumber';
 import './index.scss';
 
 const TABS = [
@@ -106,7 +107,9 @@ export default function CustomTabBar() {
           hoverClass={count === 0 ? '' : 'press-button'}
           onClick={goResult}
         >
-          <Text className='dock-cta__count'>{count}</Text>
+          <View className='dock-cta__count'>
+            <RollingNumber value={count} />
+          </View>
           <Text className='dock-cta__label'>开始摇滚吧！</Text>
         </View>
       ) : null}

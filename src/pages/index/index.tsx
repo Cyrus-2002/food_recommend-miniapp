@@ -9,6 +9,7 @@ import { useRemoteApplied } from '../../utils/syncState';
 import { allowTap, releaseTap } from '../../utils/tap';
 import { hapticLight } from '../../utils/haptics';
 import SegmentedTabs from '../../components/SegmentedTabs';
+import RollingNumber from '../../components/RollingNumber';
 import { searchIngredients, suggestIngredients } from '../../utils/search';
 import { recommend } from '../../utils/recommend';
 import { buildIndexShareTitle } from '../../utils/share';
@@ -217,7 +218,11 @@ function Index() {
       {/* 毛玻璃吸顶栏：大标题收缩后出现 */}
       <View className={`nav-glass ${collapsed ? 'nav-glass--show' : ''}`}>
         <Text className='nav-glass__title'>做菜啦</Text>
-        <Text className='nav-glass__count'>想吃 {selected.length} 种</Text>
+        <View className='nav-glass__count'>
+          <Text>想吃</Text>
+          <RollingNumber value={selected.length} />
+          <Text>种</Text>
+        </View>
       </View>
 
       <View className='hero'>
@@ -387,7 +392,9 @@ function Index() {
           hoverClass={combined.length === 0 ? '' : 'press-button'}
           onClick={goResult}
         >
-          <Text className='cta-inline__count'>{combined.length}</Text>
+          <View className='cta-inline__count'>
+            <RollingNumber value={combined.length} />
+          </View>
           <Text className='cta-inline__label'>开始摇滚吧！</Text>
         </View>
       ) : null}

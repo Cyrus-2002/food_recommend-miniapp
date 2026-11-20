@@ -1,0 +1,28 @@
+@use '../../styles/tokens.scss' as *;
+
+.rolling-number {
+  display: inline-flex;
+  align-items: center;
+  height: 1em;
+  line-height: 1;
+
+  @include tnum;
+}
+
+.rolling-number__cell {
+  flex-shrink: 0;
+  height: 1em;
+  overflow: hidden;
+}
+
+// 0-9 十字段叠放，总高 10em；translateY 每 10% 恰好移动一位
+.rolling-number__strip {
+  transition: transform $duration-fast $ease-smooth;
+}
+
+.rolling-number__digit {
+  display: block;
+  height: 1em;
+  line-height: 1;
+  text-align: center;
+}
